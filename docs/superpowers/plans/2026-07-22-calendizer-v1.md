@@ -1973,6 +1973,570 @@ git commit -m "feat(data): seed the default routine from the original spreadshee
 
 ---
 
+## Task 8b: Data layer hardening
+
+**Files:**
+- Modify: `src/data/db.ts`, `src/data/repo.ts`, `src/data/seed.ts`
+- Test: `src/data/repo.test.ts`, `src/data/seed.test.ts` (extend)
+
+Ten correctness bugs found by review of Tasks 6–8, each with a confirmed reproducing call sequence. The theme is that the repo validated *placement* thoroughly and validated *everything else* not at all — soft-deleted rows were accepted as live, and three mutation paths reached the database without going through `canPlace`.
+
+- [ ] **Step 1: Write the failing regression tests**
+
+Append to `src/data/repo.test.ts`:
+
+```ts
+describe('deleteRoutine', () => {
+  it('cascades to its instances and leaves other routines alone', async () => {
+    const { routine, template } = await fixture()
+    const other = await repo.createRoutine({ name: 'Other' })
+    const mine = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    const theirs = await repo.addInstance({
+      routineId: other.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+
+    await repo.deleteRoutine(routine.id)
+    expect((await db.instances.get(mine.id))?.deletedAt).toBeGreaterThan(0)
+    expect((await db.instances.get(theirs.id))?.deletedAt).toBeNull()
+  })
+
+  it('promotes another live routine so one is always active', async () => {
+    const { routine } = await fixture()
+    const other = await repo.createRoutine({ name: 'Other' })   // other is now active
+    await repo.deleteRoutine(other.id)
+
+    const live = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
+    expect(live.filter((r) => r.isActive)).toHaveLength(1)
+    expect(live.find((r) => r.isActive)?.id).toBe(routine.id)
+  })
+
+  it('leaves no active routine only when none remain', async () => {
+    const { routine } = await fixture()
+    await repo.deleteRoutine(routine.id)
+    const live = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
+    expect(live).toHaveLength(0)
+  })
+})
+
+describe('setActiveRoutine', () => {
+  it('switches the active routine', async () => {
+    const { routine } = await fixture()
+    const other = await repo.createRoutine({ name: 'Other' })
+    await repo.setActiveRoutine(routine.id)
+    expect((await db.routines.get(routine.id))?.isActive).toBe(true)
+    expect((await db.routines.get(other.id))?.isActive).toBe(false)
+  })
+
+  it('refuses to activate a deleted routine', async () => {
+    const { routine } = await fixture()
+    const other = await repo.createRoutine({ name: 'Other' })
+    await repo.deleteRoutine(routine.id)
+    await expect(repo.setActiveRoutine(routine.id)).rejects.toThrow(/not found/i)
+    expect((await db.routines.get(other.id))?.isActive).toBe(true)
+  })
+
+  it('refuses an unknown id without deactivating everything', async () => {
+    const { routine } = await fixture()
+    await expect(repo.setActiveRoutine('nope')).rejects.toThrow(/not found/i)
+    expect((await db.routines.get(routine.id))?.isActive).toBe(true)
+  })
+})
+
+describe('every mutation stamps updatedAt and dirty', () => {
+  it('stamps on move, resize, pin, and delete', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await db.instances.update(instance.id, { dirty: false, updatedAt: 1 })
+
+    await repo.moveInstance(instance.id, 1 as Weekday, 660 as Min)
+    expect((await db.instances.get(instance.id))?.dirty).toBe(true)
+
+    await db.instances.update(instance.id, { dirty: false })
+    await repo.resizeInstance(instance.id, 90)
+    expect((await db.instances.get(instance.id))?.dirty).toBe(true)
+
+    await db.instances.update(instance.id, { dirty: false })
+    await repo.setPinned(instance.id, true)
+    expect((await db.instances.get(instance.id))?.dirty).toBe(true)
+
+    await db.instances.update(instance.id, { dirty: false })
+    await repo.deleteInstance(instance.id)
+    const final = await db.instances.get(instance.id)
+    expect(final?.dirty).toBe(true)
+    expect(final?.updatedAt).toBeGreaterThan(1)
+  })
+})
+
+describe('moveInstance', () => {
+  it('writes the new weekday and start', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.moveInstance(instance.id, 3 as Weekday, 900 as Min)
+    const moved = await db.instances.get(instance.id)
+    expect([moved?.weekday, moved?.startMin]).toEqual([3, 900])
+  })
+
+  it('lets an instance move onto ground it already occupies', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await expect(repo.moveInstance(instance.id, 0 as Weekday, 630 as Min)).resolves.toBeUndefined()
+  })
+})
+
+describe('setPinned', () => {
+  it('refuses to pin an instance that already overlaps another', async () => {
+    const { routine, template } = await fixture()
+    const first = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 630 as Min,
+    })
+    await expect(repo.setPinned(first.id, true)).rejects.toThrow(/overlap/i)
+    expect((await db.instances.get(first.id))?.pinned).toBe(false)
+  })
+
+  it('always allows unpinning', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.setPinned(instance.id, true)
+    await expect(repo.setPinned(instance.id, false)).resolves.toBeUndefined()
+  })
+})
+
+describe('resetInstanceDuration validates like any other resize', () => {
+  it('refuses to restore a default that would run past the day end', async () => {
+    const { routine } = await fixture()
+    const long = await repo.createTemplate({
+      name: 'Long', icon: '📏', color: '#000', defaultDurationMin: 240,
+    })
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: long.id, weekday: 0 as Weekday,
+      startMin: 1350 as Min, durationMin: 60,
+    })
+    await expect(repo.resetInstanceDuration(instance.id)).rejects.toThrow(/bounds/i)
+    expect((await db.instances.get(instance.id))?.durationMin).toBe(60)
+  })
+})
+
+describe('changeTemplateDuration validates its input', () => {
+  it('rejects an unaligned duration even with no live routine', async () => {
+    const template = await repo.createTemplate({
+      name: 'Orphan', icon: '👻', color: '#000', defaultDurationMin: 60,
+    })
+    await expect(repo.changeTemplateDuration(template.id, 45, 'all')).rejects.toThrow(/multiple of 30/i)
+    expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(60)
+  })
+
+  it('reports clamped instances', async () => {
+    const { routine, template } = await fixture()
+    const late = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 1350 as Min,
+    })
+    const { clamped } = await repo.changeTemplateDuration(template.id, 120, 'all')
+    expect(clamped).toEqual([late.id])
+    expect((await db.instances.get(late.id))?.durationMin).toBe(60)
+  })
+
+  it('skips customised instances in mode unmodified', async () => {
+    const { routine, template } = await fixture()
+    const a = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    const b = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 1 as Weekday, startMin: 600 as Min,
+    })
+    await repo.resizeInstance(b.id, 90)
+    await repo.changeTemplateDuration(template.id, 120, 'unmodified')
+    expect((await db.instances.get(a.id))?.durationMin).toBe(120)
+    expect((await db.instances.get(b.id))?.durationMin).toBe(90)
+  })
+})
+
+describe('deleteTemplate', () => {
+  it('preserves an existing tombstone rather than restamping it', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.deleteInstance(instance.id)
+    const first = (await db.instances.get(instance.id))!.deletedAt
+
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    await repo.deleteTemplate(template.id)
+    expect((await db.instances.get(instance.id))?.deletedAt).toBe(first)
+  })
+
+  it('cascades across every routine', async () => {
+    const { routine, template } = await fixture()
+    const other = await repo.createRoutine({ name: 'Other' })
+    const a = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    const b = await repo.addInstance({
+      routineId: other.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.deleteTemplate(template.id)
+    expect((await db.instances.get(a.id))?.deletedAt).toBeGreaterThan(0)
+    expect((await db.instances.get(b.id))?.deletedAt).toBeGreaterThan(0)
+  })
+})
+
+describe('soft-deleted rows are not live', () => {
+  it('refuses to add an instance for a deleted template', async () => {
+    const { routine, template } = await fixture()
+    await repo.deleteTemplate(template.id)
+    await expect(
+      repo.addInstance({
+        routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+      }),
+    ).rejects.toThrow(/not found/i)
+  })
+
+  it('refuses to mutate a deleted instance', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.deleteInstance(instance.id)
+    await expect(repo.moveInstance(instance.id, 1 as Weekday, 600 as Min)).rejects.toThrow(/not found/i)
+    await expect(repo.resizeInstance(instance.id, 120)).rejects.toThrow(/not found/i)
+    await expect(repo.setPinned(instance.id, true)).rejects.toThrow(/not found/i)
+  })
+
+  it('refuses to duplicate a deleted routine', async () => {
+    const { routine } = await fixture()
+    await repo.createRoutine({ name: 'Other' })
+    await repo.deleteRoutine(routine.id)
+    await expect(repo.duplicateRoutine(routine.id, 'Copy')).rejects.toThrow(/not found/i)
+  })
+
+  it('frees a deleted instance\'s slot for reuse', async () => {
+    const { routine, template } = await fixture()
+    const first = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.setPinned(first.id, true)
+    await repo.deleteInstance(first.id)
+    await expect(
+      repo.addInstance({
+        routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+      }),
+    ).resolves.toBeDefined()
+  })
+})
+
+describe('duplicateRoutine', () => {
+  it('preserves pinned state and custom durations, and activates the copy', async () => {
+    const { routine, template } = await fixture()
+    const pinned = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.setPinned(pinned.id, true)
+    const custom = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 1 as Weekday, startMin: 600 as Min,
+    })
+    await repo.resizeInstance(custom.id, 90)
+
+    const copy = await repo.duplicateRoutine(routine.id, 'Copy')
+    const copied = await db.instances.where('routineId').equals(copy.id).toArray()
+
+    expect(copied.filter((i) => i.pinned)).toHaveLength(1)
+    expect(copied.find((i) => i.customDuration)?.durationMin).toBe(90)
+    expect(copy.isActive).toBe(true)
+    expect(copy.deletedAt).toBeNull()
+    expect((await db.routines.get(routine.id))?.isActive).toBe(false)
+  })
+})
+```
+
+Append to `src/data/seed.test.ts`:
+
+```ts
+describe('seedIfEmpty golden fixture', () => {
+  it('places exactly 31 instances', async () => {
+    await seedIfEmpty()
+    expect(await db.instances.count()).toBe(31)
+  })
+
+  it('places the named one-offs on their exact days and times', async () => {
+    await seedIfEmpty()
+    const byName = new Map((await db.templates.toArray()).map((t) => [t.name, t.id]))
+    const instances = await db.instances.toArray()
+    const at = (name: string) =>
+      instances
+        .filter((i) => i.templateId === byName.get(name))
+        .map((i) => [i.weekday, i.startMin])
+        .sort((a, b) => a[0]! - b[0]!)
+
+    expect(at('Brusle')).toEqual([[0, 1020]])
+    expect(at('Hrazda')).toEqual([[3, 900], [6, 1050]])
+    expect(at('FUHA prod')).toEqual([[6, 660]])
+    expect(at('PT lesson')).toEqual([[6, 930]])
+  })
+
+  it('does not duplicate instances when re-run', async () => {
+    await seedIfEmpty()
+    await seedIfEmpty()
+    expect(await db.instances.count()).toBe(31)
+  })
+
+  it('survives two concurrent callers', async () => {
+    await Promise.all([seedIfEmpty(), seedIfEmpty()])
+    expect(await db.routines.count()).toBe(1)
+    expect(await db.templates.count()).toBe(16)
+    expect(await db.instances.count()).toBe(31)
+  })
+})
+```
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `npx vitest run src/data`
+Expected: FAIL, roughly 15 failures. Notably `setPinned` resolves instead of rejecting, `duplicateRoutine` on a deleted routine returns an empty routine instead of throwing, the concurrent seed produces 2 routines and 62 instances, and `deleteRoutine` leaves zero active routines.
+
+- [ ] **Step 3: Drop the unusable indexes in `src/data/db.ts`**
+
+```ts
+    this.version(1).stores({
+      // Booleans cannot be IndexedDB keys, so `archived`, `isActive`, `dirty` and
+      // `deletedAt` (nullable) are all filtered in JS instead of indexed. Row
+      // counts here are in the hundreds, so it costs nothing.
+      templates: 'id, updatedAt',
+      routines: 'id, updatedAt',
+      instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+    })
+```
+
+Indexing a boolean does not error at schema time — it fails later, at query time, with `DataError`. Declaring an index nobody can use is worse than declaring none.
+
+- [ ] **Step 4: Harden `src/data/repo.ts`**
+
+Add `SLOT` to the domain imports and replace the two `require*` helpers with live-aware versions:
+
+```ts
+import { canPlace, findConflicts } from '@/domain/collision'
+import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
+import { SLOT } from '@/domain/time'
+```
+
+```ts
+async function requireRoutine(id: string): Promise<Routine> {
+  const routine = await db.routines.get(id)
+  if (!routine || routine.deletedAt !== null) throw new Error(`routine not found: ${id}`)
+  return routine
+}
+
+async function requireInstance(id: string): Promise<Instance> {
+  const instance = await db.instances.get(id)
+  if (!instance || instance.deletedAt !== null) throw new Error(`instance not found: ${id}`)
+  return instance
+}
+
+async function requireTemplate(id: string): Promise<Template> {
+  const template = await db.templates.get(id)
+  if (!template || template.deletedAt !== null) throw new Error(`template not found: ${id}`)
+  return template
+}
+```
+
+A tombstone is not a row you may edit. Every mutation now goes through these, which closes the whole class of "resurrect a deleted row" bugs at one point instead of eight.
+
+Then replace these functions:
+
+```ts
+export async function changeTemplateDuration(
+  templateId: string,
+  newDurationMin: number,
+  mode: PropagationMode,
+): Promise<{ clamped: string[] }> {
+  // Validated here as well as in the domain: with no live routine the loop below
+  // never runs, and an invalid duration would reach the template unchecked.
+  if (newDurationMin % SLOT !== 0 || newDurationMin < SLOT) {
+    throw new Error(`duration must be a positive multiple of ${SLOT}`)
+  }
+  await requireTemplate(templateId)
+
+  const clamped: string[] = []
+  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+    await db.templates.update(templateId, touched({ defaultDurationMin: newDurationMin }))
+
+    const routines = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
+    const collected: string[] = []
+    for (const routine of routines) {
+      const instances = await liveInstances(routine.id)
+      const result = applyDurationChange(routine, instances, templateId, newDurationMin, mode)
+      collected.push(...result.clamped)
+      for (const update of result.updates) {
+        await db.instances.update(update.id, touched({
+          durationMin: update.durationMin,
+          customDuration: update.customDuration,
+        }))
+      }
+    }
+    clamped.push(...collected)
+  })
+
+  return { clamped }
+}
+
+export async function deleteTemplate(id: string): Promise<void> {
+  await requireTemplate(id)
+  const deletedAt = now()
+  await db.transaction('rw', db.templates, db.instances, async () => {
+    await db.templates.update(id, touched({ deletedAt }))
+    const affected = (await db.instances.where('templateId').equals(id).toArray())
+      .filter((i) => i.deletedAt === null)   // never restamp an existing tombstone
+    for (const instance of affected) {
+      await db.instances.update(instance.id, touched({ deletedAt }))
+    }
+  })
+}
+
+export async function setActiveRoutine(id: string): Promise<void> {
+  await db.transaction('rw', db.routines, async () => {
+    const target = await db.routines.get(id)
+    if (!target || target.deletedAt !== null) throw new Error(`routine not found: ${id}`)
+    for (const routine of await db.routines.toArray()) {
+      const shouldBeActive = routine.id === id
+      if (routine.isActive !== shouldBeActive) {
+        await db.routines.update(routine.id, touched({ isActive: shouldBeActive }))
+      }
+    }
+  })
+}
+
+export async function deleteRoutine(id: string): Promise<void> {
+  const deletedAt = now()
+  await db.transaction('rw', db.routines, db.instances, async () => {
+    const target = await db.routines.get(id)
+    if (!target || target.deletedAt !== null) throw new Error(`routine not found: ${id}`)
+
+    await db.routines.update(id, touched({ deletedAt, isActive: false }))
+    for (const instance of await liveInstances(id)) {
+      await db.instances.update(instance.id, touched({ deletedAt }))
+    }
+
+    // Something must stay active, or the app has nothing to render.
+    if (target.isActive) {
+      const survivor = (await db.routines.toArray())
+        .filter((r) => r.deletedAt === null && r.id !== id)
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0]
+      if (survivor) await db.routines.update(survivor.id, touched({ isActive: true }))
+    }
+  })
+}
+
+export async function resetInstanceDuration(id: string): Promise<void> {
+  const instance = await requireInstance(id)
+  const template = await requireTemplate(instance.templateId)
+  const routine = await requireRoutine(instance.routineId)
+  // Restoring a template default is a resize like any other, and the template's
+  // duration may have grown since this instance was placed.
+  assertPlaceable(routine, await liveInstances(routine.id), {
+    weekday: instance.weekday,
+    start: instance.startMin,
+    duration: template.defaultDurationMin,
+    ignoreId: id,
+  })
+  await db.instances.update(id, touched({
+    durationMin: template.defaultDurationMin,
+    customDuration: false,
+  }))
+}
+
+export async function setPinned(id: string, pinned: boolean): Promise<void> {
+  const instance = await requireInstance(id)
+  if (pinned) {
+    // Unpinned instances may overlap each other freely, so pinning one could
+    // otherwise create the exact state canPlace treats as unreachable.
+    const conflicts = findConflicts(await liveInstances(instance.routineId), {
+      weekday: instance.weekday,
+      start: instance.startMin,
+      duration: instance.durationMin,
+      ignoreId: id,
+    })
+    if (conflicts.length > 0) {
+      throw new Error('cannot pin an instance that overlaps another; move it first')
+    }
+  }
+  await db.instances.update(id, touched({ pinned }))
+}
+
+export async function deleteInstance(id: string): Promise<void> {
+  await requireInstance(id)
+  await db.instances.update(id, touched({ deletedAt: now() }))
+}
+```
+
+Also change `addInstance` to use `requireTemplate` in place of its inline lookup, and `duplicateRoutine` to call `requireRoutine` (which it already does — it now inherits the liveness check for free).
+
+- [ ] **Step 5: Make `src/data/seed.ts` atomic**
+
+Wrap the whole body and re-check the guard inside the transaction. React StrictMode double-invokes effects in development, so two concurrent calls are the normal case, not an edge case.
+
+```ts
+export async function seedIfEmpty(): Promise<void> {
+  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+    // Re-checked inside the transaction: two callers can both clear an outside
+    // guard before either writes, which React StrictMode reliably produces.
+    const existing = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
+    if (existing.length > 0) return
+
+    const routine = await repo.createRoutine({ name: 'Default' })
+    await repo.updateRoutine(routine.id, { dayEnd: 1440 as Min })
+
+    const byName = new Map<string, string>()
+    for (const t of TEMPLATES) {
+      const created = await repo.createTemplate({
+        name: t.name, icon: t.icon, color: t.color, defaultDurationMin: t.duration,
+      })
+      byName.set(t.name, created.id)
+    }
+
+    for (const placement of PLACEMENTS) {
+      const templateId = byName.get(placement.template)
+      if (!templateId) throw new Error(`seed placement references unknown template: ${placement.template}`)
+      for (const weekday of placement.days) {
+        const instance = await repo.addInstance({
+          routineId: routine.id,
+          templateId,
+          weekday,
+          startMin: placement.start as Min,
+        })
+        if (placement.pinned) await repo.setPinned(instance.id, true)
+      }
+    }
+  })
+}
+```
+
+The repo functions open their own transactions, which Dexie nests safely because each is a subset of this scope. The guard now counts only live routines, so deleting every routine lets the seed run again rather than leaving the app permanently empty.
+
+- [ ] **Step 6: Run the tests to verify they pass**
+
+Run: `npx vitest run && npm run typecheck`
+Expected: PASS, 105 tests across 7 files (58 domain + 47 data); typecheck silent.
+
+- [ ] **Step 7: Commit**
+
+```bash
+git add src/data
+git commit -m "fix(data): reject tombstoned rows, validate pins and resets, atomic seed"
+```
+
+---
+
 ## Task 9: App shell, store, and live data
 
 **Files:**
