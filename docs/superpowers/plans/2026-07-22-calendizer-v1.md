@@ -49,7 +49,7 @@ Files that change together live together: `grid/` owns everything that renders a
 ## Task 1: Project scaffold
 
 **Files:**
-- Create: `package.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.node.json`, `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/index.css`, `vitest.setup.ts`
+- Create: `package.json`, `vite.config.ts`, `tsconfig.json`, `index.html`, `src/main.tsx`, `src/app/App.tsx`, `src/index.css`, `vitest.setup.ts`
 
 Scaffolding is written by hand rather than via `npm create vite` because the directory already contains `.git` and `docs/`, which makes the generator prompt interactively.
 
@@ -63,11 +63,11 @@ Scaffolding is written by hand rather than via `npm create vite` because the dir
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b --noEmit"
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.1.0",
@@ -82,6 +82,7 @@ Scaffolding is written by hand rather than via `npm create vite` because the dir
     "@testing-library/jest-dom": "^6.5.0",
     "@testing-library/react": "^16.0.1",
     "@testing-library/user-event": "^14.5.2",
+    "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@vitejs/plugin-react": "^4.3.2",
@@ -90,14 +91,15 @@ Scaffolding is written by hand rather than via `npm create vite` because the dir
     "typescript": "^5.6.0",
     "vite": "^6.0.0",
     "vite-plugin-pwa": "^0.21.0",
-    "vitest": "^2.1.0"
+    "vitest": "^3.0.0"
   }
 }
 ```
 
-- [ ] **Step 2: Create `tsconfig.json` and `tsconfig.node.json`**
+`vitest` must be 3.x, not 2.x. Vitest 2 hard-depends on `vite@^5.0.0`, so pairing it with `vite@^6` installs two Vite majors side by side — npm accepts it, but `vitest/config`'s `defineConfig` is then typed against the nested Vite 5, and a plugin typed against the root Vite 6 will not structurally satisfy it. Vite 6 support begins at `vitest@3.0.0`.
 
-`tsconfig.json`:
+- [ ] **Step 2: Create `tsconfig.json`**
+
 ```json
 {
   "compilerOptions": {
@@ -112,37 +114,22 @@ Scaffolding is written by hand rather than via `npm create vite` because the dir
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,
-    "types": ["vitest/globals"],
+    "types": ["vitest/globals", "node"],
     "baseUrl": ".",
     "paths": { "@/*": ["src/*"] }
   },
-  "include": ["src", "vitest.setup.ts"],
-  "references": [{ "path": "./tsconfig.node.json" }]
+  "include": ["src", "vitest.setup.ts", "vite.config.ts"]
 }
 ```
 
-`tsconfig.node.json`:
-```json
-{
-  "compilerOptions": {
-    "target": "ES2022",
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "strict": true,
-    "noEmit": true,
-    "skipLibCheck": true,
-    "types": ["node"]
-  },
-  "include": ["vite.config.ts"]
-}
-```
+One config, no project references. The split-config layout that Vite's generator emits exists to give `vite.config.ts` Node types without leaking them into browser code; here that isn't worth the cost, because `tsc -b` build mode requires every referenced project to set `"composite": true`, and a composite project may not set `"noEmit": true` — so the split forces either emitted build artefacts or a second set of flags to suppress them. A single config typechecked with plain `tsc --noEmit` avoids all of it. `@types/node` is a devDependency because `vite.config.ts` imports `node:url`.
 
 `noUncheckedIndexedAccess` is deliberate: array indexing into instance lists is everywhere in this codebase, and it forces the undefined case to be handled.
 
 - [ ] **Step 3: Create `vite.config.ts`**
 
 ```ts
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -159,7 +146,9 @@ export default defineConfig({
 })
 ```
 
-The PWA plugin is added in Task 16, once there is something worth installing.
+`defineConfig` comes from `vitest/config`, not `vite` — it re-exports Vite's own function with the `test` option merged into the config type. Importing from `vite` typechecks fine until something actually reads `vite.config.ts`, then fails with `'test' does not exist in type 'UserConfigExport'`.
+
+The PWA plugin is added in Task 21, once there is something worth installing.
 
 - [ ] **Step 4: Create `vitest.setup.ts`, `index.html`, and entry files**
 
@@ -220,6 +209,8 @@ body { margin: 0; }
 
 Run: `npm install && npm run typecheck && npm run build`
 Expected: install completes, typecheck silent, build writes `dist/`.
+
+Add `*.tsbuildinfo` to `.gitignore` if any appears; nothing in this setup should produce one.
 
 Run: `npx vitest run --passWithNoTests`
 Expected: `No test files found` and exit code 0.
@@ -5091,7 +5082,7 @@ Expected: writes `public/pwa-64x64.png`, `public/pwa-192x192.png`, `public/pwa-5
 - [ ] **Step 3: Add the plugin to `vite.config.ts`**
 
 ```ts
-import { defineConfig } from 'vite'
+import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
