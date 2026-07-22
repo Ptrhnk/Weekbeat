@@ -30,7 +30,8 @@ describe('format', () => {
     expect(format(1470 as Min)).toBe('00:30')
     expect(format(1440 as Min)).toBe('00:00')
     // The whole reason integers are used: 00:30 sorts after 23:00.
-    expect(1470).toBeGreaterThan(1380)
+    expect(add(parse('23:00'), 90)).toBeGreaterThan(parse('23:00'))
+    expect(format(add(parse('23:00'), 90) as Min)).toBe('00:30')
   })
 })
 

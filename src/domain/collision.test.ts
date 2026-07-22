@@ -110,3 +110,57 @@ describe('canPlace', () => {
     expect(result).toEqual({ ok: false, reason: 'unaligned', blockers: [] })
   })
 })
+
+describe('canPlace duration validation', () => {
+  it('rejects a zero-length placement', () => {
+    expect(canPlace(routine, [], { weekday: 0 as Weekday, start: 600 as Min, duration: 0 }))
+      .toEqual({ ok: false, reason: 'invalid-duration', blockers: [] })
+  })
+
+  it('rejects a negative-length placement instead of letting it pass the pinned check', () => {
+    const pinned = [inst({ id: 'p', pinned: true, startMin: 540 as Min, durationMin: 120 })]
+    expect(canPlace(routine, pinned, { weekday: 0 as Weekday, start: 600 as Min, duration: -60 }))
+      .toEqual({ ok: false, reason: 'invalid-duration', blockers: [] })
+  })
+
+  it('rejects an unaligned duration', () => {
+    expect(canPlace(routine, [], { weekday: 0 as Weekday, start: 600 as Min, duration: 45 }))
+      .toEqual({ ok: false, reason: 'unaligned', blockers: [] })
+  })
+})
+
+describe('canPlace with ignoreId', () => {
+  it('lets an instance grow in place without conflicting with itself', () => {
+    const existing = [inst({ id: 'a', startMin: 600 as Min, durationMin: 60 })]
+    expect(canPlace(routine, existing, { weekday: 0 as Weekday, start: 600 as Min, duration: 120, ignoreId: 'a' }))
+      .toEqual({ ok: true, overlapping: [] })
+  })
+
+  it('still blocks on a pinned neighbour while ignoring itself', () => {
+    const existing = [
+      inst({ id: 'a', startMin: 600 as Min, durationMin: 60 }),
+      inst({ id: 'p', startMin: 720 as Min, durationMin: 60, pinned: true }),
+    ]
+    const result = canPlace(routine, existing, { weekday: 0 as Weekday, start: 600 as Min, duration: 180, ignoreId: 'a' })
+    expect(result.ok).toBe(false)
+    expect(result.ok === false && result.reason).toBe('pinned-conflict')
+  })
+})
+
+describe('soft deletes beat pins', () => {
+  it('does not let a deleted pinned instance block a placement', () => {
+    const ghost = [inst({ id: 'p', pinned: true, deletedAt: 1 })]
+    expect(canPlace(routine, ghost, { weekday: 0 as Weekday, start: 630 as Min, duration: 60 }))
+      .toEqual({ ok: true, overlapping: [] })
+  })
+})
+
+describe('fitsInBounds at the exact start boundary', () => {
+  it('accepts a span starting exactly at the day start', () => {
+    expect(fitsInBounds(routine, 5 as Weekday, { start: 600 as Min, duration: 60 })).toBe(true)
+  })
+
+  it('rejects a span starting one slot before the day start', () => {
+    expect(fitsInBounds(routine, 5 as Weekday, { start: 570 as Min, duration: 60 })).toBe(false)
+  })
+})

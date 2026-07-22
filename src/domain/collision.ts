@@ -11,7 +11,11 @@ export type Placement = {
 
 export type PlacementResult =
   | { ok: true; overlapping: Instance[] }
-  | { ok: false; reason: 'out-of-bounds' | 'pinned-conflict' | 'unaligned'; blockers: Instance[] }
+  | {
+      ok: false
+      reason: 'out-of-bounds' | 'pinned-conflict' | 'unaligned' | 'invalid-duration'
+      blockers: Instance[]
+    }
 
 export function overlaps(a: Span, b: Span): boolean {
   return a.start < b.start + b.duration && b.start < a.start + a.duration
@@ -46,6 +50,12 @@ export function findConflicts(instances: Instance[], placement: Placement): Inst
 }
 
 export function canPlace(routine: Routine, instances: Instance[], placement: Placement): PlacementResult {
+  // Checked before alignment: 0 and -60 are both multiples of 30, and `overlaps`
+  // on a zero- or negative-length span is always false — so without this guard a
+  // resize dragged to zero height would sail straight through the pinned check.
+  if (placement.duration < SLOT || placement.start < 0) {
+    return { ok: false, reason: 'invalid-duration', blockers: [] }
+  }
   if (placement.start % SLOT !== 0 || placement.duration % SLOT !== 0) {
     return { ok: false, reason: 'unaligned', blockers: [] }
   }

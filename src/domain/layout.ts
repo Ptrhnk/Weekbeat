@@ -9,14 +9,21 @@ export type LaidOut = {
 }
 
 /**
- * Assign side-by-side lanes to overlapping instances within one weekday.
+ * Assign side-by-side lanes to overlapping instances.
  * Instances that transitively overlap form a cluster and share a lane count,
  * so a cluster renders as an even split rather than ragged widths.
+ *
+ * Grouping by weekday is done here rather than trusted to the caller: an
+ * instance never spans two days, so two instances on different weekdays can
+ * never share a lane, and a caller that forgot to filter would otherwise get
+ * half-width blocks in separate columns.
  */
 export function assignLanes(instances: Instance[]): LaidOut[] {
   const live = instances
     .filter((i) => i.deletedAt === null)
-    .sort((a, b) => a.startMin - b.startMin || a.id.localeCompare(b.id))
+    .sort((a, b) => a.weekday - b.weekday || a.startMin - b.startMin || a.id.localeCompare(b.id))
+
+  let currentWeekday: number | null = null
 
   const placed: { instance: Instance; lane: number; cluster: number }[] = []
   let clusterId = 0
@@ -24,7 +31,12 @@ export function assignLanes(instances: Instance[]): LaidOut[] {
   let laneEnds: number[] = []
 
   for (const instance of live) {
-    // A start at or after every open lane's end closes the cluster.
+    // A new weekday always starts a new cluster, as does a start at or after
+    // every open lane's end.
+    if (instance.weekday !== currentWeekday) {
+      currentWeekday = instance.weekday
+      clusterEnd = -1
+    }
     if (instance.startMin >= clusterEnd) {
       clusterId += 1
       laneEnds = []

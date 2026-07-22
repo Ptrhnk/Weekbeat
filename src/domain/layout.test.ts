@@ -54,3 +54,34 @@ describe('assignLanes', () => {
     expect(assignLanes([deleted])).toEqual([])
   })
 })
+
+describe('assignLanes across weekdays', () => {
+  it('never shares a lane between two weekdays', () => {
+    const monday = { ...inst('mon', 600, 60), weekday: 0 as Weekday }
+    const tuesday = { ...inst('tue', 600, 60), weekday: 1 as Weekday }
+    const result = assignLanes([monday, tuesday])
+    expect(result.map((r) => [r.instance.id, r.lane, r.lanes])).toEqual([
+      ['mon', 0, 1],
+      ['tue', 0, 1],
+    ])
+  })
+})
+
+describe('assignLanes with three concurrent instances', () => {
+  it('reports a cluster width of three', () => {
+    const result = assignLanes([inst('a', 600, 90), inst('b', 630, 90), inst('c', 660, 90)])
+    expect(result.map((r) => [r.instance.id, r.lane, r.lanes])).toEqual([
+      ['a', 0, 3],
+      ['b', 1, 3],
+      ['c', 2, 3],
+    ])
+  })
+})
+
+describe('assignLanes ignores deleted instances when sizing a cluster', () => {
+  it('leaves a live instance full width beside a deleted overlapper', () => {
+    const deleted = { ...inst('ghost', 600, 60), deletedAt: 1 }
+    const result = assignLanes([inst('live', 600, 60), deleted])
+    expect(result.map((r) => [r.instance.id, r.lane, r.lanes])).toEqual([['live', 0, 1]])
+  })
+})
