@@ -406,7 +406,7 @@ export function add(t: Min, delta: number): Min {
 - [ ] **Step 5: Run tests to verify they pass**
 
 Run: `npx vitest run src/domain/time.test.ts`
-Expected: PASS, 10 tests.
+Expected: PASS, 9 tests.
 
 - [ ] **Step 6: Commit**
 
@@ -562,7 +562,11 @@ export type Placement = {
 
 export type PlacementResult =
   | { ok: true; overlapping: Instance[] }
-  | { ok: false; reason: 'out-of-bounds' | 'pinned-conflict' | 'unaligned'; blockers: Instance[] }
+  | {
+      ok: false
+      reason: 'out-of-bounds' | 'pinned-conflict' | 'unaligned' | 'invalid-duration'
+      blockers: Instance[]
+    }
 
 export function overlaps(a: Span, b: Span): boolean {
   return a.start < b.start + b.duration && b.start < a.start + a.duration
@@ -597,6 +601,12 @@ export function findConflicts(instances: Instance[], placement: Placement): Inst
 }
 
 export function canPlace(routine: Routine, instances: Instance[], placement: Placement): PlacementResult {
+  // Checked before alignment: 0 and -60 are both multiples of 30, and `overlaps`
+  // on a zero- or negative-length span is always false — so without this guard a
+  // resize dragged to zero height would sail straight through the pinned check.
+  if (placement.duration < SLOT || placement.start < 0) {
+    return { ok: false, reason: 'invalid-duration', blockers: [] }
+  }
   if (placement.start % SLOT !== 0 || placement.duration % SLOT !== 0) {
     return { ok: false, reason: 'unaligned', blockers: [] }
   }
@@ -615,7 +625,7 @@ export function canPlace(routine: Routine, instances: Instance[], placement: Pla
 - [ ] **Step 4: Run tests to verify they pass**
 
 Run: `npx vitest run src/domain/collision.test.ts`
-Expected: PASS, 14 tests.
+Expected: PASS, 16 tests.
 
 - [ ] **Step 5: Commit**
 
@@ -715,14 +725,21 @@ export type LaidOut = {
 }
 
 /**
- * Assign side-by-side lanes to overlapping instances within one weekday.
+ * Assign side-by-side lanes to overlapping instances.
  * Instances that transitively overlap form a cluster and share a lane count,
  * so a cluster renders as an even split rather than ragged widths.
+ *
+ * Grouping by weekday is done here rather than trusted to the caller: an
+ * instance never spans two days, so two instances on different weekdays can
+ * never share a lane, and a caller that forgot to filter would otherwise get
+ * half-width blocks in separate columns.
  */
 export function assignLanes(instances: Instance[]): LaidOut[] {
   const live = instances
     .filter((i) => i.deletedAt === null)
-    .sort((a, b) => a.startMin - b.startMin || a.id.localeCompare(b.id))
+    .sort((a, b) => a.weekday - b.weekday || a.startMin - b.startMin || a.id.localeCompare(b.id))
+
+  let currentWeekday: number | null = null
 
   const placed: { instance: Instance; lane: number; cluster: number }[] = []
   let clusterId = 0
@@ -730,7 +747,12 @@ export function assignLanes(instances: Instance[]): LaidOut[] {
   let laneEnds: number[] = []
 
   for (const instance of live) {
-    // A start at or after every open lane's end closes the cluster.
+    // A new weekday always starts a new cluster, as does a start at or after
+    // every open lane's end.
+    if (instance.weekday !== currentWeekday) {
+      currentWeekday = instance.weekday
+      clusterEnd = -1
+    }
     if (instance.startMin >= clusterEnd) {
       clusterId += 1
       laneEnds = []
@@ -912,9 +934,38 @@ export function affectedInstances(
 }
 
 /**
+ * How much room an instance has to grow: up to its day's end, but never across
+ * a pinned instance. Floored onto the slot grid, so the result is always a legal
+ * duration. May return 0 when there is no room at all.
+ */
+function roomFor(routine: Routine, instances: Instance[], instance: Instance): number {
+  const nextPinnedStart = instances
+    .filter(
+      (other) =>
+        other.deletedAt === null &&
+        other.pinned &&
+        other.id !== instance.id &&
+        other.routineId === instance.routineId &&
+        other.weekday === instance.weekday &&
+        other.startMin >= instance.startMin,
+    )
+    .reduce((earliest, other) => Math.min(earliest, other.startMin), Infinity)
+
+  const limit = Math.min(dayBounds(routine, instance.weekday).end, nextPinnedStart)
+  return Math.max(0, Math.floor((limit - instance.startMin) / SLOT) * SLOT)
+}
+
+/**
  * Compute the updates for a template duration change.
- * An instance whose new duration would run past its day's end is clamped to fit,
- * and its id is returned in `clamped` so the UI can report it.
+ *
+ * An instance that cannot take the full new duration — because its day ends, or
+ * because a pinned instance sits in the way — is clamped to what fits and its id
+ * is returned in `clamped`. An instance with no room at all gets no update and is
+ * still reported, so the UI can say what it could not do.
+ *
+ * Pins constrain propagation for the same reason they constrain drag-and-drop:
+ * the invariant is that nothing overlaps a pinned instance, and it would be
+ * incoherent for `canPlace` to reject geometry that this function creates.
  */
 export function applyDurationChange(
   routine: Routine,
@@ -930,8 +981,16 @@ export function applyDurationChange(
   const updates: DurationUpdate[] = []
   const clamped: string[] = []
 
-  for (const instance of affectedInstances(instances, templateId, mode)) {
-    const room = dayBounds(routine, instance.weekday).end - instance.startMin
+  // The library is global but bounds are per-routine, so only this routine's
+  // instances may be measured against this routine's day.
+  const mine = instances.filter((i) => i.routineId === routine.id)
+
+  for (const instance of affectedInstances(mine, templateId, mode)) {
+    const room = roomFor(routine, mine, instance)
+    if (room < SLOT) {
+      clamped.push(instance.id)
+      continue
+    }
     const duration = Math.min(newDurationMin, room)
     if (duration < newDurationMin) clamped.push(instance.id)
     updates.push({ id: instance.id, durationMin: duration, customDuration: false })
@@ -944,7 +1003,7 @@ export function applyDurationChange(
 - [ ] **Step 4: Run tests to verify they pass**
 
 Run: `npx vitest run src/domain/propagation.test.ts`
-Expected: PASS, 11 tests.
+Expected: PASS, 10 tests.
 
 - [ ] **Step 5: Run the whole domain suite and commit**
 
@@ -954,6 +1013,208 @@ Expected: PASS, 41 tests across four files.
 ```bash
 git add src/domain
 git commit -m "feat(domain): template duration propagation with bounds clamping"
+```
+
+---
+
+## Task 5b: Domain hardening
+
+**Files:**
+- Modify: `src/domain/collision.ts`, `src/domain/layout.ts`, `src/domain/propagation.ts`
+- Test: `src/domain/collision.test.ts`, `src/domain/layout.test.ts`, `src/domain/propagation.test.ts` (extend)
+
+Four correctness bugs found by review of Tasks 2–5, each with a confirmed failing input. The implementation code in Tasks 3, 4 and 5 above has already been corrected — apply those corrected versions, then add the regression tests below.
+
+The bugs, for the record:
+
+1. **`canPlace` accepted `duration <= 0`.** `0 % 30 === 0` and `-60 % 30 === 0` both pass the alignment check, and `overlaps()` on a zero- or negative-length span is always `false` — so a negative-duration placement landing inside a pinned block returned `ok: true`. A resize handle dragged to zero height produces exactly this.
+2. **Propagation clamping produced invalid durations.** `room` was used raw, so an instance sitting at or past its day's end yielded `0`, a negative number, or an off-grid value like `5`. Reachable whenever a user shortens `dayEnd` after placing instances.
+3. **Propagation ignored pins.** It could grow an instance straight across a pinned block — geometry `canPlace` rejects. Two entry points disagreeing about the same invariant.
+4. **`assignLanes` ignored `weekday`.** Two instances on different days at the same time were laid out as a half-width overlapping pair.
+
+- [ ] **Step 1: Write the failing regression tests**
+
+Append to `src/domain/collision.test.ts`:
+
+```ts
+describe('canPlace duration validation', () => {
+  it('rejects a zero-length placement', () => {
+    expect(canPlace(routine, [], { weekday: 0 as Weekday, start: 600 as Min, duration: 0 }))
+      .toEqual({ ok: false, reason: 'invalid-duration', blockers: [] })
+  })
+
+  it('rejects a negative-length placement instead of letting it pass the pinned check', () => {
+    const pinned = [inst({ id: 'p', pinned: true, startMin: 540 as Min, durationMin: 120 })]
+    expect(canPlace(routine, pinned, { weekday: 0 as Weekday, start: 600 as Min, duration: -60 }))
+      .toEqual({ ok: false, reason: 'invalid-duration', blockers: [] })
+  })
+
+  it('rejects an unaligned duration', () => {
+    expect(canPlace(routine, [], { weekday: 0 as Weekday, start: 600 as Min, duration: 45 }))
+      .toEqual({ ok: false, reason: 'unaligned', blockers: [] })
+  })
+})
+
+describe('canPlace with ignoreId', () => {
+  it('lets an instance grow in place without conflicting with itself', () => {
+    const existing = [inst({ id: 'a', startMin: 600 as Min, durationMin: 60 })]
+    expect(canPlace(routine, existing, { weekday: 0 as Weekday, start: 600 as Min, duration: 120, ignoreId: 'a' }))
+      .toEqual({ ok: true, overlapping: [] })
+  })
+
+  it('still blocks on a pinned neighbour while ignoring itself', () => {
+    const existing = [
+      inst({ id: 'a', startMin: 600 as Min, durationMin: 60 }),
+      inst({ id: 'p', startMin: 720 as Min, durationMin: 60, pinned: true }),
+    ]
+    const result = canPlace(routine, existing, { weekday: 0 as Weekday, start: 600 as Min, duration: 180, ignoreId: 'a' })
+    expect(result.ok).toBe(false)
+    expect(result.ok === false && result.reason).toBe('pinned-conflict')
+  })
+})
+
+describe('soft deletes beat pins', () => {
+  it('does not let a deleted pinned instance block a placement', () => {
+    const ghost = [inst({ id: 'p', pinned: true, deletedAt: 1 })]
+    expect(canPlace(routine, ghost, { weekday: 0 as Weekday, start: 630 as Min, duration: 60 }))
+      .toEqual({ ok: true, overlapping: [] })
+  })
+})
+
+describe('fitsInBounds at the exact start boundary', () => {
+  it('accepts a span starting exactly at the day start', () => {
+    expect(fitsInBounds(routine, 5 as Weekday, { start: 600 as Min, duration: 60 })).toBe(true)
+  })
+
+  it('rejects a span starting one slot before the day start', () => {
+    expect(fitsInBounds(routine, 5 as Weekday, { start: 570 as Min, duration: 60 })).toBe(false)
+  })
+})
+```
+
+Append to `src/domain/layout.test.ts`:
+
+```ts
+describe('assignLanes across weekdays', () => {
+  it('never shares a lane between two weekdays', () => {
+    const monday = { ...inst('mon', 600, 60), weekday: 0 as Weekday }
+    const tuesday = { ...inst('tue', 600, 60), weekday: 1 as Weekday }
+    const result = assignLanes([monday, tuesday])
+    expect(result.map((r) => [r.instance.id, r.lane, r.lanes])).toEqual([
+      ['mon', 0, 1],
+      ['tue', 0, 1],
+    ])
+  })
+})
+
+describe('assignLanes with three concurrent instances', () => {
+  it('reports a cluster width of three', () => {
+    const result = assignLanes([inst('a', 600, 90), inst('b', 630, 90), inst('c', 660, 90)])
+    expect(result.map((r) => [r.instance.id, r.lane, r.lanes])).toEqual([
+      ['a', 0, 3],
+      ['b', 1, 3],
+      ['c', 2, 3],
+    ])
+  })
+})
+
+describe('assignLanes ignores deleted instances when sizing a cluster', () => {
+  it('leaves a live instance full width beside a deleted overlapper', () => {
+    const deleted = { ...inst('ghost', 600, 60), deletedAt: 1 }
+    const result = assignLanes([inst('live', 600, 60), deleted])
+    expect(result.map((r) => [r.instance.id, r.lane, r.lanes])).toEqual([['live', 0, 1]])
+  })
+})
+```
+
+Append to `src/domain/propagation.test.ts`:
+
+```ts
+describe('applyDurationChange clamping edge cases', () => {
+  it('skips an instance with no room at all rather than writing a zero duration', () => {
+    const bounded = { ...routine, dayOverrides: { 0: { end: 600 as Min } } }
+    const stuck = [inst({ id: 'x', startMin: 600 as Min, durationMin: 30 })]
+    expect(applyDurationChange(bounded, stuck, 't1', 120, 'all'))
+      .toEqual({ updates: [], clamped: ['x'] })
+  })
+
+  it('never produces a negative duration', () => {
+    const bounded = { ...routine, dayOverrides: { 0: { end: 600 as Min } } }
+    const past = [inst({ id: 'x', startMin: 660 as Min, durationMin: 30 })]
+    const { updates } = applyDurationChange(bounded, past, 't1', 120, 'all')
+    expect(updates).toEqual([])
+  })
+
+  it('floors the clamped duration onto the slot grid', () => {
+    const bounded = { ...routine, dayOverrides: { 0: { end: 1265 as Min } } }
+    const odd = [inst({ id: 'x', startMin: 1200 as Min, durationMin: 30 })]
+    const { updates } = applyDurationChange(bounded, odd, 't1', 180, 'all')
+    // 1265 − 1200 = 65 minutes of room, floored to 60.
+    expect(updates).toEqual([{ id: 'x', durationMin: 60, customDuration: false }])
+  })
+})
+
+describe('applyDurationChange respects pins', () => {
+  it('clamps growth at the next pinned instance', () => {
+    const week = [
+      inst({ id: 'a', startMin: 600 as Min, durationMin: 30 }),
+      inst({ id: 'p', templateId: 't9', startMin: 690 as Min, durationMin: 60, pinned: true }),
+    ]
+    const { updates, clamped } = applyDurationChange(routine, week, 't1', 180, 'all')
+    expect(updates).toEqual([{ id: 'a', durationMin: 90, customDuration: false }])
+    expect(clamped).toEqual(['a'])
+  })
+
+  it('ignores a pinned instance that starts before the one being grown', () => {
+    const week = [
+      inst({ id: 'p', templateId: 't9', startMin: 480 as Min, durationMin: 60, pinned: true }),
+      inst({ id: 'a', startMin: 600 as Min, durationMin: 30 }),
+    ]
+    const { updates } = applyDurationChange(routine, week, 't1', 120, 'all')
+    expect(updates).toEqual([{ id: 'a', durationMin: 120, customDuration: false }])
+  })
+})
+
+describe('applyDurationChange is scoped to one routine', () => {
+  it('never touches an instance belonging to another routine', () => {
+    const foreign = [inst({ id: 'other', routineId: 'r2', startMin: 1380 as Min })]
+    expect(applyDurationChange(routine, foreign, 't1', 120, 'all'))
+      .toEqual({ updates: [], clamped: [] })
+  })
+})
+```
+
+Replace the tautological ordering assertion in `src/domain/time.test.ts`. The current line `expect(1470).toBeGreaterThan(1380)` compares two literals and exercises no module code. Change that test body to:
+
+```ts
+  it('wraps past midnight for display but keeps ordering intact', () => {
+    expect(format(1470 as Min)).toBe('00:30')
+    expect(format(1440 as Min)).toBe('00:00')
+    // The whole reason integers are used: 00:30 sorts after 23:00.
+    expect(add(parse('23:00'), 90)).toBeGreaterThan(parse('23:00'))
+    expect(format(add(parse('23:00'), 90) as Min)).toBe('00:30')
+  })
+```
+
+- [ ] **Step 2: Run the tests to verify they fail**
+
+Run: `npx vitest run src/domain`
+Expected: FAIL. Specifically `invalid-duration` cases fail because the reason does not exist yet, the cross-weekday lane test fails with `lanes: 2`, and the clamping tests fail with `durationMin: 0` and `-60`.
+
+- [ ] **Step 3: Apply the corrected implementations**
+
+Take the corrected `canPlace` and `PlacementResult` from Task 3, the corrected `assignLanes` from Task 4, and the corrected `applyDurationChange` plus new `roomFor` helper from Task 5. All three are already written out in full in those tasks above.
+
+- [ ] **Step 4: Run the tests to verify they pass**
+
+Run: `npx vitest run src/domain && npm run typecheck`
+Expected: PASS, 58 tests across four files (time 9, collision 24, layout 9, propagation 16); typecheck silent.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add src/domain
+git commit -m "fix(domain): reject invalid durations, scope propagation, respect pins in lanes"
 ```
 
 ---
@@ -1464,6 +1725,7 @@ function assertPlaceable(
     'out-of-bounds': 'placement is outside the day bounds',
     'pinned-conflict': 'placement overlaps a pinned instance',
     'unaligned': 'placement is not aligned to the 30-minute grid',
+    'invalid-duration': 'duration must be at least 30 minutes',
   } as const
   throw new Error(messages[result.reason])
 }
