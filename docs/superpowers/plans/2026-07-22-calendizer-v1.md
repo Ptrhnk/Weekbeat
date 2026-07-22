@@ -3431,6 +3431,22 @@ describe('InstancePopover', () => {
     expect((await db.instances.get(instance.id))?.durationMin).toBe(60)
   })
 
+  it('moves the instance to another weekday', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    await userEvent.selectOptions(screen.getByLabelText('Day'), '2')
+    expect((await db.instances.get(instance.id))?.weekday).toBe(2)
+  })
+
+  it('shifts the start time in slot steps', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Later' }))
+    expect((await db.instances.get(instance.id))?.startMin).toBe(1050)
+    await userEvent.click(screen.getByRole('button', { name: 'Earlier' }))
+    expect((await db.instances.get(instance.id))?.startMin).toBe(1020)
+  })
+
   it('toggles pinned', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
@@ -3487,7 +3503,7 @@ Expected: FAIL — `Failed to resolve import "./InstancePopover"`.
 ```tsx
 import * as repo from '@/data/repo'
 import { SLOT, add, format } from '@/domain/time'
-import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
+import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Template, type Weekday } from '@/domain/types'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import './instance.css'
 
@@ -3508,6 +3524,14 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
     }
   }
 
+  async function move(weekday: Weekday, startMin: Min) {
+    try {
+      await repo.moveInstance(instance.id, weekday, startMin)
+    } catch {
+      // Rejected by bounds, a pinned neighbour, or the instance itself being pinned.
+    }
+  }
+
   return (
     <div className="popover" role="dialog" aria-label={`${template.name} options`}>
       <p className="popover__title">{template.icon} {template.name}</p>
@@ -3519,6 +3543,26 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
         <button type="button" onClick={() => nudge(-SLOT)}>−30m</button>
         <span>{formatDuration(instance.durationMin)}</span>
         <button type="button" onClick={() => nudge(SLOT)}>+30m</button>
+      </div>
+
+      {/* The only way to move an instance on the phone, where there is no drag. */}
+      <div className="popover__row">
+        <label htmlFor="popover-day">Day</label>
+        <select
+          id="popover-day"
+          value={instance.weekday}
+          onChange={(event) => move(Number(event.target.value) as Weekday, instance.startMin)}
+        >
+          {WEEKDAYS.map((day) => (
+            <option key={day} value={day}>{WEEKDAY_LABELS[day]}</option>
+          ))}
+        </select>
+        <button type="button" onClick={() => move(instance.weekday, add(instance.startMin, -SLOT))}>
+          Earlier
+        </button>
+        <button type="button" onClick={() => move(instance.weekday, add(instance.startMin, SLOT))}>
+          Later
+        </button>
       </div>
 
       <div className="popover__actions">
@@ -3550,7 +3594,7 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
 - [ ] **Step 5: Run test to verify it passes**
 
 Run: `npx vitest run src/ui/instance/InstancePopover.test.tsx`
-Expected: PASS, 5 tests.
+Expected: PASS, 7 tests.
 
 The `+30m` button test asserts the stepper writes through the repo, which is why `nudge` calls `resizeInstance` rather than tracking local state — the live query re-renders the popover with the new value.
 
@@ -5297,6 +5341,17 @@ Run: `npx vercel --prod` or `npx netlify deploy --prod --dir dist`
 Then on the iPhone: open the URL in Safari → Share → Add to Home Screen → launch from the icon and confirm there is no address bar.
 
 ---
+
+## Known risks
+
+Real, accepted for v1, listed so they are not rediscovered as surprises.
+
+- **Click versus drag on palette cards.** A `<button>` carrying dnd-kit's listeners serves both. The 4px activation distance separates them, but keyboard activation of a draggable button is weak. If it misbehaves, split the card into a drag surface plus a small explicit edit affordance.
+- **Resizing into an overlap reflows lanes mid-drag.** Widths change under the cursor as a cluster forms. Cosmetic, but it will look jumpy. Fix if it becomes annoying by freezing lane widths while a resize is active.
+- **Tombstones are never purged.** Spec §4 calls for a 30-day purge; no task implements it because nothing in v1 reads deleted rows. Add it with the sync engine in v2, where unbounded tombstones actually cost something.
+- **`timezone` is stored but not editable.** Seeded from the browser at routine creation and never surfaced in settings. Only matters once `/now` exists in v2; add the field then.
+- **Client-clock last-write-wins.** Not exercised in v1 (no sync), but `updatedAt` comes from `Date.now()` on the writing device. Fine for one user; it would not survive a second writer.
+- **No IndexedDB migration story.** The Dexie schema is at version 1. Any change to the stores in v2 needs a `version(2).upgrade()` block, since existing installs hold real data.
 
 ## Deferred to later plans
 
