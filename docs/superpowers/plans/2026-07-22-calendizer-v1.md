@@ -4280,9 +4280,18 @@ describe('InstancePopover', () => {
 
   it('shifts the start time in slot steps', async () => {
     const { instance, template } = await brusle()
-    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    const { rerender } = render(
+      <InstancePopover instance={instance} template={template} onClose={() => {}} />,
+    )
     await userEvent.click(screen.getByRole('button', { name: 'Later' }))
     expect((await db.instances.get(instance.id))?.startMin).toBe(1050)
+
+    // `move` reads the `instance` prop, deliberately holding no local mirror. In
+    // the app that prop comes from a Dexie live query that re-renders after every
+    // write; this standalone render has no such wrapper, so the updated row is fed
+    // back in explicitly. Clicking twice without this would read a stale start.
+    const moved = (await db.instances.get(instance.id))!
+    rerender(<InstancePopover instance={moved} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Earlier' }))
     expect((await db.instances.get(instance.id))?.startMin).toBe(1020)
   })
@@ -4374,7 +4383,10 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
 
   return (
     <div className="popover" role="dialog" aria-label={`${template.name} options`}>
-      <p className="popover__title">{template.icon} {template.name}</p>
+      {/* Icon and name are separate spans, matching TemplateCard and
+          InstanceBlock: as bare siblings in one <p> they render as three text
+          nodes, and getByText('Brusle') would find no element owning that text. */}
+      <p className="popover__title"><span>{template.icon}</span> <span>{template.name}</span></p>
       <p className="popover__meta">
         {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)}
       </p>
