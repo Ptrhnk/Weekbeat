@@ -69,7 +69,7 @@ export function App() {
 
   return (
     <PlannerDnd routineId={routine.id}>
-      <main style={{ padding: 16 }}>
+      <main style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: 16 }}>
         <RoutineSwitcher
           routines={routines}
           active={routine}
@@ -84,14 +84,17 @@ export function App() {
             30-min lines
           </button>
         </RoutineSwitcher>
-        <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
-          <TemplatePalette
-            templates={templates}
-            instances={instances}
-            onEdit={(templateId) => open({ kind: 'template', templateId })}
-            onNew={() => open({ kind: 'new-template' })}
-          />
-          <div style={{ flex: 1, minWidth: 0 }}>
+        {/* The bar stays put; the palette and the grid each scroll on their own. */}
+        <div style={{ display: 'flex', gap: 16, alignItems: 'stretch', flex: 1, minHeight: 0 }}>
+          <div style={{ flex: 'none', overflowY: 'auto' }}>
+            <TemplatePalette
+              templates={templates}
+              instances={instances}
+              onEdit={(templateId) => open({ kind: 'template', templateId })}
+              onNew={() => open({ kind: 'new-template' })}
+            />
+          </div>
+          <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
             <WeekGrid
               routine={routine}
               templates={templates}
