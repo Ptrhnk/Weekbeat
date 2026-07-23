@@ -1,0 +1,42 @@
+import { act, renderHook } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import type { PointerEvent } from 'react'
+import { usePanelDrag } from './usePanelDrag'
+
+/** jsdom's synthetic PointerEvent drops clientX, so hand-build the press and
+ *  drive the move with a real MouseEvent, which the window listener reads. */
+function press(target: Element, clientX: number, clientY: number) {
+  return { target, clientX, clientY, preventDefault() {} } as unknown as PointerEvent<HTMLElement>
+}
+
+describe('usePanelDrag', () => {
+  it('offsets the panel by the pointer delta', () => {
+    const { result } = renderHook(() => usePanelDrag())
+    expect(result.current.style.transform).toBe('translate(0px, 0px)')
+
+    act(() => result.current.onPointerDown(press(document.createElement('div'), 100, 100)))
+    act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 130, clientY: 150 })))
+
+    expect(result.current.style.transform).toBe('translate(30px, 50px)')
+  })
+
+  it('ignores a press that lands on a control', () => {
+    const { result } = renderHook(() => usePanelDrag())
+
+    act(() => result.current.onPointerDown(press(document.createElement('button'), 100, 100)))
+    act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 130, clientY: 150 })))
+
+    expect(result.current.style.transform).toBe('translate(0px, 0px)')
+  })
+
+  it('stops moving after release', () => {
+    const { result } = renderHook(() => usePanelDrag())
+
+    act(() => result.current.onPointerDown(press(document.createElement('div'), 0, 0)))
+    act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 10, clientY: 10 })))
+    act(() => window.dispatchEvent(new MouseEvent('pointerup')))
+    act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 999, clientY: 999 })))
+
+    expect(result.current.style.transform).toBe('translate(10px, 10px)')
+  })
+})

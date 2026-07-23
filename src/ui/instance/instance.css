@@ -11,6 +11,7 @@
   padding: 12px;
   font-size: 13px;
   z-index: 20;
+  cursor: move;
 }
 
 .popover__title { font-weight: 700; margin: 0 0 2px; }

@@ -5,6 +5,7 @@ import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
 import type { Template } from '@/domain/types'
+import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { formatDuration } from './TemplateCard'
 
 const SWATCHES = [
@@ -50,6 +51,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
   const [color, setColor] = useState(template.color)
   const [duration, setDuration] = useState(template.defaultDurationMin)
   const [prompting, setPrompting] = useState(false)
+  const panelDrag = usePanelDrag()
 
   // Counts span every routine, because the library is global.
   const placed = useLiveQuery(
@@ -85,7 +87,13 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
 
   if (prompting) {
     return (
-      <div className="popover" role="dialog" aria-label="Duration propagation">
+      <div
+        className="popover"
+        role="dialog"
+        aria-label="Duration propagation"
+        onPointerDown={panelDrag.onPointerDown}
+        style={panelDrag.style}
+      >
         <p className="popover__title">Apply the new duration?</p>
         <p className="popover__meta">
           {formatDuration(template.defaultDurationMin)} → {formatDuration(duration)}
@@ -106,7 +114,13 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
   }
 
   return (
-    <div className="popover" role="dialog" aria-label="Edit template">
+    <div
+      className="popover"
+      role="dialog"
+      aria-label="Edit template"
+      onPointerDown={panelDrag.onPointerDown}
+      style={panelDrag.style}
+    >
       <label className="editor__field">
         <span>Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} />
@@ -158,9 +172,16 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
 export function NewTemplateDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('')
   const [icon, setIcon] = useState(ICON_CHOICES[0]!)
+  const panelDrag = usePanelDrag()
 
   return (
-    <div className="popover" role="dialog" aria-label="New template">
+    <div
+      className="popover"
+      role="dialog"
+      aria-label="New template"
+      onPointerDown={panelDrag.onPointerDown}
+      style={panelDrag.style}
+    >
       <label className="editor__field">
         <span>Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import * as repo from '@/data/repo'
 import { MAX_DAY_END, format, parse } from '@/domain/time'
 import { WEEKDAYS, WEEKDAY_LABELS, type Min, type Routine, type SuggesterMode, type Weekday } from '@/domain/types'
+import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import './routines.css'
 
 type OverrideDraft = Partial<Record<Weekday, { start: string; end: string }>>
@@ -17,6 +18,7 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
   const [dayEnd, setDayEnd] = useState(toField(routine.dayEnd))
   const [mode, setMode] = useState<SuggesterMode>(routine.suggesterMode)
   const [error, setError] = useState<string | null>(null)
+  const panelDrag = usePanelDrag()
   const [overrides, setOverrides] = useState<OverrideDraft>(() => {
     const draft: OverrideDraft = {}
     for (const day of WEEKDAYS) {
@@ -72,7 +74,13 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
   }
 
   return (
-    <div className="popover" role="dialog" aria-label="Routine settings">
+    <div
+      className="popover"
+      role="dialog"
+      aria-label="Routine settings"
+      onPointerDown={panelDrag.onPointerDown}
+      style={panelDrag.style}
+    >
       {error && <p className="settings__error" role="alert">{error}</p>}
 
       <label className="editor__field">

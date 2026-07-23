@@ -1,6 +1,7 @@
 import * as repo from '@/data/repo'
 import { SLOT, add, format } from '@/domain/time'
 import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Template, type Weekday } from '@/domain/types'
+import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import './instance.css'
 
@@ -12,6 +13,7 @@ export type InstancePopoverProps = {
 
 export function InstancePopover({ instance, template, onClose }: InstancePopoverProps) {
   const end = add(instance.startMin, instance.durationMin)
+  const panelDrag = usePanelDrag()
 
   async function nudge(delta: number) {
     try {
@@ -30,7 +32,13 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
   }
 
   return (
-    <div className="popover" role="dialog" aria-label={`${template.name} options`}>
+    <div
+      className="popover"
+      role="dialog"
+      aria-label={`${template.name} options`}
+      onPointerDown={panelDrag.onPointerDown}
+      style={panelDrag.style}
+    >
       {/* Icon and name are separate spans, matching TemplateCard and
           InstanceBlock: as bare siblings in one <p> they render as three text
           nodes, and getByText('Brusle') would find no element owning that text. */}
