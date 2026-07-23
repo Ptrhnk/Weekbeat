@@ -1,5 +1,6 @@
 import { canPlace } from '@/domain/collision'
 import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
+import { SLOT } from '@/domain/time'
 import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 import { db } from './db'
 
@@ -19,14 +20,20 @@ async function liveInstances(routineId: string): Promise<Instance[]> {
 
 async function requireRoutine(id: string): Promise<Routine> {
   const routine = await db.routines.get(id)
-  if (!routine) throw new Error(`routine not found: ${id}`)
+  if (!routine || routine.deletedAt !== null) throw new Error(`routine not found: ${id}`)
   return routine
 }
 
 async function requireInstance(id: string): Promise<Instance> {
   const instance = await db.instances.get(id)
-  if (!instance) throw new Error(`instance not found: ${id}`)
+  if (!instance || instance.deletedAt !== null) throw new Error(`instance not found: ${id}`)
   return instance
+}
+
+async function requireTemplate(id: string): Promise<Template> {
+  const template = await db.templates.get(id)
+  if (!template || template.deletedAt !== null) throw new Error(`template not found: ${id}`)
+  return template
 }
 
 // ---------------------------------------------------------------- templates
@@ -65,16 +72,23 @@ export async function changeTemplateDuration(
   newDurationMin: number,
   mode: PropagationMode,
 ): Promise<{ clamped: string[] }> {
-  const routines = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
-  const clamped: string[] = []
+  // Validated here as well as in the domain: with no live routine the loop below
+  // never runs, and an invalid duration would reach the template unchecked.
+  if (newDurationMin % SLOT !== 0 || newDurationMin < SLOT) {
+    throw new Error(`duration must be a positive multiple of ${SLOT}`)
+  }
+  await requireTemplate(templateId)
 
-  await db.transaction('rw', db.templates, db.instances, async () => {
+  const clamped: string[] = []
+  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
     await db.templates.update(templateId, touched({ defaultDurationMin: newDurationMin }))
 
+    const routines = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
+    const collected: string[] = []
     for (const routine of routines) {
       const instances = await liveInstances(routine.id)
       const result = applyDurationChange(routine, instances, templateId, newDurationMin, mode)
-      clamped.push(...result.clamped)
+      collected.push(...result.clamped)
       for (const update of result.updates) {
         await db.instances.update(update.id, touched({
           durationMin: update.durationMin,
@@ -82,16 +96,19 @@ export async function changeTemplateDuration(
         }))
       }
     }
+    clamped.push(...collected)
   })
 
   return { clamped }
 }
 
 export async function deleteTemplate(id: string): Promise<void> {
+  await requireTemplate(id)
   const deletedAt = now()
   await db.transaction('rw', db.templates, db.instances, async () => {
     await db.templates.update(id, touched({ deletedAt }))
-    const affected = await db.instances.where('templateId').equals(id).toArray()
+    const affected = (await db.instances.where('templateId').equals(id).toArray())
+      .filter((i) => i.deletedAt === null)   // never restamp an existing tombstone
     for (const instance of affected) {
       await db.instances.update(instance.id, touched({ deletedAt }))
     }
@@ -136,6 +153,8 @@ export async function updateRoutine(
 
 export async function setActiveRoutine(id: string): Promise<void> {
   await db.transaction('rw', db.routines, async () => {
+    const target = await db.routines.get(id)
+    if (!target || target.deletedAt !== null) throw new Error(`routine not found: ${id}`)
     for (const routine of await db.routines.toArray()) {
       const shouldBeActive = routine.id === id
       if (routine.isActive !== shouldBeActive) {
@@ -172,9 +191,20 @@ export async function duplicateRoutine(id: string, name: string): Promise<Routin
 export async function deleteRoutine(id: string): Promise<void> {
   const deletedAt = now()
   await db.transaction('rw', db.routines, db.instances, async () => {
+    const target = await db.routines.get(id)
+    if (!target || target.deletedAt !== null) throw new Error(`routine not found: ${id}`)
+
     await db.routines.update(id, touched({ deletedAt, isActive: false }))
     for (const instance of await liveInstances(id)) {
       await db.instances.update(instance.id, touched({ deletedAt }))
+    }
+
+    // Something must stay active, or the app has nothing to render.
+    if (target.isActive) {
+      const survivor = (await db.routines.toArray())
+        .filter((r) => r.deletedAt === null && r.id !== id)
+        .sort((a, b) => b.updatedAt - a.updatedAt)[0]
+      if (survivor) await db.routines.update(survivor.id, touched({ isActive: true }))
     }
   })
 }
@@ -204,8 +234,7 @@ export async function addInstance(input: {
   durationMin?: number
 }): Promise<Instance> {
   const routine = await requireRoutine(input.routineId)
-  const template = await db.templates.get(input.templateId)
-  if (!template) throw new Error(`template not found: ${input.templateId}`)
+  const template = await requireTemplate(input.templateId)
 
   const durationMin = input.durationMin ?? template.defaultDurationMin
   assertPlaceable(routine, await liveInstances(routine.id), {
@@ -249,8 +278,16 @@ export async function resizeInstance(id: string, durationMin: number): Promise<v
 
 export async function resetInstanceDuration(id: string): Promise<void> {
   const instance = await requireInstance(id)
-  const template = await db.templates.get(instance.templateId)
-  if (!template) throw new Error(`template not found: ${instance.templateId}`)
+  const template = await requireTemplate(instance.templateId)
+  const routine = await requireRoutine(instance.routineId)
+  // Restoring a template default is a resize like any other, and the template's
+  // duration may have grown since this instance was placed.
+  assertPlaceable(routine, await liveInstances(routine.id), {
+    weekday: instance.weekday,
+    start: instance.startMin,
+    duration: template.defaultDurationMin,
+    ignoreId: id,
+  })
   await db.instances.update(id, touched({
     durationMin: template.defaultDurationMin,
     customDuration: false,
@@ -258,9 +295,13 @@ export async function resetInstanceDuration(id: string): Promise<void> {
 }
 
 export async function setPinned(id: string, pinned: boolean): Promise<void> {
+  // No geometry check: overlapping a pinned instance is legal, so pinning one
+  // that already overlaps a neighbour creates nothing invalid.
+  await requireInstance(id)
   await db.instances.update(id, touched({ pinned }))
 }
 
 export async function deleteInstance(id: string): Promise<void> {
+  await requireInstance(id)
   await db.instances.update(id, touched({ deletedAt: now() }))
 }

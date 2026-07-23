@@ -42,3 +42,39 @@ describe('seedIfEmpty', () => {
     expect(await db.templates.count()).toBe(16)
   })
 })
+
+describe('seedIfEmpty golden fixture', () => {
+  it('places exactly 31 instances', async () => {
+    await seedIfEmpty()
+    expect(await db.instances.count()).toBe(31)
+  })
+
+  it('places the named one-offs on their exact days and times', async () => {
+    await seedIfEmpty()
+    const byName = new Map((await db.templates.toArray()).map((t) => [t.name, t.id]))
+    const instances = await db.instances.toArray()
+    const at = (name: string) =>
+      instances
+        .filter((i) => i.templateId === byName.get(name))
+        .map((i) => [i.weekday, i.startMin])
+        .sort((a, b) => a[0]! - b[0]!)
+
+    expect(at('Brusle')).toEqual([[0, 1020]])
+    expect(at('Hrazda')).toEqual([[3, 900], [6, 1050]])
+    expect(at('FUHA prod')).toEqual([[6, 660]])
+    expect(at('PT lesson')).toEqual([[6, 930]])
+  })
+
+  it('does not duplicate instances when re-run', async () => {
+    await seedIfEmpty()
+    await seedIfEmpty()
+    expect(await db.instances.count()).toBe(31)
+  })
+
+  it('survives two concurrent callers', async () => {
+    await Promise.all([seedIfEmpty(), seedIfEmpty()])
+    expect(await db.routines.count()).toBe(1)
+    expect(await db.templates.count()).toBe(16)
+    expect(await db.instances.count()).toBe(31)
+  })
+})

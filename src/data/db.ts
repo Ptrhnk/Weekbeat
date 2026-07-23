@@ -9,10 +9,11 @@ class CalendizerDB extends Dexie {
   constructor() {
     super('calendizer')
     this.version(1).stores({
-      // `deletedAt` is filtered in JS rather than indexed: nulls do not index in
-      // IndexedDB, and the row counts here are in the hundreds.
-      templates: 'id, archived, updatedAt',
-      routines: 'id, isActive, updatedAt',
+      // Booleans cannot be IndexedDB keys, so `archived`, `isActive`, `dirty` and
+      // `deletedAt` (nullable) are all filtered in JS instead of indexed. Row
+      // counts here are in the hundreds, so it costs nothing.
+      templates: 'id, updatedAt',
+      routines: 'id, updatedAt',
       instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
     })
   }

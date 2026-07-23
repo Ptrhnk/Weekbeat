@@ -45,31 +45,35 @@ const PLACEMENTS: SeedPlacement[] = [
  * No-op when any routine already exists.
  */
 export async function seedIfEmpty(): Promise<void> {
-  if ((await db.routines.count()) > 0) return
+  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+    // Re-checked inside the transaction: two callers can both clear an outside
+    // guard before either writes, which React StrictMode reliably produces.
+    const existing = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
+    if (existing.length > 0) return
 
-  const routine = await repo.createRoutine({ name: 'Default' })
-  // The evening work block runs to midnight, so this routine's day ends at 24:00.
-  await repo.updateRoutine(routine.id, { dayEnd: 1440 as Min })
+    const routine = await repo.createRoutine({ name: 'Default' })
+    await repo.updateRoutine(routine.id, { dayEnd: 1440 as Min })
 
-  const byName = new Map<string, string>()
-  for (const t of TEMPLATES) {
-    const created = await repo.createTemplate({
-      name: t.name, icon: t.icon, color: t.color, defaultDurationMin: t.duration,
-    })
-    byName.set(t.name, created.id)
-  }
-
-  for (const placement of PLACEMENTS) {
-    const templateId = byName.get(placement.template)
-    if (!templateId) throw new Error(`seed placement references unknown template: ${placement.template}`)
-    for (const weekday of placement.days) {
-      const instance = await repo.addInstance({
-        routineId: routine.id,
-        templateId,
-        weekday,
-        startMin: placement.start as Min,
+    const byName = new Map<string, string>()
+    for (const t of TEMPLATES) {
+      const created = await repo.createTemplate({
+        name: t.name, icon: t.icon, color: t.color, defaultDurationMin: t.duration,
       })
-      if (placement.pinned) await repo.setPinned(instance.id, true)
+      byName.set(t.name, created.id)
     }
-  }
+
+    for (const placement of PLACEMENTS) {
+      const templateId = byName.get(placement.template)
+      if (!templateId) throw new Error(`seed placement references unknown template: ${placement.template}`)
+      for (const weekday of placement.days) {
+        const instance = await repo.addInstance({
+          routineId: routine.id,
+          templateId,
+          weekday,
+          startMin: placement.start as Min,
+        })
+        if (placement.pinned) await repo.setPinned(instance.id, true)
+      }
+    }
+  })
 }
