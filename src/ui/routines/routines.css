@@ -1,0 +1,16 @@
+.routine-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+.routine-bar select { padding: 4px 6px; border: 1px solid #d4d4d8; border-radius: 5px; }
+.routine-bar button {
+  padding: 4px 8px; border: 1px solid #d4d4d8; border-radius: 5px;
+  background: #fafafa; cursor: pointer; font-size: 12px;
+}
+.settings__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin-bottom: 10px; }
+.settings__grid label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
+.settings__grid input { padding: 3px 5px; border: 1px solid #d4d4d8; border-radius: 4px; }
+.settings__error { color: #b91c1c; font-size: 12px; margin: 0 0 8px; }

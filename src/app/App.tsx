@@ -5,12 +5,14 @@ import { WeekGrid } from '@/ui/grid/WeekGrid'
 import { InstancePopover } from '@/ui/instance/InstancePopover'
 import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
+import { RoutineSettings } from '@/ui/routines/RoutineSettings'
+import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
 import { useRoutineData } from './useRoutineData'
 import { useUi } from './store'
 
 export function App() {
   const [ready, setReady] = useState(false)
-  const { routine, templates, instances, loading } = useRoutineData()
+  const { routine, routines, templates, instances, loading } = useRoutineData()
   const open = useUi((s) => s.open)
   const editing = useUi((s) => s.editing)
   const close = useUi((s) => s.close)
@@ -23,6 +25,13 @@ export function App() {
 
   return (
     <PlannerDnd routineId={routine.id}>
+      <div style={{ padding: '16px 16px 0' }}>
+        <RoutineSwitcher
+          routines={routines}
+          active={routine}
+          onOpenSettings={() => open({ kind: 'routine-settings' })}
+        />
+      </div>
       <main style={{ display: 'flex', gap: 16, padding: 16, alignItems: 'flex-start' }}>
         <TemplatePalette
           templates={templates}
@@ -54,6 +63,10 @@ export function App() {
 
       {editing.kind === 'new-template' && (
         <NewTemplateDialog onClose={close} />
+      )}
+
+      {editing.kind === 'routine-settings' && (
+        <RoutineSettings routine={routine} onClose={close} />
       )}
     </PlannerDnd>
   )
