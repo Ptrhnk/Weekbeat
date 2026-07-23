@@ -1,0 +1,44 @@
+.palette {
+  width: 190px;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.template-card {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: grab;
+  user-select: none;
+  text-align: left;
+  width: 100%;
+}
+
+.template-card--dragging {
+  opacity: 0.4;
+}
+
+.template-card__duration {
+  margin-left: auto;
+  font-weight: 500;
+  opacity: 0.9;
+  font-variant-numeric: tabular-nums;
+}
+
+.palette__new {
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px dashed #a1a1aa;
+  background: none;
+  font-size: 12px;
+  cursor: pointer;
+}
