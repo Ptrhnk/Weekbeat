@@ -74,6 +74,12 @@
   top: 1px;
   right: 3px;
   font-size: 9px;
+  background: none;
+  border: 0;
+  padding: 0;
+  line-height: 1;
+  cursor: pointer;
+  color: inherit;
 }
 
 .instance-block--dragging { opacity: 0.35; }

@@ -1,5 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import type { Instance, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
@@ -26,6 +26,14 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
 
   const [previewDuration, setPreviewDuration] = useState<number | null>(null)
   const resizeStartY = useRef(0)
+
+  // A finished or interrupted resize must never outlive the value it previewed.
+  // Once the persisted duration changes — a reset, a nudge, template
+  // propagation — drop the preview so the block shows the stored height instead
+  // of freezing at a stale preview.
+  useEffect(() => {
+    setPreviewDuration(null)
+  }, [instance.durationMin])
 
   function onResizePointerDown(event: React.PointerEvent) {
     if (instance.pinned) return
@@ -75,9 +83,17 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
       }}
     >
       {instance.pinned && (
-        <span className="instance-block__lock" aria-label="pinned" role="img">
+        <button
+          type="button"
+          className="instance-block__lock"
+          aria-label="unpin"
+          onClick={(event) => {
+            event.stopPropagation() // click the lock to unpin, not open the editor
+            repo.setPinned(instance.id, false)
+          }}
+        >
           🔒
-        </span>
+        </button>
       )}
       <span>{template.icon} </span>
       <span>{template.name}</span>
@@ -89,6 +105,8 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
           onPointerDown={onResizePointerDown}
           onPointerMove={onResizePointerMove}
           onPointerUp={onResizePointerUp}
+          onPointerCancel={() => setPreviewDuration(null)}
+          onLostPointerCapture={() => setPreviewDuration(null)}
         />
       )}
     </div>
