@@ -1,0 +1,31 @@
+.phone { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+.phone__nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.phone__nav h2 { flex: 1; text-align: center; margin: 0; font-size: 16px; }
+.phone__nav button {
+  padding: 6px 12px; border: 1px solid #d4d4d8; border-radius: 6px;
+  background: #fafafa; font-size: 16px; cursor: pointer;
+}
+.phone__day { position: relative; border: 1px solid #d4d4d8; }
+.phone__slot {
+  height: 28px; border-top: 1px solid #f4f4f5;
+  display: flex; align-items: center; padding-left: 4px;
+  font-size: 10px; color: #a1a1aa; background: none; width: 100%; text-align: left;
+}
+.phone__slot--out-of-bounds { background: #fafafa; }
+
+.now-banner {
+  background: #18181b; color: #fff; border-radius: 8px;
+  padding: 8px 10px; margin-bottom: 8px; font-size: 13px;
+}
+.now-banner__next { opacity: 0.75; font-size: 12px; }
+
+.sheet {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  max-height: 70vh; overflow-y: auto;
+  background: #fff; border-top-left-radius: 14px; border-top-right-radius: 14px;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.2);
+  padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
+  z-index: 30;
+}
+.sheet__search { width: 100%; padding: 8px; font-size: 16px; border: 1px solid #d4d4d8; border-radius: 8px; margin-bottom: 8px; }
+.sheet__list { display: flex; flex-direction: column; gap: 6px; }
