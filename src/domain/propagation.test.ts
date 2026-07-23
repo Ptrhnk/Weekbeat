@@ -107,24 +107,22 @@ describe('applyDurationChange clamping edge cases', () => {
   })
 })
 
-describe('applyDurationChange respects pins', () => {
-  it('clamps growth at the next pinned instance', () => {
+describe('applyDurationChange grows across neighbours', () => {
+  it('grows straight over a pinned instance, since overlaps are allowed', () => {
     const week = [
       inst({ id: 'a', startMin: 600 as Min, durationMin: 30 }),
       inst({ id: 'p', templateId: 't9', startMin: 690 as Min, durationMin: 60, pinned: true }),
     ]
     const { updates, clamped } = applyDurationChange(routine, week, 't1', 180, 'all')
-    expect(updates).toEqual([{ id: 'a', durationMin: 90, customDuration: false }])
-    expect(clamped).toEqual(['a'])
+    expect(updates).toEqual([{ id: 'a', durationMin: 180, customDuration: false }])
+    expect(clamped).toEqual([])
   })
 
-  it('ignores a pinned instance that starts before the one being grown', () => {
-    const week = [
-      inst({ id: 'p', templateId: 't9', startMin: 480 as Min, durationMin: 60, pinned: true }),
-      inst({ id: 'a', startMin: 600 as Min, durationMin: 30 }),
-    ]
-    const { updates } = applyDurationChange(routine, week, 't1', 120, 'all')
-    expect(updates).toEqual([{ id: 'a', durationMin: 120, customDuration: false }])
+  it('is still bounded by the end of the day', () => {
+    const week = [inst({ id: 'a', startMin: 1350 as Min, durationMin: 30 })]
+    const { updates, clamped } = applyDurationChange(routine, week, 't1', 180, 'all')
+    expect(updates).toEqual([{ id: 'a', durationMin: 60, customDuration: false }])
+    expect(clamped).toEqual(['a'])
   })
 })
 

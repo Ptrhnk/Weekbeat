@@ -190,7 +190,6 @@ function assertPlaceable(
   if (result.ok) return
   const messages = {
     'out-of-bounds': 'placement is outside the day bounds',
-    'pinned-conflict': 'placement overlaps a pinned instance',
     'unaligned': 'placement is not aligned to the 30-minute grid',
     'invalid-duration': 'duration must be at least 30 minutes',
   } as const

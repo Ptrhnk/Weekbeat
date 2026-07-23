@@ -94,10 +94,11 @@ describe('canPlace', () => {
     expect(result.ok && result.overlapping.map((i) => i.id)).toEqual(['a'])
   })
 
-  it('rejects an overlap with a pinned instance', () => {
+  it('allows an overlap with a pinned instance and reports it', () => {
     const existing = [inst({ id: 'a', pinned: true })]
     const result = canPlace(routine, existing, { weekday: 0 as Weekday, start: 630 as Min, duration: 60 })
-    expect(result).toEqual({ ok: false, reason: 'pinned-conflict', blockers: [existing[0]] })
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.overlapping.map((i) => i.id)).toEqual(['a'])
   })
 
   it('rejects a placement outside the day bounds', () => {
@@ -117,9 +118,12 @@ describe('canPlace duration validation', () => {
       .toEqual({ ok: false, reason: 'invalid-duration', blockers: [] })
   })
 
-  it('rejects a negative-length placement instead of letting it pass the pinned check', () => {
-    const pinned = [inst({ id: 'p', pinned: true, startMin: 540 as Min, durationMin: 120 })]
-    expect(canPlace(routine, pinned, { weekday: 0 as Weekday, start: 600 as Min, duration: -60 }))
+  it('rejects a negative-length placement rather than reporting no conflicts', () => {
+    // `overlaps` on a negative span is always false, so without the guard this
+    // would come back ok with an empty `overlapping` list despite sitting
+    // squarely inside the existing instance.
+    const existing = [inst({ id: 'a', startMin: 540 as Min, durationMin: 120 })]
+    expect(canPlace(routine, existing, { weekday: 0 as Weekday, start: 600 as Min, duration: -60 }))
       .toEqual({ ok: false, reason: 'invalid-duration', blockers: [] })
   })
 
@@ -136,20 +140,20 @@ describe('canPlace with ignoreId', () => {
       .toEqual({ ok: true, overlapping: [] })
   })
 
-  it('still blocks on a pinned neighbour while ignoring itself', () => {
+  it('still reports a neighbour it grows into, while ignoring itself', () => {
     const existing = [
       inst({ id: 'a', startMin: 600 as Min, durationMin: 60 }),
-      inst({ id: 'p', startMin: 720 as Min, durationMin: 60, pinned: true }),
+      inst({ id: 'b', startMin: 720 as Min, durationMin: 60 }),
     ]
     const result = canPlace(routine, existing, { weekday: 0 as Weekday, start: 600 as Min, duration: 180, ignoreId: 'a' })
-    expect(result.ok).toBe(false)
-    expect(result.ok === false && result.reason).toBe('pinned-conflict')
+    expect(result.ok).toBe(true)
+    expect(result.ok && result.overlapping.map((i) => i.id)).toEqual(['b'])
   })
 })
 
-describe('soft deletes beat pins', () => {
-  it('does not let a deleted pinned instance block a placement', () => {
-    const ghost = [inst({ id: 'p', pinned: true, deletedAt: 1 })]
+describe('soft-deleted instances are invisible', () => {
+  it('does not report a deleted instance as overlapping', () => {
+    const ghost = [inst({ id: 'p', deletedAt: 1 })]
     expect(canPlace(routine, ghost, { weekday: 0 as Weekday, start: 630 as Min, duration: 60 }))
       .toEqual({ ok: true, overlapping: [] })
   })

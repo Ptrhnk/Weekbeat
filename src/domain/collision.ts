@@ -13,7 +13,7 @@ export type PlacementResult =
   | { ok: true; overlapping: Instance[] }
   | {
       ok: false
-      reason: 'out-of-bounds' | 'pinned-conflict' | 'unaligned' | 'invalid-duration'
+      reason: 'out-of-bounds' | 'unaligned' | 'invalid-duration'
       blockers: Instance[]
     }
 
@@ -49,10 +49,18 @@ export function findConflicts(instances: Instance[], placement: Placement): Inst
   )
 }
 
+/**
+ * Whether a placement is legal, and what it would overlap.
+ *
+ * Overlaps never reject — including overlaps with a pinned instance. `pinned`
+ * means "protected from accidental movement", not "reserves its ground": a
+ * pinned instance cannot be dragged without first being unpinned, but anything
+ * may be placed on top of it. Callers use `overlapping` to warn, not to block.
+ */
 export function canPlace(routine: Routine, instances: Instance[], placement: Placement): PlacementResult {
   // Checked before alignment: 0 and -60 are both multiples of 30, and `overlaps`
-  // on a zero- or negative-length span is always false — so without this guard a
-  // resize dragged to zero height would sail straight through the pinned check.
+  // on a zero- or negative-length span is always false, so a resize dragged to
+  // zero height would otherwise report no conflicts at all.
   if (placement.duration < SLOT || placement.start < 0) {
     return { ok: false, reason: 'invalid-duration', blockers: [] }
   }
@@ -62,10 +70,5 @@ export function canPlace(routine: Routine, instances: Instance[], placement: Pla
   if (!fitsInBounds(routine, placement.weekday, { start: placement.start, duration: placement.duration })) {
     return { ok: false, reason: 'out-of-bounds', blockers: [] }
   }
-  const conflicts = findConflicts(instances, placement)
-  const pinned = conflicts.filter((i) => i.pinned)
-  if (pinned.length > 0) {
-    return { ok: false, reason: 'pinned-conflict', blockers: pinned }
-  }
-  return { ok: true, overlapping: conflicts }
+  return { ok: true, overlapping: findConflicts(instances, placement) }
 }

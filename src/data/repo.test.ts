@@ -52,7 +52,7 @@ describe('addInstance', () => {
     expect(instance.pinned).toBe(false)
   })
 
-  it('refuses to place onto a pinned instance', async () => {
+  it('allows placing onto a pinned instance', async () => {
     const { routine, template } = await fixture()
     const first = await repo.addInstance({
       routineId: routine.id, templateId: template.id,
@@ -64,7 +64,7 @@ describe('addInstance', () => {
         routineId: routine.id, templateId: template.id,
         weekday: 0 as Weekday, startMin: 630 as Min,
       }),
-    ).rejects.toThrow(/pinned/i)
+    ).resolves.toBeDefined()
   })
 
   it('allows an overlap with a free instance', async () => {
