@@ -25,6 +25,7 @@ function SlotCell({
       ref={setNodeRef}
       className={[
         'day-column__slot',
+        start % 60 !== 0 ? 'day-column__slot--half' : '',
         outOfBounds ? 'day-column__slot--out-of-bounds' : '',
         isOver ? 'day-column__slot--over' : '',
       ].filter(Boolean).join(' ')}

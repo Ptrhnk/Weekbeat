@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import * as repo from '@/data/repo'
 import type { Routine } from '@/domain/types'
 import './routines.css'
@@ -6,9 +7,11 @@ export type RoutineSwitcherProps = {
   routines: Routine[]
   active: Routine
   onOpenSettings: () => void
+  /** Extra controls pinned to the trailing end of the bar. */
+  children?: ReactNode
 }
 
-export function RoutineSwitcher({ routines, active, onOpenSettings }: RoutineSwitcherProps) {
+export function RoutineSwitcher({ routines, active, onOpenSettings, children }: RoutineSwitcherProps) {
   return (
     <div className="routine-bar">
       <label htmlFor="routine-select">Routine</label>
@@ -43,6 +46,7 @@ export function RoutineSwitcher({ routines, active, onOpenSettings }: RoutineSwi
       </button>
 
       <button type="button" onClick={onOpenSettings}>Settings</button>
+      {children}
     </div>
   )
 }

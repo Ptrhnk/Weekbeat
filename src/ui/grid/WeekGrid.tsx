@@ -9,10 +9,14 @@ export type WeekGridProps = {
   routine: Routine
   templates: Template[]
   instances: Instance[]
+  /** When false, the :30 divisions are dimmed to leave an hourly grid. */
+  showHalfHourLines?: boolean
   onSelectInstance?: (instanceId: string) => void
 }
 
-export function WeekGrid({ routine, templates, instances, onSelectInstance }: WeekGridProps) {
+export function WeekGrid({
+  routine, templates, instances, showHalfHourLines = true, onSelectInstance,
+}: WeekGridProps) {
   const templatesById = useMemo(
     () => new Map(templates.map((t) => [t.id, t])),
     [templates],
@@ -28,7 +32,7 @@ export function WeekGrid({ routine, templates, instances, onSelectInstance }: We
   }, [routine])
 
   return (
-    <div className="week-grid" role="table">
+    <div className={`week-grid${showHalfHourLines ? '' : ' week-grid--flat'}`} role="table">
       {/* The gutter header is decorative — role="presentation" keeps
           getAllByRole('columnheader') at exactly seven entries. */}
       <div className="week-grid__header" role="presentation" />

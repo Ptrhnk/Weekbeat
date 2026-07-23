@@ -26,11 +26,29 @@ describe('WeekGrid', () => {
     expect(headers.map((h) => h.textContent)).toEqual(['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'])
   })
 
-  it('labels the gutter from the day start to the day end', () => {
+  it('labels the gutter on the hour only, from day start to day end', () => {
     render(<WeekGrid routine={routine} templates={templates} instances={instances} />)
     const gutter = screen.getByTestId('time-gutter')
     expect(within(gutter).getByText('08:00')).toBeInTheDocument()
-    expect(within(gutter).getByText('23:30')).toBeInTheDocument()
+    expect(within(gutter).getByText('23:00')).toBeInTheDocument()
+    expect(within(gutter).queryByText('08:30')).not.toBeInTheDocument()
+    expect(within(gutter).queryByText('23:30')).not.toBeInTheDocument()
+  })
+
+  it('keeps half-hour grid lines by default', () => {
+    const { container } = render(
+      <WeekGrid routine={routine} templates={templates} instances={instances} />,
+    )
+    expect(container.querySelector('.week-grid')).not.toHaveClass('week-grid--flat')
+  })
+
+  it('flattens to hourly lines when half-hour lines are switched off', () => {
+    const { container } = render(
+      <WeekGrid routine={routine} templates={templates} instances={instances} showHalfHourLines={false} />,
+    )
+    expect(container.querySelector('.week-grid')).toHaveClass('week-grid--flat')
+    // The half-hour rows are the ones whose border the flat rule dims.
+    expect(container.querySelectorAll('.day-column__slot--half').length).toBeGreaterThan(0)
   })
 
   it('positions a block by its start and sizes it by its duration', () => {

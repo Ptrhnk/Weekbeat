@@ -34,6 +34,13 @@
   border-top: 1px solid #f4f4f5;
 }
 
+/* Toggle off the :30 divisions: dim the half-hour rows' borders to transparent,
+   leaving the hourly lines. The 1px border stays, so nothing reflows. */
+.week-grid--flat .day-column__slot--half,
+.week-grid--flat .time-gutter__label--half {
+  border-top-color: transparent;
+}
+
 .day-column__slot--out-of-bounds {
   background: repeating-linear-gradient(45deg, #fafafa, #fafafa 4px, #f4f4f5 4px, #f4f4f5 8px);
 }

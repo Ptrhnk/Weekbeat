@@ -12,6 +12,7 @@ import { RoutineSettings } from '@/ui/routines/RoutineSettings'
 import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
 import { useUi } from './store'
 import { usePhoneLayout } from './useMediaQuery'
+import { usePersistentToggle } from './usePersistentToggle'
 import { useRoutineData } from './useRoutineData'
 
 function Overlays({
@@ -43,6 +44,7 @@ export function App() {
   const { routine, routines, templates, instances, loading } = useRoutineData()
   const open = useUi((s) => s.open)
   const phone = usePhoneLayout()
+  const [halfHourLines, setHalfHourLines] = usePersistentToggle('calendizer:halfHourLines', true)
 
   useEffect(() => {
     seedIfEmpty().then(() => setReady(true))
@@ -72,7 +74,16 @@ export function App() {
           routines={routines}
           active={routine}
           onOpenSettings={() => open({ kind: 'routine-settings' })}
-        />
+        >
+          <button
+            type="button"
+            className="routine-bar__toggle"
+            aria-pressed={halfHourLines}
+            onClick={() => setHalfHourLines(!halfHourLines)}
+          >
+            30-min lines
+          </button>
+        </RoutineSwitcher>
         <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
           <TemplatePalette
             templates={templates}
@@ -85,6 +96,7 @@ export function App() {
               routine={routine}
               templates={templates}
               instances={instances}
+              showHalfHourLines={halfHourLines}
               onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
             />
           </div>

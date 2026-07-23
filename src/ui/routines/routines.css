@@ -14,3 +14,7 @@
 .settings__grid label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
 .settings__grid input { padding: 3px 5px; border: 1px solid #d4d4d8; border-radius: 4px; }
 .settings__error { color: #b91c1c; font-size: 12px; margin: 0 0 8px; }
+
+/* Pin the grid-lines toggle to the trailing end of the routine bar. */
+.routine-bar__toggle { margin-left: auto; }
+.routine-bar__toggle[aria-pressed='true'] { background: #e0e7ff; border-color: #a5b4fc; color: #3730a3; }
