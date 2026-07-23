@@ -21,7 +21,16 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: encodeDrag({ kind: 'instance', instanceId: instance.id }),
     disabled: instance.pinned,
-    data: { label: `${template.icon} ${template.name}` },
+    // The overlay renders the block at its real size from this, so a dragged
+    // instance keeps its shape instead of collapsing to a label pill.
+    data: {
+      label: `${template.icon} ${template.name}`,
+      kind: 'instance',
+      color: template.color,
+      heightPx: heightFor(instance.durationMin),
+      icon: template.icon,
+      name: template.name,
+    },
   })
 
   const [previewDuration, setPreviewDuration] = useState<number | null>(null)
