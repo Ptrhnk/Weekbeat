@@ -3695,9 +3695,10 @@ The drop handler's decision logic is a pure function; the component only dispatc
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
-import * as repo from '@/data/repo'
-import type { Min, Weekday } from '@/domain/types'
 import { performDrop } from './useDropAction'
+
+// No `repo` or `Min`/`Weekday` imports: this suite drives `performDrop` through
+// the same encoded id strings dnd-kit produces, and reads results back off `db`.
 
 beforeEach(async () => {
   await db.delete()
@@ -3879,14 +3880,20 @@ Inside the component, above the `return`:
   })
 ```
 
-Then on the outer `<div>`, add `ref={setNodeRef}`, spread `{...listeners} {...attributes}`, and extend the class name:
+Then on the outer `<div>`, add `ref={setNodeRef}`, spread `{...listeners} {...attributes}`, and extend the class name.
+
+**The spreads must come before the explicit `role` and `tabIndex` props**, not after. dnd-kit's `attributes` includes `role` and `tabIndex` of its own, and TypeScript raises TS2783 ("specified more than once") when a literal prop is overwritten by a later spread. Putting the spread first lets the explicit values win, which is what the accessibility markup here intends:
 
 ```tsx
       ref={setNodeRef}
       className={`instance-block${lanes > 1 ? ' instance-block--overlapping' : ''}${isDragging ? ' instance-block--dragging' : ''}`}
       {...listeners}
       {...attributes}
+      role="button"
+      tabIndex={0}
 ```
+
+with the original standalone `role="button"` and `tabIndex={0}` lines removed from further down the element.
 
 Add to `src/ui/grid/grid.css`:
 
@@ -3899,10 +3906,13 @@ Add to `src/ui/grid/grid.css`:
 
 In `src/ui/grid/DayColumn.tsx`, add a `SlotCell` component above `DayColumn` and use it in the slot map:
 
+Add `useDroppable` and `encodeSlot` imports, and merge `Min` into the file's **existing** `@/domain/types` import rather than adding a second one — a duplicate import of `Weekday` is a compile error.
+
 ```tsx
 import { useDroppable } from '@dnd-kit/core'
 import { encodeSlot } from '@/ui/dnd/ids'
-import type { Min, Weekday } from '@/domain/types'
+// existing line becomes:
+// import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 
 function SlotCell({
   weekday, start, outOfBounds,
