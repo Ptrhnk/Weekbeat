@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/data/db'
@@ -30,8 +30,11 @@ describe('InstancePopover', () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    expect((await db.instances.get(instance.id))?.durationMin).toBe(90)
-    expect((await db.instances.get(instance.id))?.customDuration).toBe(true)
+    await waitFor(async () => {
+      const updated = await db.instances.get(instance.id)
+      expect(updated?.durationMin).toBe(90)
+      expect(updated?.customDuration).toBe(true)
+    })
   })
 
   it('offers reset only once the duration is customised', async () => {
@@ -43,14 +46,18 @@ describe('InstancePopover', () => {
     const updated = (await db.instances.get(instance.id))!
     rerender(<InstancePopover instance={updated} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: /reset/i }))
-    expect((await db.instances.get(instance.id))?.durationMin).toBe(60)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.durationMin).toBe(60)
+    })
   })
 
   it('moves the instance to another weekday', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.selectOptions(screen.getByLabelText('Day'), '2')
-    expect((await db.instances.get(instance.id))?.weekday).toBe(2)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.weekday).toBe(2)
+    })
   })
 
   it('shifts the start time in slot steps', async () => {
@@ -59,7 +66,9 @@ describe('InstancePopover', () => {
       <InstancePopover instance={instance} template={template} onClose={() => {}} />,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Later' }))
-    expect((await db.instances.get(instance.id))?.startMin).toBe(1050)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.startMin).toBe(1050)
+    })
 
     // `move` reads the `instance` prop, deliberately holding no local mirror. In
     // the app that prop comes from a Dexie live query that re-renders after every
@@ -68,14 +77,18 @@ describe('InstancePopover', () => {
     const moved = (await db.instances.get(instance.id))!
     rerender(<InstancePopover instance={moved} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Earlier' }))
-    expect((await db.instances.get(instance.id))?.startMin).toBe(1020)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.startMin).toBe(1020)
+    })
   })
 
   it('toggles pinned', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: /pin/i }))
-    expect((await db.instances.get(instance.id))?.pinned).toBe(true)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.pinned).toBe(true)
+    })
   })
 
   it('soft-deletes and closes', async () => {
@@ -83,7 +96,9 @@ describe('InstancePopover', () => {
     let closed = false
     render(<InstancePopover instance={instance} template={template} onClose={() => { closed = true }} />)
     await userEvent.click(screen.getByRole('button', { name: /delete/i }))
-    expect((await db.instances.get(instance.id))?.deletedAt).toBeGreaterThan(0)
-    expect(closed).toBe(true)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.deletedAt).toBeGreaterThan(0)
+      expect(closed).toBe(true)
+    })
   })
 })

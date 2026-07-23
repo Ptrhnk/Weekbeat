@@ -130,8 +130,7 @@ Scaffolding is written by hand rather than via `npm create vite` because the dir
     "noEmit": true,
     "skipLibCheck": true,
     "types": ["vitest/globals", "node"],
-    "baseUrl": ".",
-    "paths": { "@/*": ["src/*"] }
+    "paths": { "@/*": ["./src/*"] }
   },
   "include": ["src", "vitest.setup.ts", "vite.config.ts"]
 }
@@ -165,7 +164,12 @@ export default defineConfig({
 
 The PWA plugin is added in Task 21, once there is something worth installing.
 
-- [ ] **Step 4: Create `vitest.setup.ts`, `index.html`, and entry files**
+- [ ] **Step 4: Create `vitest.setup.ts`, `index.html`, `src/vite-env.d.ts`, and entry files**
+
+`src/vite-env.d.ts` — without it, the `import './grid.css'` statements added from Task 11 onward have no type declaration:
+```ts
+/// <reference types="vite/client" />
+```
 
 `vitest.setup.ts`:
 ```ts
@@ -4223,13 +4227,18 @@ git commit -m "feat(grid): resize instances by dragging the bottom edge"
 
 `src/ui/instance/InstancePopover.test.tsx`:
 ```tsx
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
 import { InstancePopover } from './InstancePopover'
+
+// Every click here fires an async handler that writes through the repo.
+// `userEvent.click` awaits React's event dispatch but NOT the promise the
+// handler returns, so each write-then-assert must poll with `waitFor`.
+// Asserting directly races the write and fails intermittently under load.
 
 async function brusle() {
   const template = (await db.templates.toArray()).find((t) => t.name === 'Brusle')!
@@ -4255,8 +4264,11 @@ describe('InstancePopover', () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    expect((await db.instances.get(instance.id))?.durationMin).toBe(90)
-    expect((await db.instances.get(instance.id))?.customDuration).toBe(true)
+    await waitFor(async () => {
+      const updated = await db.instances.get(instance.id)
+      expect(updated?.durationMin).toBe(90)
+      expect(updated?.customDuration).toBe(true)
+    })
   })
 
   it('offers reset only once the duration is customised', async () => {
@@ -4268,14 +4280,18 @@ describe('InstancePopover', () => {
     const updated = (await db.instances.get(instance.id))!
     rerender(<InstancePopover instance={updated} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: /reset/i }))
-    expect((await db.instances.get(instance.id))?.durationMin).toBe(60)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.durationMin).toBe(60)
+    })
   })
 
   it('moves the instance to another weekday', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.selectOptions(screen.getByLabelText('Day'), '2')
-    expect((await db.instances.get(instance.id))?.weekday).toBe(2)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.weekday).toBe(2)
+    })
   })
 
   it('shifts the start time in slot steps', async () => {
@@ -4284,7 +4300,9 @@ describe('InstancePopover', () => {
       <InstancePopover instance={instance} template={template} onClose={() => {}} />,
     )
     await userEvent.click(screen.getByRole('button', { name: 'Later' }))
-    expect((await db.instances.get(instance.id))?.startMin).toBe(1050)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.startMin).toBe(1050)
+    })
 
     // `move` reads the `instance` prop, deliberately holding no local mirror. In
     // the app that prop comes from a Dexie live query that re-renders after every
@@ -4293,14 +4311,18 @@ describe('InstancePopover', () => {
     const moved = (await db.instances.get(instance.id))!
     rerender(<InstancePopover instance={moved} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Earlier' }))
-    expect((await db.instances.get(instance.id))?.startMin).toBe(1020)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.startMin).toBe(1020)
+    })
   })
 
   it('toggles pinned', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: /pin/i }))
-    expect((await db.instances.get(instance.id))?.pinned).toBe(true)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.pinned).toBe(true)
+    })
   })
 
   it('soft-deletes and closes', async () => {
@@ -4308,8 +4330,10 @@ describe('InstancePopover', () => {
     let closed = false
     render(<InstancePopover instance={instance} template={template} onClose={() => { closed = true }} />)
     await userEvent.click(screen.getByRole('button', { name: /delete/i }))
-    expect((await db.instances.get(instance.id))?.deletedAt).toBeGreaterThan(0)
-    expect(closed).toBe(true)
+    await waitFor(async () => {
+      expect((await db.instances.get(instance.id))?.deletedAt).toBeGreaterThan(0)
+      expect(closed).toBe(true)
+    })
   })
 })
 ```
@@ -4752,7 +4776,10 @@ it('reveals archived templates behind a toggle and unarchives them', async () =>
   render(<TemplatePalette templates={visible} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
   expect(screen.queryByText('Beach')).not.toBeInTheDocument()
 
-  await userEvent.click(screen.getByRole('button', { name: /archived/i }))
+  // `findByRole`, not `getByRole`: the archived list comes from a live query that
+  // returns undefined on the first synchronous render, so the toggle does not
+  // exist yet at the instant `render` returns.
+  await userEvent.click(await screen.findByRole('button', { name: /archived/i }))
   await userEvent.click(await screen.findByRole('button', { name: /unarchive beach/i }))
 
   await waitFor(async () => expect((await db.templates.get(beach.id))?.archived).toBe(false))
