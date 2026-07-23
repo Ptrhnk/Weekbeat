@@ -10,6 +10,21 @@
 
 **Reference spec:** `docs/superpowers/specs/2026-07-22-calendizer-design.md`
 
+> **Amendment (2026-07-23): pinned instances no longer reject overlaps.**
+>
+> `pinned` now means *protected from accidental movement* and nothing more. A
+> pinned instance still cannot be dragged or moved without being unpinned, but
+> anything may be placed on top of it. `canPlace` has no `pinned-conflict` reason
+> and never rejects an overlap — it reports overlaps so the UI can warn. Duration
+> propagation is bounded only by the end of the day.
+>
+> Applied to the source in commit `bdd7b0c`. Tasks 2–8 below are already
+> implemented and their code blocks show the pre-amendment rule in places — the
+> source is authoritative for those. Tasks 8b onward have been updated in place.
+> The change *removes* two planned fixes: the pin-time overlap check in Task 8b,
+> and propagation clamping against pins in Task 5b, both of which existed only to
+> defend an invariant that no longer exists.
+
 **Scope:** v1 only. No Supabase, no `.ics`, no `/now`, no suggester scoring, no dated exceptions.
 
 ---
@@ -1723,7 +1738,6 @@ function assertPlaceable(
   if (result.ok) return
   const messages = {
     'out-of-bounds': 'placement is outside the day bounds',
-    'pinned-conflict': 'placement overlaps a pinned instance',
     'unaligned': 'placement is not aligned to the 30-minute grid',
     'invalid-duration': 'duration must be at least 30 minutes',
   } as const
@@ -2092,7 +2106,7 @@ describe('moveInstance', () => {
 })
 
 describe('setPinned', () => {
-  it('refuses to pin an instance that already overlaps another', async () => {
+  it('pins an instance that already overlaps another', async () => {
     const { routine, template } = await fixture()
     const first = await repo.addInstance({
       routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
@@ -2100,17 +2114,19 @@ describe('setPinned', () => {
     await repo.addInstance({
       routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 630 as Min,
     })
-    await expect(repo.setPinned(first.id, true)).rejects.toThrow(/overlap/i)
-    expect((await db.instances.get(first.id))?.pinned).toBe(false)
+    await expect(repo.setPinned(first.id, true)).resolves.toBeUndefined()
+    expect((await db.instances.get(first.id))?.pinned).toBe(true)
   })
 
-  it('always allows unpinning', async () => {
+  it('round-trips pinning and unpinning', async () => {
     const { routine, template } = await fixture()
     const instance = await repo.addInstance({
       routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
     })
     await repo.setPinned(instance.id, true)
-    await expect(repo.setPinned(instance.id, false)).resolves.toBeUndefined()
+    expect((await db.instances.get(instance.id))?.pinned).toBe(true)
+    await repo.setPinned(instance.id, false)
+    expect((await db.instances.get(instance.id))?.pinned).toBe(false)
   })
 })
 
@@ -2303,7 +2319,7 @@ describe('seedIfEmpty golden fixture', () => {
 - [ ] **Step 2: Run the tests to verify they fail**
 
 Run: `npx vitest run src/data`
-Expected: FAIL, roughly 15 failures. Notably `setPinned` resolves instead of rejecting, `duplicateRoutine` on a deleted routine returns an empty routine instead of throwing, the concurrent seed produces 2 routines and 62 instances, and `deleteRoutine` leaves zero active routines.
+Expected: FAIL, roughly 13 failures. Notably `duplicateRoutine` on a deleted routine returns an empty routine instead of throwing, the concurrent seed produces 2 routines and 62 instances, `deleteRoutine` leaves zero active routines, and `setActiveRoutine` happily activates a tombstone.
 
 - [ ] **Step 3: Drop the unusable indexes in `src/data/db.ts`**
 
@@ -2325,7 +2341,7 @@ Indexing a boolean does not error at schema time — it fails later, at query ti
 Add `SLOT` to the domain imports and replace the two `require*` helpers with live-aware versions:
 
 ```ts
-import { canPlace, findConflicts } from '@/domain/collision'
+import { canPlace } from '@/domain/collision'
 import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
 ```
@@ -2456,20 +2472,9 @@ export async function resetInstanceDuration(id: string): Promise<void> {
 }
 
 export async function setPinned(id: string, pinned: boolean): Promise<void> {
-  const instance = await requireInstance(id)
-  if (pinned) {
-    // Unpinned instances may overlap each other freely, so pinning one could
-    // otherwise create the exact state canPlace treats as unreachable.
-    const conflicts = findConflicts(await liveInstances(instance.routineId), {
-      weekday: instance.weekday,
-      start: instance.startMin,
-      duration: instance.durationMin,
-      ignoreId: id,
-    })
-    if (conflicts.length > 0) {
-      throw new Error('cannot pin an instance that overlaps another; move it first')
-    }
-  }
+  // No geometry check: overlapping a pinned instance is legal, so pinning one
+  // that already overlaps a neighbour creates nothing invalid.
+  await requireInstance(id)
   await db.instances.update(id, touched({ pinned }))
 }
 
@@ -3719,12 +3724,14 @@ describe('performDrop', () => {
     expect(moved?.startMin).toBe(660)
   })
 
-  it('reports a readable error when dropping onto a pinned instance', async () => {
+  it('allows a drop onto a pinned instance', async () => {
     const piano = (await db.templates.toArray()).find((t) => t.name === 'Piano')!
-    // 08:30 Monday is the pinned wake-up block.
+    // 08:30 Monday is the pinned wake-up block; landing on it is legal.
     const result = await performDrop(await routineId(), `template:${piano.id}`, `slot:0:510`)
-    expect(result.ok).toBe(false)
-    expect(result.ok === false && result.message).toMatch(/pinned/i)
+    expect(result).toEqual({ ok: true })
+    const added = (await db.instances.toArray())
+      .find((i) => i.templateId === piano.id && i.weekday === 0 && i.startMin === 510)
+    expect(added).toBeDefined()
   })
 
   it('reports a readable error when the drop runs past the day end', async () => {
@@ -4028,8 +4035,8 @@ with `import { PlannerDnd } from '@/ui/dnd/PlannerDnd'` at the top.
 Run: `npm run dev` and check each of these:
 - Dragging Piano from the palette onto an empty Tuesday slot creates a block there.
 - Dragging that block to another day moves it.
-- Dropping anything onto the 08:30 wake-up block shows a red "overlaps a pinned instance" toast and leaves the grid unchanged.
-- The wake-up block itself cannot be dragged.
+- Dropping onto the 08:30 wake-up block succeeds; the two render side by side with an amber edge.
+- The wake-up block itself still cannot be dragged.
 - Dropping Beach at 23:30 shows an "outside the day bounds" toast.
 - Clicking a palette card still opens nothing yet (Task 15) but does not start a drag.
 
@@ -4133,7 +4140,7 @@ Inside the component, above the `return`:
     try {
       await repo.resizeInstance(instance.id, next)
     } catch {
-      // Rejected by bounds or a pinned neighbour; the block simply snaps back.
+      // Rejected by the day's bounds; the block simply snaps back.
     }
   }
 ```
@@ -4337,7 +4344,7 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
     try {
       await repo.resizeInstance(instance.id, Math.max(SLOT, instance.durationMin + delta))
     } catch {
-      // Rejected by bounds or a pinned neighbour; leave the instance as it was.
+      // Rejected by the day's bounds; leave the instance as it was.
     }
   }
 
@@ -4345,7 +4352,7 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
     try {
       await repo.moveInstance(instance.id, weekday, startMin)
     } catch {
-      // Rejected by bounds, a pinned neighbour, or the instance itself being pinned.
+      // Rejected by the day's bounds, or because the instance itself is pinned.
     }
   }
 
@@ -5498,11 +5505,11 @@ describe('PhoneWeek', () => {
 
   it('reports a rejected placement', async () => {
     renderPhone()
-    // Monday 08:30 is the pinned wake-up block.
-    await userEvent.click(screen.getByTestId('slot-0-510'))
+    // Beach is 2h and Monday's day ends at 24:00, so 23:00 cannot hold it.
+    await userEvent.click(screen.getByTestId('slot-0-1380'))
     const sheet = await screen.findByRole('dialog')
-    await userEvent.click(within(sheet).getByRole('button', { name: /Piano/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/pinned/i)
+    await userEvent.click(within(sheet).getByRole('button', { name: /Beach/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/bounds/i)
   })
 })
 ```
@@ -5869,7 +5876,7 @@ Run: `npm run dev`, open DevTools device toolbar at iPhone width.
 - The day opens on today with the now banner on top.
 - `›` and `‹` step through the week and wrap around.
 - Tapping an empty slot opens the sheet; picking Piano places it.
-- Tapping the 08:30 slot and picking anything shows the pinned error inside the sheet.
+- Tapping the 23:00 slot and picking Beach shows the out-of-bounds error inside the sheet.
 
 Run: `npx vitest run && npm run typecheck`
 Expected: PASS; typecheck silent.
@@ -6069,13 +6076,23 @@ test('moves an existing instance to another day', async ({ page }) => {
   await expect(page.getByTestId('day-column-2').getByText('Brusle')).toHaveCount(1)
 })
 
-test('refuses a drop onto a pinned instance', async ({ page }) => {
+test('allows a drop onto a pinned instance', async ({ page }) => {
   const piano = page.locator('[data-testid^="template-card-"]', { hasText: 'Piano' })
   await dragTo(page, `[data-testid="${await piano.getAttribute('data-testid')}"]`,
     '[data-testid="day-column-0"] [data-slot-start="510"]')
 
-  await expect(page.getByRole('alert')).toContainText(/pinned/i)
-  await expect(page.getByTestId('day-column-0').getByText('Piano')).toHaveCount(0)
+  // 08:30 Monday holds the pinned wake-up block; the two share the column.
+  await expect(page.getByTestId('day-column-0').getByText('Piano')).toHaveCount(1)
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('refuses a drop that runs past the end of the day', async ({ page }) => {
+  const beach = page.locator('[data-testid^="template-card-"]', { hasText: 'Beach' })
+  await dragTo(page, `[data-testid="${await beach.getAttribute('data-testid')}"]`,
+    '[data-testid="day-column-0"] [data-slot-start="1380"]')
+
+  await expect(page.getByRole('alert')).toContainText(/bounds/i)
+  await expect(page.getByTestId('day-column-0').getByText('Beach')).toHaveCount(0)
 })
 
 test('resizes an instance by dragging its bottom edge', async ({ page }) => {

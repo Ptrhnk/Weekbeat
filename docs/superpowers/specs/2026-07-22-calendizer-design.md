@@ -196,17 +196,24 @@ Sleep is simply `dayEnd`; placing a visible "Sleep" template is optional.
 
 `pinned` marks the fixed frame of the day — wake, cardio, breakfast, work blocks.
 
-- A pinned instance cannot be dragged; it must be explicitly unpinned first.
-- **Nothing can be dropped onto a pinned instance.** The drop is rejected, the drag
-  ghost turns red, and the operation no-ops.
-- The suggester never proposes a placement overlapping a pinned instance.
-- Consequence: two pinned instances can never overlap.
+**Pinned means protected from accidental movement, and nothing more.** A pinned
+instance cannot be dragged or moved until it is explicitly unpinned. It does not
+reserve its ground: anything may be placed overlapping it.
+
+The stricter reading — pinned instances rejecting drops — was tried and dropped.
+It bought little (the frame is not actually threatened by a block landing on top
+of it) and cost a lot: `setPinned` could then create a state that placement
+validation treated as unreachable, and duration propagation had to clamp against
+pins to avoid generating geometry that `canPlace` would reject.
 
 ### Overlap
 
-Overlaps between two non-pinned instances are **allowed**. The column splits
-side-by-side and the blocks get an amber left border. Rejecting mid-drag drops reads
-as broken; the warning conveys the same information without blocking.
+Overlaps are **always allowed**, pinned or not. The column splits side-by-side and
+the blocks get an amber left border. Rejecting mid-drag drops reads as broken; the
+warning conveys the same information without blocking.
+
+Placement is therefore rejected for exactly three reasons: outside the day's
+bounds, not aligned to the 30-minute grid, or a duration below one slot.
 
 ## 6. Desktop UI
 
@@ -234,7 +241,8 @@ Palette left, grid right.
   30-minute cells. Drop commits.
 - **Drag an existing block** to move it. **Bottom-edge handle** resizes in 30-minute
   steps.
-- Pinned blocks show a lock and reject drops as described in §5.
+- Pinned blocks show a lock and cannot be dragged until unpinned; drops onto them
+  are accepted like any other overlap.
 - Click a block → popover: duration, pin toggle, reset-to-template-duration, delete.
 - Click a palette card → template editor. A `defaultDurationMin` change fires the
   three-way propagation prompt with the affected count shown.
@@ -271,8 +279,8 @@ Weighted counts over the user's own placements. Not machine learning, and fully
 inspectable — a suggester you cannot interrogate is one you cannot tune.
 
 For template `T` in routine `R`, enumerate candidate `(weekday d, startMin s)` pairs
-where `s % 30 === 0`, the placement fits within that day's bounds, and it does not
-overlap any pinned instance. Let `P` be the existing instances of `T` in `R`.
+where `s % 30 === 0` and the placement fits within that day's bounds. Let `P` be the
+existing instances of `T` in `R`.
 
 ```
 score = 0.35 · dayAffinity        // share of P already on weekday d
@@ -280,7 +288,7 @@ score = 0.35 · dayAffinity        // share of P already on weekday d
       + 0.20 · neighborAffinity   // how often T sits adjacent (gap ≤ 30) to whatever
                                   //   T would be touching at this slot
       + 0.10 · gapFit             // min(1, durationMin / lengthOfFreeGap)
-      − 0.40 · overlapsFree       // 1 if it lands on a non-pinned instance
+      − 0.40 · overlapsAnything   // 1 if it lands on an existing instance
 ```
 
 - **Median, not mean**, for `timeAffinity` — one outlying 22:00 Piano should not drag
@@ -388,7 +396,7 @@ Rotation invalidates the old URL immediately.
 src/
   domain/          ← zero I/O, fully unit-tested
     time.ts        Min type, parse/format/snap/add
-    collision.ts   overlap detection, bounds invariant, pinned protection
+    collision.ts   overlap detection and reporting, bounds invariant
     propagation.ts template-duration-change rules
     suggest.ts     scoring and reason strings
     types.ts
