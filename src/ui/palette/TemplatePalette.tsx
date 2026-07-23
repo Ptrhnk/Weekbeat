@@ -1,22 +1,29 @@
+import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useMemo, useState } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
-import { sortByUsage } from '@/domain/library'
+import { byOrder } from '@/domain/library'
 import type { Instance, Template } from '@/domain/types'
+import { encodeDrag } from '@/ui/dnd/ids'
 import { TemplateCard } from './TemplateCard'
 import './palette.css'
 
 export type TemplatePaletteProps = {
   templates: Template[]
+  /** Accepted for call-site compatibility; palette order is manual, not usage. */
   instances: Instance[]
   onEdit: (templateId: string) => void
   onNew: () => void
 }
 
-export function TemplatePalette({ templates, instances, onEdit, onNew }: TemplatePaletteProps) {
+export function TemplatePalette({ templates, onEdit, onNew }: TemplatePaletteProps) {
   const [showArchived, setShowArchived] = useState(false)
-  const ordered = useMemo(() => sortByUsage(templates, instances), [templates, instances])
+  const ordered = useMemo(() => byOrder(templates), [templates])
+  const ids = useMemo(
+    () => ordered.map((t) => encodeDrag({ kind: 'template', templateId: t.id })),
+    [ordered],
+  )
 
   const archived = useLiveQuery(
     async () => (await db.templates.toArray()).filter((t) => t.deletedAt === null && t.archived),
@@ -25,9 +32,11 @@ export function TemplatePalette({ templates, instances, onEdit, onNew }: Templat
 
   return (
     <aside className="palette">
-      {ordered.map((template) => (
-        <TemplateCard key={template.id} template={template} onEdit={onEdit} />
-      ))}
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        {ordered.map((template) => (
+          <TemplateCard key={template.id} template={template} onEdit={onEdit} />
+        ))}
+      </SortableContext>
       <button type="button" className="palette__new" onClick={onNew}>
         + New template
       </button>

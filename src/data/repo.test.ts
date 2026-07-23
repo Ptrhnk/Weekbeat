@@ -40,6 +40,21 @@ describe('createRoutine', () => {
   })
 })
 
+describe('moveTemplateOrder', () => {
+  it('renumbers sortIndex so the active template lands on the over slot', async () => {
+    const a = await repo.createTemplate({ name: 'A', icon: 'a', color: '#000', defaultDurationMin: 60 })
+    const b = await repo.createTemplate({ name: 'B', icon: 'b', color: '#000', defaultDurationMin: 60 })
+    const c = await repo.createTemplate({ name: 'C', icon: 'c', color: '#000', defaultDurationMin: 60 })
+    expect([a.sortIndex, b.sortIndex, c.sortIndex]).toEqual([0, 1, 2])
+
+    await repo.moveTemplateOrder(a.id, c.id) // A → C's slot ⇒ B, C, A
+    const order = (await db.templates.toArray())
+      .sort((x, y) => x.sortIndex - y.sortIndex)
+      .map((t) => t.name)
+    expect(order).toEqual(['B', 'C', 'A'])
+  })
+})
+
 describe('addInstance', () => {
   it('seeds duration from the template and marks it uncustomised', async () => {
     const { routine, template } = await fixture()

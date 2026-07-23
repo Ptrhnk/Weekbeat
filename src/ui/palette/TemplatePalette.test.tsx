@@ -19,11 +19,11 @@ beforeEach(async () => {
 })
 
 describe('TemplatePalette', () => {
-  it('lists the most-used template first', () => {
+  it('lists templates in their manual sort order', () => {
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
     const cards = screen.getAllByTestId(/^template-card-/)
-    // The morning stack is placed seven times each; Work five.
-    expect(cards[0]).toHaveTextContent(/Breakfast|Kardio|Wake up/)
+    // Seeded in array order, so sortIndex 0 is the wake-up block.
+    expect(cards[0]).toHaveTextContent('Wake up')
   })
 
   it('shows each template duration in hours and minutes', () => {

@@ -44,15 +44,37 @@ export async function createTemplate(input: {
   color: string
   defaultDurationMin: number
 }): Promise<Template> {
+  const existing = await db.templates.toArray()
+  const sortIndex = existing.reduce((max, t) => Math.max(max, t.sortIndex ?? -1), -1) + 1
   const template: Template = {
     id: newId(),
     ...input,
     archived: false,
+    sortIndex, // append to the end of the palette
     ...touched({}),
     deletedAt: null,
   }
   await db.templates.add(template)
   return template
+}
+
+/**
+ * Reorder the palette: move the active template to the over template's slot and
+ * renumber every template's sortIndex contiguously.
+ */
+export async function moveTemplateOrder(activeId: string, overId: string): Promise<void> {
+  if (activeId === overId) return
+  await db.transaction('rw', db.templates, async () => {
+    const ordered = (await db.templates.toArray())
+      .filter((t) => t.deletedAt === null)
+      .sort((a, b) => a.sortIndex - b.sortIndex)
+    const from = ordered.findIndex((t) => t.id === activeId)
+    const to = ordered.findIndex((t) => t.id === overId)
+    if (from === -1 || to === -1) return
+    const [moved] = ordered.splice(from, 1)
+    ordered.splice(to, 0, moved!)
+    await Promise.all(ordered.map((t, i) => db.templates.update(t.id, touched({ sortIndex: i }))))
+  })
 }
 
 export async function updateTemplate(

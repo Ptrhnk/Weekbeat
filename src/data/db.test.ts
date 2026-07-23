@@ -17,7 +17,7 @@ describe('db', () => {
   it('round-trips a template', async () => {
     await db.templates.add({
       id: 't1', name: 'Piano', icon: '🎹', color: '#EC4899',
-      defaultDurationMin: 60, archived: false,
+      defaultDurationMin: 60, archived: false, sortIndex: 0,
       updatedAt: 1, deletedAt: null, dirty: true,
     })
     const found = await db.templates.get('t1')

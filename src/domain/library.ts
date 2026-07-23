@@ -1,5 +1,10 @@
 import type { Instance, Template } from './types'
 
+/** Palette order: the user's manual arrangement, lowest sortIndex first. */
+export function byOrder(templates: Template[]): Template[] {
+  return [...templates].sort((a, b) => a.sortIndex - b.sortIndex)
+}
+
 /**
  * Palette order: most-used in the current routine first, alphabetical on ties.
  * Seasonal templates sink on their own as they fall out of use.

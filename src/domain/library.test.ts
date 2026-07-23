@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { sortByUsage } from './library'
+import { byOrder, sortByUsage } from './library'
 import type { Instance, Min, Template, Weekday } from './types'
 
-function template(id: string, name: string): Template {
+function template(id: string, name: string, sortIndex = 0): Template {
   return {
     id, name, icon: '🎹', color: '#000', defaultDurationMin: 60,
-    archived: false, updatedAt: 0, deletedAt: null, dirty: false,
+    archived: false, sortIndex, updatedAt: 0, deletedAt: null, dirty: false,
   }
 }
 
@@ -39,5 +39,12 @@ describe('sortByUsage', () => {
     const original = [...templates]
     sortByUsage(templates, [instance('a', 't3')])
     expect(templates).toEqual(original)
+  })
+})
+
+describe('byOrder', () => {
+  it('sorts by sortIndex ascending', () => {
+    const list = [template('t1', 'A', 2), template('t2', 'B', 0), template('t3', 'C', 1)]
+    expect(byOrder(list).map((t) => t.id)).toEqual(['t2', 't3', 't1'])
   })
 })

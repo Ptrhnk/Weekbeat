@@ -1,5 +1,7 @@
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from '@dnd-kit/core'
 import { useState, type ReactNode } from 'react'
+import * as repo from '@/data/repo'
+import { decodeDrag } from './ids'
 import { performDrop } from './useDropAction'
 
 export type PlannerDndProps = {
@@ -32,7 +34,20 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
 
   async function onDragEnd(event: DragEndEvent) {
     setActiveDrag(null)
-    const result = await performDrop(routineId, String(event.active.id), event.over ? String(event.over.id) : null)
+    const activeId = String(event.active.id)
+    const overId = event.over ? String(event.over.id) : null
+    if (!overId) return
+
+    // A template dropped onto another template reorders the palette; anything
+    // else (template or instance onto a grid slot) is a placement.
+    const active = decodeDrag(activeId)
+    const over = decodeDrag(overId)
+    if (active?.kind === 'template' && over?.kind === 'template') {
+      await repo.moveTemplateOrder(active.templateId, over.templateId)
+      return
+    }
+
+    const result = await performDrop(routineId, activeId, overId)
     if (!result.ok) setError(result.message)
   }
 

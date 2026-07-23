@@ -1,4 +1,5 @@
-import { useDraggable } from '@dnd-kit/core'
+import { useSortable } from '@dnd-kit/sortable'
+import { CSS } from '@dnd-kit/utilities'
 import type { Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
 
@@ -17,7 +18,9 @@ export type TemplateCardProps = {
 }
 
 export function TemplateCard({ template, onEdit }: TemplateCardProps) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  // useSortable makes the card both draggable (onto the grid, or to reorder) and
+  // a reorder target, and drives the make-room animation while dragging.
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: encodeDrag({ kind: 'template', templateId: template.id }),
     data: { label: `${template.icon} ${template.name}` },
   })
@@ -28,7 +31,7 @@ export function TemplateCard({ template, onEdit }: TemplateCardProps) {
       ref={setNodeRef}
       className={`template-card${isDragging ? ' template-card--dragging' : ''}`}
       data-testid={`template-card-${template.id}`}
-      style={{ background: template.color }}
+      style={{ background: template.color, transform: CSS.Transform.toString(transform), transition }}
       onClick={() => onEdit(template.id)}
       {...listeners}
       {...attributes}

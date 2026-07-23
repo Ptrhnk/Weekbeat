@@ -32,6 +32,25 @@ test('drags a template from the palette into the week', async ({ page }) => {
   await expect(tuesday.getByText('Piano')).toHaveCount(1)
 })
 
+test('reorders the palette by dragging one card onto another', async ({ page }) => {
+  const cards = page.locator('[data-testid^="template-card-"]')
+  const firstBefore = ((await cards.first().textContent()) ?? '').trim()
+  const firstId = await cards.nth(0).getAttribute('data-testid')
+  const thirdId = await cards.nth(2).getAttribute('data-testid')
+
+  await dragTo(page, `[data-testid="${firstId}"]`, `[data-testid="${thirdId}"]`)
+
+  await expect(async () => {
+    expect(((await cards.first().textContent()) ?? '').trim()).not.toBe(firstBefore)
+  }).toPass()
+
+  // The manual order survives a reload.
+  await page.reload()
+  await expect(page.getByRole('columnheader', { name: 'Po' })).toBeVisible()
+  expect(((await page.locator('[data-testid^="template-card-"]').first().textContent()) ?? '').trim())
+    .not.toBe(firstBefore)
+})
+
 test('moves an existing instance to another day', async ({ page }) => {
   await expect(page.getByTestId('day-column-0').getByText('Brusle')).toHaveCount(1)
 

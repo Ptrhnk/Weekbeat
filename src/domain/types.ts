@@ -39,6 +39,8 @@ export type Template = Synced & {
   color: string
   defaultDurationMin: number
   archived: boolean
+  /** Manual palette order, lowest first. Set on create, rewritten on reorder. */
+  sortIndex: number
 }
 
 export type Instance = Synced & {
