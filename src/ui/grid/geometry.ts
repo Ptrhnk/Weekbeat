@@ -32,3 +32,9 @@ export function startFromOffset(bounds: Bounds, offsetY: number): Min {
   const clamped = Math.min(Math.max(index, 0), slots.length - 1)
   return slots[clamped]!
 }
+
+/** New duration for a resize drag of `deltaY` pixels, snapped and floored at one slot. */
+export function durationFromDelta(originalDurationMin: number, deltaY: number): number {
+  const slots = Math.round(deltaY / ROW_HEIGHT)
+  return Math.max(SLOT, originalDurationMin + slots * SLOT)
+}

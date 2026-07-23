@@ -1,8 +1,10 @@
 import { useDraggable } from '@dnd-kit/core'
+import { useRef, useState } from 'react'
+import * as repo from '@/data/repo'
 import type { Instance, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
 import type { Bounds } from './geometry'
-import { heightFor, topFor } from './geometry'
+import { durationFromDelta, heightFor, topFor } from './geometry'
 
 export type BlockProps = {
   instance: Instance
@@ -22,6 +24,34 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
     data: { label: `${template.icon} ${template.name}` },
   })
 
+  const [previewDuration, setPreviewDuration] = useState<number | null>(null)
+  const resizeStartY = useRef(0)
+
+  function onResizePointerDown(event: React.PointerEvent) {
+    if (instance.pinned) return
+    event.stopPropagation()   // never let the resize handle start a move drag
+    event.preventDefault()
+    resizeStartY.current = event.clientY
+    setPreviewDuration(instance.durationMin)
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }
+
+  function onResizePointerMove(event: React.PointerEvent) {
+    if (previewDuration === null) return
+    setPreviewDuration(durationFromDelta(instance.durationMin, event.clientY - resizeStartY.current))
+  }
+
+  async function onResizePointerUp() {
+    const next = previewDuration
+    setPreviewDuration(null)
+    if (next === null || next === instance.durationMin) return
+    try {
+      await repo.resizeInstance(instance.id, next)
+    } catch {
+      // Rejected by the day's bounds; the block simply snaps back.
+    }
+  }
+
   return (
     <div
       ref={setNodeRef}
@@ -30,7 +60,7 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
       data-testid={`instance-${instance.id}`}
       style={{
         top: `${topFor(bounds, instance.startMin)}px`,
-        height: `${heightFor(instance.durationMin)}px`,
+        height: `${heightFor(previewDuration ?? instance.durationMin)}px`,
         left: `${lane * width}%`,
         width: `${width}%`,
         background: template.color,
@@ -51,6 +81,16 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
       )}
       <span>{template.icon} </span>
       <span>{template.name}</span>
+      {!instance.pinned && (
+        <div
+          className="instance-block__resize"
+          data-testid={`resize-${instance.id}`}
+          aria-label="resize"
+          onPointerDown={onResizePointerDown}
+          onPointerMove={onResizePointerMove}
+          onPointerUp={onResizePointerUp}
+        />
+      )}
     </div>
   )
 }

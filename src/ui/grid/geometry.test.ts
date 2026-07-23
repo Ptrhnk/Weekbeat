@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROW_HEIGHT, heightFor, slotStarts, startFromOffset, topFor } from './geometry'
+import { ROW_HEIGHT, durationFromDelta, heightFor, slotStarts, startFromOffset, topFor } from './geometry'
 import type { Min } from '@/domain/types'
 
 const bounds = { start: 480 as Min, end: 600 as Min } // 08:00–10:00, four slots
@@ -41,5 +41,24 @@ describe('startFromOffset', () => {
 
   it('clamps to the last slot at the bottom of the day', () => {
     expect(startFromOffset(bounds, ROW_HEIGHT * 99)).toBe(570)
+  })
+})
+
+describe('durationFromDelta', () => {
+  it('leaves the duration unchanged for a tiny drag', () => {
+    expect(durationFromDelta(60, 3)).toBe(60)
+  })
+
+  it('grows by one slot per row height dragged down', () => {
+    expect(durationFromDelta(60, ROW_HEIGHT)).toBe(90)
+    expect(durationFromDelta(60, ROW_HEIGHT * 2)).toBe(120)
+  })
+
+  it('shrinks when dragged up', () => {
+    expect(durationFromDelta(90, -ROW_HEIGHT)).toBe(60)
+  })
+
+  it('never shrinks below one slot', () => {
+    expect(durationFromDelta(60, -ROW_HEIGHT * 10)).toBe(30)
   })
 })

@@ -64,3 +64,13 @@
 
 .instance-block--dragging { opacity: 0.35; }
 .day-column__slot--over { background: #dbeafe; }
+
+.instance-block__resize {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 6px;
+  cursor: ns-resize;
+  touch-action: none;
+}
