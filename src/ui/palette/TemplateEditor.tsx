@@ -13,6 +13,32 @@ const SWATCHES = [
   '#FBBF24', '#34D399',
 ]
 
+const ICON_CHOICES = [
+  '🏃', '🚶', '🧘', '🏋️', '🚴', '🏊', '⚽', '🎾',
+  '🎿', '⛸️', '🧗', '🎹', '🎸', '🎨', '📚', '✍️',
+  '💻', '🧠', '🎧', '🍳', '🍽️', '☕', '🥗', '🛒',
+  '😴', '🛁', '🐕', '🌱', '🏖️', '✈️', '📌', '⭐',
+]
+
+function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) => void }) {
+  return (
+    <div className="icon-grid">
+      {ICON_CHOICES.map((icon) => (
+        <button
+          key={icon}
+          type="button"
+          aria-label={`icon ${icon}`}
+          aria-pressed={value === icon}
+          className={`icon-grid__icon${value === icon ? ' icon-grid__icon--on' : ''}`}
+          onClick={() => onPick(icon)}
+        >
+          {icon}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export type TemplateEditorProps = {
   template: Template
   onClose: () => void
@@ -90,6 +116,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
         <span>Icon</span>
         <input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={4} />
       </label>
+      <IconChoices value={icon} onPick={setIcon} />
 
       <div className="editor__swatches">
         {SWATCHES.map((swatch) => (
@@ -130,6 +157,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
 
 export function NewTemplateDialog({ onClose }: { onClose: () => void }) {
   const [name, setName] = useState('')
+  const [icon, setIcon] = useState(ICON_CHOICES[0]!)
 
   return (
     <div className="popover" role="dialog" aria-label="New template">
@@ -137,13 +165,14 @@ export function NewTemplateDialog({ onClose }: { onClose: () => void }) {
         <span>Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       </label>
+      <IconChoices value={icon} onPick={setIcon} />
       <div className="popover__actions">
         <button
           type="button"
           disabled={name.trim() === ''}
           onClick={async () => {
             await repo.createTemplate({
-              name: name.trim(), icon: '📌', color: SWATCHES[0]!, defaultDurationMin: 60,
+              name: name.trim(), icon, color: SWATCHES[0]!, defaultDurationMin: 60,
             })
             onClose()
           }}

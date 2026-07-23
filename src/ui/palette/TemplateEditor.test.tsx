@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
-import { TemplateEditor } from './TemplateEditor'
+import { NewTemplateDialog, TemplateEditor } from './TemplateEditor'
 
 async function hrazda() {
   return (await db.templates.toArray()).find((t) => t.name === 'Hrazda')!
@@ -80,5 +80,26 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /archive/i }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.archived).toBe(true))
+  })
+
+  it('picks an icon from the set', async () => {
+    const template = await hrazda()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
+  })
+})
+
+describe('NewTemplateDialog', () => {
+  it('creates a template with the chosen icon', async () => {
+    render(<NewTemplateDialog onClose={vi.fn()} />)
+    await userEvent.type(screen.getByLabelText('Name'), 'Yoga')
+    await userEvent.click(screen.getByRole('button', { name: 'icon 🧘' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+    await waitFor(async () => {
+      const created = (await db.templates.toArray()).find((t) => t.name === 'Yoga')
+      expect(created?.icon).toBe('🧘')
+    })
   })
 })
