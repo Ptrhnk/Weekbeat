@@ -3683,7 +3683,7 @@ git commit -m "feat(dnd): encode and decode drag and slot identifiers"
 
 **Files:**
 - Create: `src/ui/dnd/PlannerDnd.tsx`, `src/ui/dnd/useDropAction.ts`
-- Modify: `src/ui/palette/TemplateCard.tsx`, `src/ui/grid/InstanceBlock.tsx`, `src/ui/grid/DayColumn.tsx`, `src/app/App.tsx`
+- Modify: `src/ui/palette/TemplateCard.tsx`, `src/ui/grid/InstanceBlock.tsx`, `src/ui/grid/DayColumn.tsx`, `src/ui/grid/grid.css`, `src/app/App.tsx`, `src/index.css`
 - Test: `src/ui/dnd/useDropAction.test.ts`
 
 The drop handler's decision logic is a pure function; the component only dispatches it.
@@ -4058,9 +4058,11 @@ Run: `npx vitest run && npm run typecheck`
 Expected: PASS, all suites; typecheck silent.
 
 ```bash
-git add src/ui src/app
+git add src/ui src/app src/index.css
 git commit -m "feat(dnd): drag templates and instances onto the week grid"
 ```
+
+`src/index.css` is listed separately because it sits directly under `src/`, so `git add src/ui src/app` would miss the drag-ghost and toast rules added in Step 8.
 
 ---
 
