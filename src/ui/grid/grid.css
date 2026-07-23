@@ -89,8 +89,9 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: 0;
   height: 6px;
   cursor: ns-resize;
   touch-action: none;
 }
+.instance-block__resize--top { top: 0; }
+.instance-block__resize--bottom { bottom: 0; }

@@ -63,6 +63,31 @@ test('refuses a drop that runs past the end of the day', async ({ page }) => {
   await expect(page.getByTestId('day-column-0').getByText('Beach')).toHaveCount(0)
 })
 
+test('extends an instance upward by dragging its top edge', async ({ page }) => {
+  const brusle = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Brusle' })
+  const before = (await brusle.boundingBox())!
+
+  const handle = brusle.locator('[aria-label="resize top"]')
+  const box = (await handle.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 28, { steps: 5 })
+  await page.mouse.up()
+
+  await expect(async () => {
+    const after = (await brusle.boundingBox())!
+    expect(after.height).toBeGreaterThan(before.height) // grew
+    expect(after.y).toBeLessThan(before.y)              // top moved up
+  }).toPass()
+
+  await page.reload()
+  await expect(async () => {
+    expect((await page.getByTestId('day-column-0')
+      .locator('[data-instance-id]', { hasText: 'Brusle' })
+      .boundingBox())!.height).toBeGreaterThan(before.height)
+  }).toPass()
+})
+
 test('resizes an instance by dragging its bottom edge', async ({ page }) => {
   const brusle = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Brusle' })
   const before = (await brusle.boundingBox())!.height

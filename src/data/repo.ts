@@ -276,6 +276,20 @@ export async function resizeInstance(id: string, durationMin: number): Promise<v
   await db.instances.update(id, touched({ durationMin, customDuration: true }))
 }
 
+/**
+ * Move an instance's top edge: change its start and duration together so the end
+ * stays put. Guards `pinned` like a move, since this shifts the start.
+ */
+export async function reshapeInstance(id: string, startMin: Min, durationMin: number): Promise<void> {
+  const instance = await requireInstance(id)
+  if (instance.pinned) throw new Error('cannot resize a pinned instance; unpin it first')
+  const routine = await requireRoutine(instance.routineId)
+  assertPlaceable(routine, await liveInstances(routine.id), {
+    weekday: instance.weekday, start: startMin, duration: durationMin, ignoreId: id,
+  })
+  await db.instances.update(id, touched({ startMin, durationMin, customDuration: true }))
+}
+
 export async function resetInstanceDuration(id: string): Promise<void> {
   const instance = await requireInstance(id)
   const template = await requireTemplate(instance.templateId)

@@ -1,10 +1,13 @@
 import { useDraggable } from '@dnd-kit/core'
 import { useEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
-import type { Instance, Template } from '@/domain/types'
+import { SLOT } from '@/domain/time'
+import type { Instance, Min, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
 import type { Bounds } from './geometry'
-import { durationFromDelta, heightFor, topFor } from './geometry'
+import { ROW_HEIGHT, durationFromDelta, heightFor, topFor } from './geometry'
+
+type Preview = { startMin: number; durationMin: number }
 
 export type BlockProps = {
   instance: Instance
@@ -33,37 +36,52 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
     },
   })
 
-  const [previewDuration, setPreviewDuration] = useState<number | null>(null)
-  const resizeStartY = useRef(0)
+  const [preview, setPreview] = useState<Preview | null>(null)
+  const resizeStart = useRef<{ y: number; startMin: number; durationMin: number } | null>(null)
 
   // A finished or interrupted resize must never outlive the value it previewed.
-  // Once the persisted duration changes — a reset, a nudge, template
-  // propagation — drop the preview so the block shows the stored height instead
-  // of freezing at a stale preview.
+  // Once the persisted start or duration changes — a reset, a nudge, template
+  // propagation — drop the preview so the block shows the stored geometry
+  // instead of freezing at a stale preview.
   useEffect(() => {
-    setPreviewDuration(null)
-  }, [instance.durationMin])
+    setPreview(null)
+  }, [instance.startMin, instance.durationMin])
 
-  function onResizePointerDown(event: React.PointerEvent) {
-    if (instance.pinned) return
-    event.stopPropagation()   // never let the resize handle start a move drag
+  function beginResize(event: React.PointerEvent) {
+    event.stopPropagation()   // never let a resize handle start a move drag
     event.preventDefault()
-    resizeStartY.current = event.clientY
-    setPreviewDuration(instance.durationMin)
+    resizeStart.current = { y: event.clientY, startMin: instance.startMin, durationMin: instance.durationMin }
+    setPreview({ startMin: instance.startMin, durationMin: instance.durationMin })
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  function onResizePointerMove(event: React.PointerEvent) {
-    if (previewDuration === null) return
-    setPreviewDuration(durationFromDelta(instance.durationMin, event.clientY - resizeStartY.current))
+  function onBottomMove(event: React.PointerEvent) {
+    const start = resizeStart.current
+    if (!start) return
+    setPreview({ startMin: start.startMin, durationMin: durationFromDelta(start.durationMin, event.clientY - start.y) })
   }
 
-  async function onResizePointerUp() {
-    const next = previewDuration
-    setPreviewDuration(null)
-    if (next === null || next === instance.durationMin) return
+  function onTopMove(event: React.PointerEvent) {
+    const start = resizeStart.current
+    if (!start) return
+    // Drag the top edge: shift the start by whole slots, hold the end fixed.
+    const end = start.startMin + start.durationMin
+    const slots = Math.round((event.clientY - start.y) / ROW_HEIGHT)
+    const startMin = Math.min(Math.max(bounds.start, start.startMin + slots * SLOT), end - SLOT)
+    setPreview({ startMin, durationMin: end - startMin })
+  }
+
+  function cancelResize() {
+    resizeStart.current = null
+    setPreview(null)
+  }
+
+  async function commitResize(persist: (p: Preview) => Promise<void>) {
+    const next = preview
+    cancelResize()
+    if (!next || (next.startMin === instance.startMin && next.durationMin === instance.durationMin)) return
     try {
-      await repo.resizeInstance(instance.id, next)
+      await persist(next)
     } catch {
       // Rejected by the day's bounds; the block simply snaps back.
     }
@@ -76,8 +94,8 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
       data-instance-id={instance.id}
       data-testid={`instance-${instance.id}`}
       style={{
-        top: `${topFor(bounds, instance.startMin)}px`,
-        height: `${heightFor(previewDuration ?? instance.durationMin)}px`,
+        top: `${topFor(bounds, (preview?.startMin ?? instance.startMin) as Min)}px`,
+        height: `${heightFor(preview?.durationMin ?? instance.durationMin)}px`,
         left: `${lane * width}%`,
         width: `${width}%`,
         background: template.color,
@@ -107,16 +125,28 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
       <span>{template.icon} </span>
       <span>{template.name}</span>
       {!instance.pinned && (
-        <div
-          className="instance-block__resize"
-          data-testid={`resize-${instance.id}`}
-          aria-label="resize"
-          onPointerDown={onResizePointerDown}
-          onPointerMove={onResizePointerMove}
-          onPointerUp={onResizePointerUp}
-          onPointerCancel={() => setPreviewDuration(null)}
-          onLostPointerCapture={() => setPreviewDuration(null)}
-        />
+        <>
+          <div
+            className="instance-block__resize instance-block__resize--top"
+            data-testid={`resize-top-${instance.id}`}
+            aria-label="resize top"
+            onPointerDown={beginResize}
+            onPointerMove={onTopMove}
+            onPointerUp={() => commitResize((p) => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin))}
+            onPointerCancel={cancelResize}
+            onLostPointerCapture={cancelResize}
+          />
+          <div
+            className="instance-block__resize instance-block__resize--bottom"
+            data-testid={`resize-${instance.id}`}
+            aria-label="resize"
+            onPointerDown={beginResize}
+            onPointerMove={onBottomMove}
+            onPointerUp={() => commitResize((p) => repo.resizeInstance(instance.id, p.durationMin))}
+            onPointerCancel={cancelResize}
+            onLostPointerCapture={cancelResize}
+          />
+        </>
       )}
     </div>
   )

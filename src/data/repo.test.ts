@@ -118,6 +118,40 @@ describe('resizeInstance', () => {
   })
 })
 
+describe('reshapeInstance', () => {
+  it('moves the start and duration together, keeping the end fixed', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id,
+      weekday: 0 as Weekday, startMin: 600 as Min,
+    }) // 600–660
+    await repo.reshapeInstance(instance.id, 540 as Min, 120) // top dragged up to 540, end still 660
+    const updated = await db.instances.get(instance.id)
+    expect(updated?.startMin).toBe(540)
+    expect(updated?.durationMin).toBe(120)
+    expect(updated?.customDuration).toBe(true)
+  })
+
+  it('refuses to reshape a pinned instance', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id,
+      weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await repo.setPinned(instance.id, true)
+    await expect(repo.reshapeInstance(instance.id, 540 as Min, 120)).rejects.toThrow(/pinned/i)
+  })
+
+  it('refuses a top that runs past the day start', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id,
+      weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    await expect(repo.reshapeInstance(instance.id, 0 as Min, 660)).rejects.toThrow(/bounds/i)
+  })
+})
+
 describe('resetInstanceDuration', () => {
   it('restores the template default and clears the custom flag', async () => {
     const { routine, template } = await fixture()
