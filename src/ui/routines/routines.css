@@ -5,16 +5,22 @@
   margin-bottom: 12px;
   font-size: 13px;
 }
-.routine-bar select { padding: 4px 6px; border: 1px solid #d4d4d8; border-radius: 5px; }
+.routine-bar select {
+  padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-2); color: var(--fg);
+}
 .routine-bar button {
-  padding: 4px 8px; border: 1px solid #d4d4d8; border-radius: 5px;
-  background: #fafafa; cursor: pointer; font-size: 12px;
+  padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
 }
 .settings__grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 8px; margin-bottom: 10px; }
 .settings__grid label { display: flex; flex-direction: column; gap: 2px; font-size: 11px; }
-.settings__grid input { padding: 3px 5px; border: 1px solid #d4d4d8; border-radius: 4px; }
-.settings__error { color: #b91c1c; font-size: 12px; margin: 0 0 8px; }
+.settings__grid input {
+  padding: 3px 5px; border: 1px solid var(--line); border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25); color: var(--fg);
+}
+.settings__error { color: var(--danger); font-size: 12px; margin: 0 0 8px; }
 
 /* Pin the grid-lines toggle to the trailing end of the routine bar. */
 .routine-bar__toggle { margin-left: auto; }
-.routine-bar__toggle[aria-pressed='true'] { background: #e0e7ff; border-color: #a5b4fc; color: #3730a3; }
+.routine-bar__toggle[aria-pressed='true'] { background: var(--surface-3); border-color: var(--accent); color: var(--fg); }

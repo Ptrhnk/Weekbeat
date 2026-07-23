@@ -1,15 +1,28 @@
 :root {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-  color-scheme: light dark;
+  color-scheme: dark;
+
+  /* Dark navy theme, anchored on the app icon's #172554. */
+  --bg: #0f1a3e;
+  --surface: #172554;
+  --surface-2: #223163;
+  --surface-3: #2c3d7a;
+  --line: rgba(255, 255, 255, 0.16);
+  --line-faint: rgba(255, 255, 255, 0.08);
+  --fg: #eef2ff;
+  --muted: #9fb0d6;
+  --danger: #f87171;
+  --accent: #93b4ff;
 }
 * { box-sizing: border-box; }
-body { margin: 0; }
+body { margin: 0; background: var(--bg); color: var(--fg); }
 
 .drag-ghost {
   padding: 4px 8px;
   border-radius: 4px;
-  background: #18181b;
-  color: #fff;
+  background: var(--surface-3);
+  color: var(--fg);
+  border: 1px solid var(--line);
   font-size: 12px;
   font-weight: 600;
   pointer-events: none;

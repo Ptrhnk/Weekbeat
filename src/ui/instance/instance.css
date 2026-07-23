@@ -3,21 +3,22 @@
   right: 16px;
   bottom: 16px;
   width: 240px;
-  background: #fff;
-  border: 1px solid #d4d4d8;
+  background: var(--surface);
+  color: var(--fg);
+  border: 1px solid var(--line);
   border-radius: 8px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   padding: 12px;
   font-size: 13px;
   z-index: 20;
 }
 
 .popover__title { font-weight: 700; margin: 0 0 2px; }
-.popover__meta { color: #71717a; margin: 0 0 10px; font-variant-numeric: tabular-nums; }
+.popover__meta { color: var(--muted); margin: 0 0 10px; font-variant-numeric: tabular-nums; }
 .popover__row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 .popover__row button, .popover__actions button {
-  padding: 4px 8px; border: 1px solid #d4d4d8; border-radius: 5px;
-  background: #fafafa; cursor: pointer; font-size: 12px;
+  padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
 }
 .popover__actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.popover__danger { color: #b91c1c; border-color: #fca5a5 !important; }
+.popover__danger { color: var(--danger); border-color: var(--danger) !important; }
