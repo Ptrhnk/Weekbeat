@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { seedIfEmpty } from '@/data/seed'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
+import { InstancePopover } from '@/ui/instance/InstancePopover'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import { useRoutineData } from './useRoutineData'
 import { useUi } from './store'
@@ -10,6 +11,8 @@ export function App() {
   const [ready, setReady] = useState(false)
   const { routine, templates, instances, loading } = useRoutineData()
   const open = useUi((s) => s.open)
+  const editing = useUi((s) => s.editing)
+  const close = useUi((s) => s.close)
 
   useEffect(() => {
     seedIfEmpty().then(() => setReady(true))
@@ -35,6 +38,13 @@ export function App() {
           />
         </div>
       </main>
+
+      {editing.kind === 'instance' && (() => {
+        const instance = instances.find((i) => i.id === editing.instanceId)
+        const template = instance && templates.find((t) => t.id === instance.templateId)
+        if (!instance || !template) return null
+        return <InstancePopover instance={instance} template={template} onClose={close} />
+      })()}
     </PlannerDnd>
   )
 }
