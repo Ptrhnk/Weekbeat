@@ -1,0 +1,84 @@
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { db } from '@/data/db'
+import { seedIfEmpty } from '@/data/seed'
+import * as repo from '@/data/repo'
+import { TemplateEditor } from './TemplateEditor'
+
+async function hrazda() {
+  return (await db.templates.toArray()).find((t) => t.name === 'Hrazda')!
+}
+
+beforeEach(async () => {
+  await db.delete()
+  await db.open()
+  await seedIfEmpty()
+})
+
+describe('TemplateEditor', () => {
+  it('saves name, icon, and colour without prompting', async () => {
+    const template = await hrazda()
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+
+    const name = screen.getByLabelText('Name')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Bar hang')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(async () => expect((await db.templates.get(template.id))?.name).toBe('Bar hang'))
+    expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('prompts with counts when the duration changed', async () => {
+    const template = await hrazda()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(/apply the new duration/i)).toBeInTheDocument()
+    // Hrazda is placed twice in the seed, neither customised.
+    expect(screen.getByRole('button', { name: /all 2 instances/i })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /2 unmodified/i })).toBeInTheDocument()
+  })
+
+  it('applies to unmodified instances only', async () => {
+    const template = await hrazda()
+    const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
+    await repo.resizeInstance(placed[0]!.id, 60) // customise one
+
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(await screen.findByRole('button', { name: /1 unmodified/i }))
+
+    await waitFor(async () => {
+      expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120)
+      expect((await db.instances.get(placed[0]!.id))?.durationMin).toBe(60)
+      expect((await db.instances.get(placed[1]!.id))?.durationMin).toBe(120)
+    })
+  })
+
+  it('leaves instances alone when choosing template only', async () => {
+    const template = await hrazda()
+    const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
+
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(await screen.findByRole('button', { name: /template only/i }))
+
+    await waitFor(async () => expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120))
+    expect((await db.instances.get(placed[0]!.id))?.durationMin).toBe(90)
+  })
+
+  it('archives the template', async () => {
+    const template = await hrazda()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /archive/i }))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.archived).toBe(true))
+  })
+})

@@ -3,6 +3,7 @@ import { seedIfEmpty } from '@/data/seed'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
 import { InstancePopover } from '@/ui/instance/InstancePopover'
+import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import { useRoutineData } from './useRoutineData'
 import { useUi } from './store'
@@ -45,6 +46,15 @@ export function App() {
         if (!instance || !template) return null
         return <InstancePopover instance={instance} template={template} onClose={close} />
       })()}
+
+      {editing.kind === 'template' && (() => {
+        const template = templates.find((t) => t.id === editing.templateId)
+        return template ? <TemplateEditor template={template} onClose={close} /> : null
+      })()}
+
+      {editing.kind === 'new-template' && (
+        <NewTemplateDialog onClose={close} />
+      )}
     </PlannerDnd>
   )
 }
