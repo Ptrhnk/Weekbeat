@@ -1,6 +1,8 @@
+import { useDroppable } from '@dnd-kit/core'
 import { dayBounds } from '@/domain/collision'
 import { assignLanes } from '@/domain/layout'
-import type { Instance, Routine, Template, Weekday } from '@/domain/types'
+import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
+import { encodeSlot } from '@/ui/dnd/ids'
 import { InstanceBlock } from './InstanceBlock'
 import { slotStarts, type Bounds } from './geometry'
 
@@ -14,6 +16,23 @@ export type DayColumnProps = {
   onSelectInstance?: (instanceId: string) => void
 }
 
+function SlotCell({
+  weekday, start, outOfBounds,
+}: { weekday: Weekday; start: Min; outOfBounds: boolean }) {
+  const { setNodeRef, isOver } = useDroppable({ id: encodeSlot(weekday, start) })
+  return (
+    <div
+      ref={setNodeRef}
+      className={[
+        'day-column__slot',
+        outOfBounds ? 'day-column__slot--out-of-bounds' : '',
+        isOver ? 'day-column__slot--over' : '',
+      ].filter(Boolean).join(' ')}
+      data-slot-start={start}
+    />
+  )
+}
+
 export function DayColumn({
   routine, weekday, instances, templatesById, gridBounds, onSelectInstance,
 }: DayColumnProps) {
@@ -22,16 +41,14 @@ export function DayColumn({
 
   return (
     <div className="day-column" data-testid={`day-column-${weekday}`}>
-      {slotStarts(gridBounds).map((start) => {
-        const outOfBounds = start < own.start || start >= own.end
-        return (
-          <div
-            key={start}
-            className={`day-column__slot${outOfBounds ? ' day-column__slot--out-of-bounds' : ''}`}
-            data-slot-start={start}
-          />
-        )
-      })}
+      {slotStarts(gridBounds).map((start) => (
+        <SlotCell
+          key={start}
+          weekday={weekday}
+          start={start}
+          outOfBounds={start < own.start || start >= own.end}
+        />
+      ))}
 
       {assignLanes(forDay).map(({ instance, lane, lanes }) => {
         const template = templatesById.get(instance.templateId)

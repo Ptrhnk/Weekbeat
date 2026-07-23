@@ -4,3 +4,27 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; }
+
+.drag-ghost {
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: #18181b;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.drop-error {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  background: #b91c1c;
+  color: #fff;
+  padding: 8px 14px;
+  border-radius: 6px;
+  font-size: 13px;
+  cursor: pointer;
+  z-index: 10;
+}

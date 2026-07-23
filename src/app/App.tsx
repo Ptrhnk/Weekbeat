@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { seedIfEmpty } from '@/data/seed'
+import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import { useRoutineData } from './useRoutineData'
@@ -17,21 +18,23 @@ export function App() {
   if (!ready || loading || !routine) return <p style={{ padding: 16 }}>Loading…</p>
 
   return (
-    <main style={{ display: 'flex', gap: 16, padding: 16, alignItems: 'flex-start' }}>
-      <TemplatePalette
-        templates={templates}
-        instances={instances}
-        onEdit={(templateId) => open({ kind: 'template', templateId })}
-        onNew={() => open({ kind: 'new-template' })}
-      />
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <WeekGrid
-          routine={routine}
+    <PlannerDnd routineId={routine.id}>
+      <main style={{ display: 'flex', gap: 16, padding: 16, alignItems: 'flex-start' }}>
+        <TemplatePalette
           templates={templates}
           instances={instances}
-          onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
+          onEdit={(templateId) => open({ kind: 'template', templateId })}
+          onNew={() => open({ kind: 'new-template' })}
         />
-      </div>
-    </main>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <WeekGrid
+            routine={routine}
+            templates={templates}
+            instances={instances}
+            onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
+          />
+        </div>
+      </main>
+    </PlannerDnd>
   )
 }

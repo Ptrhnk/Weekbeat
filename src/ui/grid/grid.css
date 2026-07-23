@@ -61,3 +61,6 @@
   right: 3px;
   font-size: 9px;
 }
+
+.instance-block--dragging { opacity: 0.35; }
+.day-column__slot--over { background: #dbeafe; }

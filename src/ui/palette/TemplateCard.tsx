@@ -1,4 +1,6 @@
+import { useDraggable } from '@dnd-kit/core'
 import type { Template } from '@/domain/types'
+import { encodeDrag } from '@/ui/dnd/ids'
 
 /** "4h", "1h30", "30m" — compact enough for a 190px card. */
 export function formatDuration(minutes: number): string {
@@ -15,13 +17,21 @@ export type TemplateCardProps = {
 }
 
 export function TemplateCard({ template, onEdit }: TemplateCardProps) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+    id: encodeDrag({ kind: 'template', templateId: template.id }),
+    data: { label: `${template.icon} ${template.name}` },
+  })
+
   return (
     <button
       type="button"
-      className="template-card"
+      ref={setNodeRef}
+      className={`template-card${isDragging ? ' template-card--dragging' : ''}`}
       data-testid={`template-card-${template.id}`}
       style={{ background: template.color }}
       onClick={() => onEdit(template.id)}
+      {...listeners}
+      {...attributes}
     >
       <span>{template.icon}</span>
       <span>{template.name}</span>
