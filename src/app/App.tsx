@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
 import { seedIfEmpty } from '@/data/seed'
+import { WeekGrid } from '@/ui/grid/WeekGrid'
 import { useRoutineData } from './useRoutineData'
 
 export function App() {
   const [ready, setReady] = useState(false)
-  const { routine, loading } = useRoutineData()
+  const { routine, templates, instances, loading } = useRoutineData()
 
   useEffect(() => {
     seedIfEmpty().then(() => setReady(true))
@@ -12,5 +13,10 @@ export function App() {
 
   if (!ready || loading || !routine) return <p style={{ padding: 16 }}>Loading…</p>
 
-  return <h1 style={{ padding: 16 }}>{routine.name}</h1>
+  return (
+    <main style={{ padding: 16 }}>
+      <h1 style={{ fontSize: 18, margin: '0 0 12px' }}>{routine.name}</h1>
+      <WeekGrid routine={routine} templates={templates} instances={instances} />
+    </main>
+  )
 }
