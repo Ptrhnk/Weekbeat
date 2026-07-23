@@ -8,7 +8,11 @@ export type Bounds = { start: Min; end: Min }
 
 export function slotStarts(bounds: Bounds): Min[] {
   const starts: Min[] = []
-  for (let t = bounds.start; t + SLOT <= bounds.end; t += SLOT) starts.push(t as Min)
+  // `t` is annotated `number`, not left to infer `Min`: adding to a branded type
+  // widens the result back to `number`, so `t += SLOT` would fail to assign into
+  // a `Min`-typed variable. Arithmetic stays unbranded and casts at the boundary,
+  // exactly as `time.ts`'s `add` does.
+  for (let t: number = bounds.start; t + SLOT <= bounds.end; t += SLOT) starts.push(t as Min)
   return starts
 }
 
