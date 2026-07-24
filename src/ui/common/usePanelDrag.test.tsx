@@ -1,6 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import type { PointerEvent } from 'react'
+import { useUi } from '@/app/store'
 import { usePanelDrag } from './usePanelDrag'
 
 /** jsdom's synthetic PointerEvent drops clientX, so hand-build the press and
@@ -10,6 +11,8 @@ function press(target: Element, clientX: number, clientY: number) {
 }
 
 describe('usePanelDrag', () => {
+  beforeEach(() => useUi.setState({ panelOffset: { x: 0, y: 0 } }))
+
   it('offsets the panel by the pointer delta', () => {
     const { result } = renderHook(() => usePanelDrag())
     expect(result.current.style.transform).toBe('translate(0px, 0px)')
@@ -38,5 +41,16 @@ describe('usePanelDrag', () => {
     act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 999, clientY: 999 })))
 
     expect(result.current.style.transform).toBe('translate(10px, 10px)')
+  })
+
+  it('keeps the dragged position across a remount (new panel opens where the last was left)', () => {
+    const first = renderHook(() => usePanelDrag())
+    act(() => first.result.current.onPointerDown(press(document.createElement('div'), 0, 0)))
+    act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 40, clientY: 60 })))
+    act(() => window.dispatchEvent(new MouseEvent('pointerup')))
+    first.unmount()
+
+    const second = renderHook(() => usePanelDrag())
+    expect(second.result.current.style.transform).toBe('translate(40px, 60px)')
   })
 })
