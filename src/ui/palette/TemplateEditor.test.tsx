@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
@@ -17,32 +17,54 @@ beforeEach(async () => {
 })
 
 describe('TemplateEditor', () => {
-  it('saves name, icon, and colour without prompting', async () => {
+  it('saves the name on blur', async () => {
     const template = await hrazda()
-    const onClose = vi.fn()
-    render(<TemplateEditor template={template} onClose={onClose} />)
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
 
     const name = screen.getByLabelText('Name')
     await userEvent.clear(name)
     await userEvent.type(name, 'Bar hang')
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    fireEvent.blur(name)
 
     await waitFor(async () => expect((await db.templates.get(template.id))?.name).toBe('Bar hang'))
     expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
-    expect(onClose).toHaveBeenCalled()
   })
 
-  it('prompts with counts when the duration changed', async () => {
+  it('saves the icon on click, immediately', async () => {
+    const template = await hrazda()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
+  })
+
+  it('saves the colour on swatch click, immediately', async () => {
+    const template = await hrazda()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByLabelText('colour #2563EB'))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.color).toBe('#2563EB'))
+  })
+
+  it('prompts for duration propagation only on close, not on every change', async () => {
     const template = await hrazda()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
 
     await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
 
+    await userEvent.click(screen.getByRole('button', { name: 'close' }))
     expect(await screen.findByText(/apply the new duration/i)).toBeInTheDocument()
     // Hrazda is placed twice in the seed, neither customised.
     expect(screen.getByRole('button', { name: /all 2 instances/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /2 unmodified/i })).toBeInTheDocument()
+  })
+
+  it('closes without prompting when the duration is unchanged', async () => {
+    const template = await hrazda()
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+    expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
+    expect(onClose).toHaveBeenCalled()
   })
 
   it('applies to unmodified instances only', async () => {
@@ -52,7 +74,7 @@ describe('TemplateEditor', () => {
 
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'close' }))
     await userEvent.click(await screen.findByRole('button', { name: /1 unmodified/i }))
 
     await waitFor(async () => {
@@ -68,7 +90,7 @@ describe('TemplateEditor', () => {
 
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'close' }))
     await userEvent.click(await screen.findByRole('button', { name: /template only/i }))
 
     await waitFor(async () => expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120))
@@ -80,14 +102,6 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /archive/i }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.archived).toBe(true))
-  })
-
-  it('picks an icon from the set', async () => {
-    const template = await hrazda()
-    render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
   })
 })
 

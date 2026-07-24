@@ -64,12 +64,9 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
   const allCount = affectedInstances(placed, template.id, 'all').length
   const unmodifiedCount = affectedInstances(placed, template.id, 'unmodified').length
 
-  async function saveFields() {
-    await repo.updateTemplate(template.id, { name, icon, color })
-  }
-
-  async function onSave() {
-    await saveFields()
+  // Name/icon/colour autosave as they change; the duration is deferred and only
+  // applied through the propagation prompt, which fires when the panel closes.
+  function requestClose() {
     if (duration !== template.defaultDurationMin) {
       setPrompting(true)
       return
@@ -94,6 +91,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
         aria-label="Duration propagation"
         onPointerDown={panelDrag.onPointerDown}
         style={panelDrag.style}
+        data-editable="panel"
       >
         <p className="popover__title">Apply the new duration?</p>
         <p className="popover__meta">
@@ -121,17 +119,28 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
       aria-label="Edit template"
       onPointerDown={panelDrag.onPointerDown}
       style={panelDrag.style}
+      data-editable="panel"
     >
-      <label className="editor__field">
-        <span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} />
-      </label>
+      {/* Clicking outside the panel box lands on this backdrop, routing the close
+          through requestClose so a dirty duration still prompts. */}
+      <div className="popover-backdrop" onPointerDown={requestClose} />
 
-      <label className="editor__field">
-        <span>Icon</span>
-        <input value={icon} onChange={(e) => setIcon(e.target.value)} maxLength={4} />
-      </label>
-      <IconChoices value={icon} onPick={setIcon} />
+      <button type="button" className="popover__close" aria-label="close" onClick={requestClose}>×</button>
+
+      <div className="editor__identity">
+        <span className="editor__icon-preview" aria-hidden="true">{icon}</span>
+        <input
+          aria-label="Name"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          onBlur={() => { if (name !== template.name) repo.updateTemplate(template.id, { name }) }}
+        />
+      </div>
+
+      <IconChoices
+        value={icon}
+        onPick={(next) => { setIcon(next); repo.updateTemplate(template.id, { icon: next }) }}
+      />
 
       <div className="editor__swatches">
         {SWATCHES.map((swatch) => (
@@ -142,7 +151,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
             aria-pressed={color === swatch}
             className={`editor__swatch${color === swatch ? ' editor__swatch--on' : ''}`}
             style={{ background: swatch }}
-            onClick={() => setColor(swatch)}
+            onClick={() => { setColor(swatch); repo.updateTemplate(template.id, { color: swatch }) }}
           />
         ))}
       </div>
@@ -154,7 +163,6 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
       </div>
 
       <div className="popover__actions">
-        <button type="button" onClick={onSave}>Save</button>
         <button
           type="button"
           onClick={async () => {
@@ -164,7 +172,16 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
         >
           Archive
         </button>
-        <button type="button" onClick={onClose}>Cancel</button>
+        <button
+          type="button"
+          className="popover__danger"
+          onClick={async () => {
+            await repo.deleteTemplate(template.id)
+            onClose()
+          }}
+        >
+          Delete
+        </button>
       </div>
     </div>
   )
