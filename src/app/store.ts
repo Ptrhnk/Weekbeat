@@ -8,6 +8,7 @@ type Editing =
   | { kind: 'batch' }
   | { kind: 'slot'; weekday: number; startMin: number }
   | { kind: 'routine-settings' }
+  | { kind: 'new-routine' }
 
 type UiState = {
   editing: Editing

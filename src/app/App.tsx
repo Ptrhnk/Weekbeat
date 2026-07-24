@@ -14,6 +14,7 @@ import { InstancePopover } from '@/ui/instance/InstancePopover'
 import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
+import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
 import { RoutineSettings } from '@/ui/routines/RoutineSettings'
 import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
 import { useHistory } from './useHistory'
@@ -23,8 +24,8 @@ import { usePersistentToggle } from './usePersistentToggle'
 import { useRoutineData } from './useRoutineData'
 
 function Overlays({
-  routine, templates, instances,
-}: { routine: Routine; templates: Template[]; instances: Instance[] }) {
+  routine, routines, templates, instances,
+}: { routine: Routine; routines: Routine[]; templates: Template[]; instances: Instance[] }) {
   const editing = useUi((s) => s.editing)
   const close = useUi((s) => s.close)
   const open = useUi((s) => s.open)
@@ -78,7 +79,17 @@ function Overlays({
   }
 
   if (editing.kind === 'new-template') return <NewTemplateDialog iconStyle={routine.iconStyle} onClose={close} />
-  if (editing.kind === 'routine-settings') return <RoutineSettings routine={routine} onClose={close} />
+  if (editing.kind === 'new-routine') return <NewRoutineDialog onClose={close} />
+  if (editing.kind === 'routine-settings') {
+    return (
+      <RoutineSettings
+        routine={routine}
+        canDelete={routines.length > 1}
+        onClose={close}
+        onDelete={async () => { await repo.deleteRoutine(routine.id); close() }}
+      />
+    )
+  }
 
   return null
 }
@@ -210,7 +221,7 @@ export function App() {
           initialWeekday={localNow(routine.timezone).weekday}
           onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
         />
-        <Overlays routine={routine} templates={templates} instances={instances} />
+        <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
       </>
     )
   }
@@ -222,6 +233,7 @@ export function App() {
           routines={routines}
           active={routine}
           onOpenSettings={() => open({ kind: 'routine-settings' })}
+          onNew={() => open({ kind: 'new-routine' })}
         >
           <button
             type="button"
@@ -269,7 +281,7 @@ export function App() {
         />
       </main>
       {lasso.marquee}
-      <Overlays routine={routine} templates={templates} instances={instances} />
+      <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
     </PlannerDnd>
   )
 }

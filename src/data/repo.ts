@@ -1,7 +1,7 @@
 import { canPlace } from '@/domain/collision'
 import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
-import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
+import type { IconStyle, Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 import { db } from './db'
 
 const now = () => Date.now()
@@ -142,16 +142,19 @@ export async function deleteTemplate(id: string): Promise<void> {
 export async function createRoutine(input: {
   name: string
   timezone?: string
+  dayStart?: Min
+  dayEnd?: Min
+  iconStyle?: IconStyle
 }): Promise<Routine> {
   const routine: Routine = {
     id: newId(),
     name: input.name,
     timezone: input.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-    dayStart: 480 as Min,
-    dayEnd: 1410 as Min,
+    dayStart: input.dayStart ?? (480 as Min),
+    dayEnd: input.dayEnd ?? (1410 as Min),
     dayOverrides: {},
     suggesterMode: 'tap-slot',
-    iconStyle: 'color',
+    iconStyle: input.iconStyle ?? 'mono',
     publicToken: newToken(),
     isActive: true,
     ...touched({}),

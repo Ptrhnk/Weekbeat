@@ -31,3 +31,18 @@
   background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer; font-size: 12px;
 }
 .settings__toggle-btn--on { border-color: var(--accent); background: var(--surface-3); }
+
+/* Narrow "HH:MM" field with stacked ▲▼ steppers inside. */
+.time-stepper { display: inline-flex; align-items: stretch; gap: 2px; }
+.time-stepper input {
+  width: 4.5em; text-align: center; font-variant-numeric: tabular-nums;
+  padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25); color: var(--fg); font-size: 13px;
+}
+.time-stepper__arrows { display: flex; flex-direction: column; gap: 2px; }
+.time-stepper__arrows button {
+  flex: 1; width: 20px; padding: 0; line-height: 1; font-size: 9px;
+  border: 1px solid var(--line); border-radius: 4px;
+  background: var(--surface-2); color: var(--fg); cursor: pointer;
+}
+.time-stepper__arrows button:hover { background: var(--surface-3); }

@@ -51,7 +51,8 @@ export async function seedIfEmpty(): Promise<void> {
     const existing = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
     if (existing.length > 0) return
 
-    const routine = await repo.createRoutine({ name: 'Default' })
+    // The seed's templates are emoji, so the demo routine starts in colour.
+    const routine = await repo.createRoutine({ name: 'Default', iconStyle: 'color' })
     await repo.updateRoutine(routine.id, { dayEnd: 1440 as Min })
 
     const byName = new Map<string, string>()

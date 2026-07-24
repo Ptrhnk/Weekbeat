@@ -20,17 +20,25 @@ beforeEach(async () => {
 describe('RoutineSwitcher', () => {
   it('lists every routine with the active one selected', () => {
     const active = routines.find((r) => r.isActive)!
-    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} />)
+    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} onNew={vi.fn()} />)
     const select = screen.getByLabelText('Routine') as HTMLSelectElement
     expect(select.value).toBe(active.id)
     expect(screen.getByRole('option', { name: 'Default' })).toBeInTheDocument()
     expect(screen.getByRole('option', { name: 'Winter' })).toBeInTheDocument()
   })
 
+  it('opens the new-routine modal via onNew', async () => {
+    const active = routines.find((r) => r.isActive)!
+    const onNew = vi.fn()
+    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} onNew={onNew} />)
+    await userEvent.click(screen.getByRole('button', { name: 'New' }))
+    expect(onNew).toHaveBeenCalled()
+  })
+
   it('switches the active routine', async () => {
     const active = routines.find((r) => r.isActive)!
     const other = routines.find((r) => !r.isActive)!
-    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} />)
+    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} onNew={vi.fn()} />)
     await userEvent.selectOptions(screen.getByLabelText('Routine'), other.id)
     await waitFor(async () => expect((await db.routines.get(other.id))?.isActive).toBe(true))
   })
@@ -39,7 +47,7 @@ describe('RoutineSwitcher', () => {
     const active = routines.find((r) => r.name === 'Default')!
     await repo.setActiveRoutine(active.id)
     const refreshed = await db.routines.toArray()
-    render(<RoutineSwitcher routines={refreshed} active={(await db.routines.get(active.id))!} onOpenSettings={vi.fn()} />)
+    render(<RoutineSwitcher routines={refreshed} active={(await db.routines.get(active.id))!} onOpenSettings={vi.fn()} onNew={vi.fn()} />)
 
     vi.spyOn(window, 'prompt').mockReturnValue('Summer')
     await userEvent.click(screen.getByRole('button', { name: /duplicate/i }))

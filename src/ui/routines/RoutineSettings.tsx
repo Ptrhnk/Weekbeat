@@ -1,119 +1,84 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import * as repo from '@/data/repo'
-import { MAX_DAY_END, format, parse } from '@/domain/time'
-import { WEEKDAYS, WEEKDAY_LABELS, type IconStyle, type Min, type Routine, type SuggesterMode, type Weekday } from '@/domain/types'
+import { MAX_DAY_END, SLOT } from '@/domain/time'
+import { type IconStyle, type Min, type Routine, type SuggesterMode } from '@/domain/types'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
+import { TimeStepper } from './TimeStepper'
 import './routines.css'
 
-type OverrideDraft = Partial<Record<Weekday, { start: string; end: string }>>
-
-/** "" means "no override". `format` already renders 1440 as "00:00". */
-function toField(value: Min | undefined): string {
-  return value === undefined ? '' : format(value)
+export type RoutineSettingsProps = {
+  routine: Routine
+  /** Delete is offered only when another routine can take over as active. */
+  canDelete: boolean
+  onClose: () => void
+  onDelete: () => void
 }
 
-export function RoutineSettings({ routine, onClose }: { routine: Routine; onClose: () => void }) {
+/** Autosaving routine settings: every control writes immediately; the panel closes
+ *  on its × or a click away. */
+export function RoutineSettings({ routine, canDelete, onClose, onDelete }: RoutineSettingsProps) {
   const [name, setName] = useState(routine.name)
-  const [dayStart, setDayStart] = useState(format(routine.dayStart))
-  const [dayEnd, setDayEnd] = useState(toField(routine.dayEnd))
+  const [dayStart, setDayStart] = useState<number>(routine.dayStart)
+  const [dayEnd, setDayEnd] = useState<number>(routine.dayEnd)
   const [mode, setMode] = useState<SuggesterMode>(routine.suggesterMode)
   const [iconStyle, setIconStyle] = useState<IconStyle>(routine.iconStyle)
-  const [error, setError] = useState<string | null>(null)
   const panelDrag = usePanelDrag()
-  const [overrides, setOverrides] = useState<OverrideDraft>(() => {
-    const draft: OverrideDraft = {}
-    for (const day of WEEKDAYS) {
-      draft[day] = {
-        start: toField(routine.dayOverrides[day]?.start),
-        end: toField(routine.dayOverrides[day]?.end),
-      }
-    }
-    return draft
-  })
 
-  /** "00:00" in an end field means midnight at the *end* of the day, i.e. 1440. */
-  function parseEnd(value: string): Min {
-    const minutes = parse(value)
-    return (minutes === 0 ? 1440 : minutes) as Min
+  function saveName() {
+    if (name !== routine.name) repo.updateRoutine(routine.id, { name })
   }
+  function setStart(value: number) { setDayStart(value); repo.updateRoutine(routine.id, { dayStart: value as Min }) }
+  function setEnd(value: number) { setDayEnd(value); repo.updateRoutine(routine.id, { dayEnd: value as Min }) }
+  function setStyle(value: IconStyle) { setIconStyle(value); repo.updateRoutine(routine.id, { iconStyle: value }) }
+  function setSuggester(value: SuggesterMode) { setMode(value); repo.updateRoutine(routine.id, { suggesterMode: value }) }
 
-  async function onSave() {
-    let start: Min
-    let end: Min
-    // Every string→Min parse belongs under one guard: the per-day overrides can
-    // hold garbage just as the day bounds can, and an unguarded throw here would
-    // silently drop the whole save with no feedback.
-    const dayOverrides: Routine['dayOverrides'] = {}
-    try {
-      start = parse(dayStart)
-      end = parseEnd(dayEnd)
-      for (const day of WEEKDAYS) {
-        const draft = overrides[day]
-        if (!draft) continue
-        const entry: { start?: Min; end?: Min } = {}
-        if (draft.start !== '') entry.start = parse(draft.start)
-        if (draft.end !== '') entry.end = parseEnd(draft.end)
-        if (entry.start !== undefined || entry.end !== undefined) dayOverrides[day] = entry
-      }
-    } catch {
-      setError('Times must be in HH:MM form.')
-      return
+  // Click away closes the panel; a flush of the name guards against the field
+  // unmounting before its own blur runs.
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
+  useEffect(() => {
+    function onDown(event: PointerEvent) {
+      if ((event.target as HTMLElement).closest('[data-editable]')) return
+      saveName()
+      closeRef.current()
     }
-    if (end <= start) {
-      setError('The day end must be after the day start.')
-      return
-    }
-    if (end > MAX_DAY_END) {
-      setError('The day cannot end later than 29:00.')
-      return
-    }
+    const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
+    return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [name])
 
-    await repo.updateRoutine(routine.id, {
-      name, dayStart: start, dayEnd: end, dayOverrides, suggesterMode: mode, iconStyle,
-    })
-    onClose()
+  function onPanelPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (!(event.target as HTMLElement).closest('input, textarea, select')) {
+      (document.activeElement as HTMLElement | null)?.blur()
+    }
+    panelDrag.onPointerDown(event)
   }
 
   return (
     <div
-      className="popover"
+      className="popover popover--editor"
       role="dialog"
       aria-label="Routine settings"
-      onPointerDown={panelDrag.onPointerDown}
+      onPointerDown={onPanelPointerDown}
       style={panelDrag.style}
+      data-editable="panel"
     >
-      {error && <p className="settings__error" role="alert">{error}</p>}
+      <button type="button" className="popover__close" aria-label="close" onClick={() => { saveName(); onClose() }}>×</button>
 
       <label className="editor__field">
         <span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} />
+        <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} />
       </label>
 
       <div className="settings__grid">
         <label>
           <span>Day starts</span>
-          <input aria-label="Day starts" value={dayStart} onChange={(e) => setDayStart(e.target.value)} />
+          <TimeStepper label="Day starts" value={dayStart} min={0} max={dayEnd - SLOT} onChange={setStart} />
         </label>
         <label>
           <span>Day ends</span>
-          <input aria-label="Day ends" value={dayEnd} onChange={(e) => setDayEnd(e.target.value)} />
+          <TimeStepper label="Day ends" value={dayEnd} min={dayStart + SLOT} max={MAX_DAY_END} onChange={setEnd} />
         </label>
-      </div>
-
-      <div className="settings__grid">
-        {WEEKDAYS.map((day) => (
-          <label key={day}>
-            <span>{WEEKDAY_LABELS[day]} starts</span>
-            <input
-              aria-label={`${WEEKDAY_LABELS[day]} starts`}
-              value={overrides[day]?.start ?? ''}
-              placeholder="—"
-              onChange={(e) =>
-                setOverrides({ ...overrides, [day]: { start: e.target.value, end: overrides[day]?.end ?? '' } })
-              }
-            />
-          </label>
-        ))}
       </div>
 
       <div className="editor__field">
@@ -123,7 +88,7 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
             type="button"
             aria-pressed={iconStyle === 'mono'}
             className={`settings__toggle-btn${iconStyle === 'mono' ? ' settings__toggle-btn--on' : ''}`}
-            onClick={() => setIconStyle('mono')}
+            onClick={() => setStyle('mono')}
           >
             Monochrome
           </button>
@@ -131,7 +96,7 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
             type="button"
             aria-pressed={iconStyle === 'color'}
             className={`settings__toggle-btn${iconStyle === 'color' ? ' settings__toggle-btn--on' : ''}`}
-            onClick={() => setIconStyle('color')}
+            onClick={() => setStyle('color')}
           >
             Colorful
           </button>
@@ -140,20 +105,19 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
 
       <label className="editor__field">
         <span>Phone suggester</span>
-        <select
-          aria-label="Phone suggester"
-          value={mode}
-          onChange={(e) => setMode(e.target.value as SuggesterMode)}
-        >
+        <select aria-label="Phone suggester" value={mode} onChange={(e) => setSuggester(e.target.value as SuggesterMode)}>
           <option value="tap-slot">Tap a slot, then pick</option>
           <option value="pick-template">Pick a template, then tap a gap</option>
         </select>
       </label>
 
-      <div className="popover__actions">
-        <button type="button" onClick={onSave}>Save</button>
-        <button type="button" onClick={onClose}>Cancel</button>
-      </div>
+      {canDelete && (
+        <div className="popover__actions">
+          <button type="button" className="popover__danger" onClick={onDelete}>
+            Delete routine
+          </button>
+        </div>
+      )}
     </div>
   )
 }

@@ -7,11 +7,12 @@ export type RoutineSwitcherProps = {
   routines: Routine[]
   active: Routine
   onOpenSettings: () => void
+  onNew: () => void
   /** Extra controls pinned to the trailing end of the bar. */
   children?: ReactNode
 }
 
-export function RoutineSwitcher({ routines, active, onOpenSettings, children }: RoutineSwitcherProps) {
+export function RoutineSwitcher({ routines, active, onOpenSettings, onNew, children }: RoutineSwitcherProps) {
   return (
     <div className="routine-bar">
       <label htmlFor="routine-select">Routine</label>
@@ -35,15 +36,7 @@ export function RoutineSwitcher({ routines, active, onOpenSettings, children }: 
         Duplicate
       </button>
 
-      <button
-        type="button"
-        onClick={async () => {
-          const name = window.prompt('Name for the new routine')
-          if (name) await repo.createRoutine({ name })
-        }}
-      >
-        New
-      </button>
+      <button type="button" onClick={onNew}>New</button>
 
       <button type="button" onClick={onOpenSettings}>Settings</button>
       {children}
