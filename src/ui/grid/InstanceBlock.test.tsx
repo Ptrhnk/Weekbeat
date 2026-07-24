@@ -1,6 +1,6 @@
 import { DndContext } from '@dnd-kit/core'
-import { render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import { SLOT } from '@/domain/time'
@@ -49,5 +49,38 @@ describe('InstanceBlock height', () => {
     const reset: Instance = { ...brusle, durationMin: template.defaultDurationMin, customDuration: false }
     rerender(<Block instance={reset} />)
     expect(block.style.height).toBe(`${heightFor(template.defaultDurationMin)}px`)
+  })
+})
+
+describe('InstanceBlock selection', () => {
+  it('plain click selects, shift-click toggles into the group', () => {
+    const onSelect = vi.fn()
+    const onToggleSelect = vi.fn()
+    render(
+      <DndContext>
+        <InstanceBlock instance={brusle} template={template}
+          bounds={{ start: routine.dayStart, end: routine.dayEnd }} lane={0} lanes={1}
+          onSelect={onSelect} onToggleSelect={onToggleSelect} />
+      </DndContext>,
+    )
+    const block = screen.getByTestId(`instance-${brusle.id}`)
+    fireEvent.click(block)
+    expect(onSelect).toHaveBeenCalledWith(brusle.id)
+    fireEvent.click(block, { shiftKey: true })
+    expect(onToggleSelect).toHaveBeenCalledWith(brusle.id)
+    expect(onSelect).toHaveBeenCalledTimes(1) // shift did NOT open the editor
+  })
+
+  it('applies editing and selected outline classes', () => {
+    render(
+      <DndContext>
+        <InstanceBlock instance={brusle} template={template}
+          bounds={{ start: routine.dayStart, end: routine.dayEnd }} lane={0} lanes={1}
+          editing selected />
+      </DndContext>,
+    )
+    const block = screen.getByTestId(`instance-${brusle.id}`)
+    expect(block.className).toContain('instance-block--editing')
+    expect(block.className).toContain('instance-block--selected')
   })
 })

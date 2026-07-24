@@ -1,5 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
@@ -59,16 +58,6 @@ describe('WeekGrid', () => {
     // 17:00 is 18 slots after 08:00; the template lasts 60 minutes.
     expect(brusle.style.top).toBe(`${18 * ROW_HEIGHT}px`)
     expect(brusle.style.height).toBe(`${2 * ROW_HEIGHT}px`)
-  })
-
-  it('marks pinned blocks with a lock that unpins on click', async () => {
-    render(<WeekGrid routine={routine} templates={templates} instances={instances} />)
-    const monday = screen.getByTestId('day-column-0')
-    const wake = within(monday).getByText('Wake up / walk').closest('[data-instance-id]') as HTMLElement
-    const id = wake.getAttribute('data-instance-id')!
-
-    await userEvent.click(within(wake).getByRole('button', { name: 'unpin' }))
-    await waitFor(async () => expect((await db.instances.get(id))?.pinned).toBe(false))
   })
 
   it('splits overlapping free blocks into side-by-side lanes', () => {

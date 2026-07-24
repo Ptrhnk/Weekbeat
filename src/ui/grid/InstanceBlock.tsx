@@ -15,15 +15,21 @@ export type BlockProps = {
   bounds: Bounds
   lane: number
   lanes: number
+  editing?: boolean
+  selected?: boolean
+  moving?: boolean
   onSelect?: (instanceId: string) => void
+  onToggleSelect?: (instanceId: string) => void
 }
 
-export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelect }: BlockProps) {
+export function InstanceBlock({
+  instance, template, bounds, lane, lanes,
+  editing, selected, moving, onSelect, onToggleSelect,
+}: BlockProps) {
   const width = 100 / lanes
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: encodeDrag({ kind: 'instance', instanceId: instance.id }),
-    disabled: instance.pinned,
     // The overlay renders the block at its real size from this, so a dragged
     // instance keeps its shape instead of collapsing to a label pill.
     data: {
@@ -87,11 +93,21 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
     }
   }
 
+  const className = [
+    'instance-block',
+    lanes > 1 ? 'instance-block--overlapping' : '',
+    isDragging ? 'instance-block--dragging' : '',
+    editing ? 'instance-block--editing' : '',
+    selected ? 'instance-block--selected' : '',
+    moving ? 'instance-block--moving' : '',
+  ].filter(Boolean).join(' ')
+
   return (
     <div
       ref={setNodeRef}
-      className={`instance-block${lanes > 1 ? ' instance-block--overlapping' : ''}${isDragging ? ' instance-block--dragging' : ''}`}
+      className={className}
       data-instance-id={instance.id}
+      data-editable="instance"
       data-testid={`instance-${instance.id}`}
       style={{
         top: `${topFor(bounds, (preview?.startMin ?? instance.startMin) as Min)}px`,
@@ -100,7 +116,11 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
         width: `${width}%`,
         background: template.color,
       }}
-      onClick={() => onSelect?.(instance.id)}
+      onClick={(event) => {
+        // Shift-click builds a group selection; a plain click opens the editor.
+        if (event.shiftKey) onToggleSelect?.(instance.id)
+        else onSelect?.(instance.id)
+      }}
       {...listeners}
       {...attributes}
       role="button"
@@ -109,45 +129,28 @@ export function InstanceBlock({ instance, template, bounds, lane, lanes, onSelec
         if (event.key === 'Enter' || event.key === ' ') onSelect?.(instance.id)
       }}
     >
-      {instance.pinned && (
-        <button
-          type="button"
-          className="instance-block__lock"
-          aria-label="unpin"
-          onClick={(event) => {
-            event.stopPropagation() // click the lock to unpin, not open the editor
-            repo.setPinned(instance.id, false)
-          }}
-        >
-          🔒
-        </button>
-      )}
       <span>{template.icon} </span>
       <span>{template.name}</span>
-      {!instance.pinned && (
-        <>
-          <div
-            className="instance-block__resize instance-block__resize--top"
-            data-testid={`resize-top-${instance.id}`}
-            aria-label="resize top"
-            onPointerDown={beginResize}
-            onPointerMove={onTopMove}
-            onPointerUp={() => commitResize((p) => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin))}
-            onPointerCancel={cancelResize}
-            onLostPointerCapture={cancelResize}
-          />
-          <div
-            className="instance-block__resize instance-block__resize--bottom"
-            data-testid={`resize-${instance.id}`}
-            aria-label="resize"
-            onPointerDown={beginResize}
-            onPointerMove={onBottomMove}
-            onPointerUp={() => commitResize((p) => repo.resizeInstance(instance.id, p.durationMin))}
-            onPointerCancel={cancelResize}
-            onLostPointerCapture={cancelResize}
-          />
-        </>
-      )}
+      <div
+        className="instance-block__resize instance-block__resize--top"
+        data-testid={`resize-top-${instance.id}`}
+        aria-label="resize top"
+        onPointerDown={beginResize}
+        onPointerMove={onTopMove}
+        onPointerUp={() => commitResize((p) => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin))}
+        onPointerCancel={cancelResize}
+        onLostPointerCapture={cancelResize}
+      />
+      <div
+        className="instance-block__resize instance-block__resize--bottom"
+        data-testid={`resize-${instance.id}`}
+        aria-label="resize"
+        onPointerDown={beginResize}
+        onPointerMove={onBottomMove}
+        onPointerUp={() => commitResize((p) => repo.resizeInstance(instance.id, p.durationMin))}
+        onPointerCancel={cancelResize}
+        onLostPointerCapture={cancelResize}
+      />
     </div>
   )
 }
