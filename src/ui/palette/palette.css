@@ -66,6 +66,7 @@
   align-items: center;
   gap: 8px;
   padding-right: 22px; /* clear the × close button in the panel corner */
+  margin-bottom: 12px; /* gutter before the icon picker */
 }
 
 .editor__identity input {
@@ -88,6 +89,10 @@
 
 .editor__icon-preview {
   font-size: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px; /* keep the row stable before an icon is suggested */
 }
 
 .sr-only {

@@ -1,6 +1,7 @@
 import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
+import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
@@ -30,6 +31,7 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
       role="dialog"
       aria-label={`${template.name} options`}
       onPointerDown={panelDrag.onPointerDown}
+      onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
       style={panelDrag.style}
       data-editable="panel"
     >

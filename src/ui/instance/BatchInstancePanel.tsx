@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import * as repo from '@/data/repo'
+import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { DurationPicker } from '@/ui/palette/TemplateEditor'
 import './instance.css'
@@ -29,6 +30,7 @@ export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInsta
       role="dialog"
       aria-label="Edit instances"
       onPointerDown={panelDrag.onPointerDown}
+      onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
       style={panelDrag.style}
       data-editable="panel"
     >

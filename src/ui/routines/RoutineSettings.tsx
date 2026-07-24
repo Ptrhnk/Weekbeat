@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import * as repo from '@/data/repo'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
 import { type IconStyle, type Min, type Routine, type SuggesterMode } from '@/domain/types'
+import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { TimeStepper } from './TimeStepper'
 import './routines.css'
@@ -60,6 +61,7 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
       role="dialog"
       aria-label="Routine settings"
       onPointerDown={onPanelPointerDown}
+      onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); saveName(); onClose() } }}
       style={panelDrag.style}
       data-editable="panel"
     >

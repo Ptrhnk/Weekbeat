@@ -348,6 +348,100 @@ export function defaultIcon(style: IconStyle): string {
 }
 
 /**
+ * Keyword → icon, so typing a template's name can suggest a matching glyph. Each
+ * concept carries a monochrome (Lucide) name and a colour (emoji), picked by the
+ * active style. `mono: ''` means no monochrome match for that concept.
+ */
+const KEYWORDS: { words: string[]; mono: string; color: string }[] = [
+  { words: ['wake', 'morning', 'sunrise'], mono: 'sun', color: '☀️' },
+  { words: ['walk', 'stroll'], mono: 'footprints', color: '🚶' },
+  { words: ['run', 'jog', 'running', 'sprint'], mono: 'footprints', color: '🏃' },
+  { words: ['gym', 'workout', 'exercise', 'lift', 'strength', 'training'], mono: 'dumbbell', color: '🏋️' },
+  { words: ['yoga', 'stretch', 'meditate', 'meditation', 'mindful'], mono: 'heart-pulse', color: '🧘' },
+  { words: ['bike', 'cycle', 'cycling'], mono: 'bike', color: '🚴' },
+  { words: ['swim', 'swimming', 'pool'], mono: 'waves', color: '🏊' },
+  { words: ['climb', 'climbing', 'bouldering'], mono: 'mountain', color: '🧗' },
+  { words: ['ski', 'skiing'], mono: 'snowflake', color: '🎿' },
+  { words: ['breakfast'], mono: 'egg-fried', color: '🍳' },
+  { words: ['lunch', 'dinner', 'meal', 'eat', 'food', 'dining', 'supper'], mono: 'utensils', color: '🍽️' },
+  { words: ['cook', 'cooking', 'kitchen'], mono: 'utensils-crossed', color: '🍳' },
+  { words: ['coffee', 'espresso', 'latte'], mono: 'coffee', color: '☕' },
+  { words: ['tea'], mono: 'coffee', color: '🫖' },
+  { words: ['water', 'drink', 'hydrate'], mono: 'cup-soda', color: '🥤' },
+  { words: ['snack'], mono: 'cookie', color: '🍪' },
+  { words: ['shop', 'shopping', 'groceries', 'store'], mono: '', color: '🛒' },
+  { words: ['work', 'office', 'job'], mono: 'briefcase', color: '💼' },
+  { words: ['meeting', 'call', 'phone'], mono: 'smartphone', color: '📱' },
+  { words: ['email', 'inbox'], mono: 'laptop', color: '💻' },
+  { words: ['code', 'coding', 'program', 'dev', 'develop'], mono: 'laptop', color: '💻' },
+  { words: ['study', 'school', 'class', 'learn', 'homework', 'lesson'], mono: 'graduation-cap', color: '🎓' },
+  { words: ['read', 'reading', 'book'], mono: 'book', color: '📚' },
+  { words: ['write', 'writing', 'journal', 'notes', 'note'], mono: 'notebook-pen', color: '✍️' },
+  { words: ['piano'], mono: 'piano', color: '🎹' },
+  { words: ['guitar'], mono: 'guitar', color: '🎸' },
+  { words: ['music', 'song', 'listen'], mono: 'music', color: '🎧' },
+  { words: ['art', 'paint', 'draw', 'drawing', 'painting'], mono: 'palette', color: '🎨' },
+  { words: ['game', 'gaming', 'play', 'games'], mono: 'gamepad-2', color: '🎮' },
+  { words: ['chess'], mono: 'puzzle', color: '♟️' },
+  { words: ['tv', 'movie', 'film', 'watch', 'cinema'], mono: 'film', color: '🎬' },
+  { words: ['sleep', 'nap', 'rest', 'bedtime'], mono: 'bed', color: '😴' },
+  { words: ['shower'], mono: 'shower-head', color: '🚿' },
+  { words: ['bath', 'bathe'], mono: 'bath', color: '🛁' },
+  { words: ['brush', 'teeth', 'dental', 'toothbrush'], mono: 'toothbrush', color: '🪥' },
+  { words: ['clean', 'cleaning', 'tidy', 'chores'], mono: 'spray-can', color: '🧹' },
+  { words: ['laundry', 'wash', 'washing'], mono: 'washing-machine', color: '🧺' },
+  { words: ['medicine', 'pill', 'meds', 'vitamins'], mono: 'pill', color: '💊' },
+  { words: ['doctor', 'health', 'appointment', 'dentist'], mono: 'stethoscope', color: '🩺' },
+  { words: ['pet', 'dog', 'walk dog'], mono: 'dog', color: '🐕' },
+  { words: ['cat'], mono: 'cat', color: '🐈' },
+  { words: ['garden', 'plant', 'plants', 'water plants'], mono: 'sprout', color: '🌱' },
+  { words: ['money', 'budget', 'finance', 'ynab', 'bank', 'pay', 'bills'], mono: 'banknote', color: '💰' },
+  { words: ['relax', 'chill', 'beach', 'vacation', 'holiday'], mono: 'palmtree', color: '🏖️' },
+  { words: ['travel', 'trip', 'flight', 'fly', 'plane'], mono: 'plane', color: '✈️' },
+  { words: ['drive', 'car', 'commute'], mono: 'car', color: '🚗' },
+  { words: ['train'], mono: 'train-front', color: '🚆' },
+  { words: ['soccer', 'football', 'ball'], mono: 'volleyball', color: '⚽' },
+  { words: ['gift', 'birthday', 'present'], mono: 'gift', color: '🎁' },
+  { words: ['plan', 'schedule', 'calendar'], mono: 'calendar', color: '📅' },
+  { words: ['star', 'favorite', 'favourite', 'important'], mono: 'star', color: '⭐' },
+  { words: ['fire', 'streak'], mono: 'flame', color: '🔥' },
+]
+
+/**
+ * Suggest an icon from the active set for a typed template name. Matches whole
+ * text then the last word against the keyword list (either as a prefix of the
+ * other), and for the monochrome set falls back to an icon whose Lucide name the
+ * text prefixes. Returns null when nothing fits.
+ */
+export function suggestIcon(text: string, style: IconStyle): string | null {
+  const q = text.trim().toLowerCase()
+  if (!q) return null
+  const tokens = q.split(/\s+/)
+  const last = tokens[tokens.length - 1] ?? q
+
+  for (const cand of [q, last]) {
+    if (!cand) continue
+    for (const entry of KEYWORDS) {
+      for (const w of entry.words) {
+        if (w.startsWith(cand) || cand.startsWith(w)) {
+          const pick = style === 'mono' ? entry.mono : entry.color
+          if (pick) return pick
+        }
+      }
+    }
+  }
+
+  if (style === 'mono') {
+    for (const cat of MONO_CATEGORIES) {
+      for (const name of cat.icons) {
+        if (name.startsWith(last) || name.replace(/-/g, '').startsWith(last)) return name
+      }
+    }
+  }
+  return null
+}
+
+/**
  * Renders a template's icon. A known Lucide name renders the line glyph in
  * currentColor; anything else (an emoji) renders as text. So a template shows
  * its stored icon regardless of the current style toggle.

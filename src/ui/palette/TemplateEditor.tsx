@@ -5,8 +5,9 @@ import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
 import type { IconStyle, Template } from '@/domain/types'
+import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
-import { Icon, defaultIcon, iconCategories } from '@/ui/icons/icons'
+import { Icon, defaultIcon, iconCategories, suggestIcon } from '@/ui/icons/icons'
 import { formatDuration } from './TemplateCard'
 
 export const SWATCHES = [
@@ -70,6 +71,15 @@ function IconChoices({ style, value, onPick }: { style: IconStyle; value: string
     return index === -1 ? 0 : index
   })
   const active = categories[category] ?? categories[0]!
+
+  // When the value is set from outside (a name-typed suggestion) to an icon in
+  // another category, follow it there.
+  useEffect(() => {
+    if (active.icons.includes(value)) return
+    const index = categories.findIndex((c) => c.icons.includes(value))
+    if (index !== -1) setCategory(index)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value])
 
   return (
     <div className="icon-picker">
@@ -218,6 +228,7 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
       role="dialog"
       aria-label="Edit template"
       onPointerDown={onPanelPointerDown}
+      onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); requestClose() } }}
       style={panelDrag.style}
       data-editable="panel"
     >
@@ -251,9 +262,27 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
 
 export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?: IconStyle; onClose: () => void }) {
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState(() => defaultIcon(iconStyle))
+  const [icon, setIcon] = useState('') // no icon until the name suggests one
+  const [iconChosen, setIconChosen] = useState(false)
   const [color, setColor] = useState(SWATCHES[0]!)
   const [duration, setDuration] = useState(60)
+
+  // Until the user picks an icon themselves, every keystroke re-suggests one.
+  function onName(value: string) {
+    setName(value)
+    if (!iconChosen) setIcon(suggestIcon(value, iconStyle) ?? '')
+  }
+
+  async function create() {
+    if (name.trim() === '') return
+    await repo.createTemplate({
+      name: name.trim(),
+      icon: icon || defaultIcon(iconStyle),
+      color,
+      defaultDurationMin: duration,
+    })
+    onClose()
+  }
 
   return (
     // Centred modal: a backdrop that closes on a press outside the dialog. The
@@ -264,28 +293,20 @@ export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?
         role="dialog"
         aria-label="New template"
         onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); void create() } }}
       >
         <div className="editor__identity">
-          <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
-          <input aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+          <span className="editor__icon-preview" aria-hidden="true">{icon && <Icon name={icon} size={22} />}</span>
+          <input aria-label="Name" placeholder="Name" value={name} onChange={(e) => onName(e.target.value)} autoFocus />
         </div>
 
-        <IconChoices style={iconStyle} value={icon} onPick={setIcon} />
+        <IconChoices style={iconStyle} value={icon} onPick={(next) => { setIcon(next); setIconChosen(true) }} />
         <Swatches value={color} onPick={setColor} />
         <DurationPicker value={duration} onChange={setDuration} />
 
         <div className="popover__actions">
           <button type="button" onClick={onClose}>Cancel</button>
-          <button
-            type="button"
-            disabled={name.trim() === ''}
-            onClick={async () => {
-              await repo.createTemplate({
-                name: name.trim(), icon, color, defaultDurationMin: duration,
-              })
-              onClose()
-            }}
-          >
+          <button type="button" disabled={name.trim() === ''} onClick={create}>
             Create
           </button>
         </div>

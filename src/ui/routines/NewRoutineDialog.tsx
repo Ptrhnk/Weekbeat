@@ -2,6 +2,7 @@ import { useState } from 'react'
 import * as repo from '@/data/repo'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
 import type { Min } from '@/domain/types'
+import { enterConfirms } from '@/ui/common/keys'
 import { TimeStepper } from './TimeStepper'
 import './routines.css'
 
@@ -11,6 +12,12 @@ export function NewRoutineDialog({ onClose }: { onClose: () => void }) {
   const [dayStart, setDayStart] = useState(480) // 08:00
   const [dayEnd, setDayEnd] = useState(1410)    // 23:30
 
+  async function create() {
+    if (name.trim() === '') return
+    await repo.createRoutine({ name: name.trim(), dayStart: dayStart as Min, dayEnd: dayEnd as Min })
+    onClose()
+  }
+
   return (
     <div className="modal-overlay" onPointerDown={onClose}>
       <div
@@ -18,6 +25,7 @@ export function NewRoutineDialog({ onClose }: { onClose: () => void }) {
         role="dialog"
         aria-label="New routine"
         onPointerDown={(e) => e.stopPropagation()}
+        onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); void create() } }}
       >
         <label className="editor__field">
           <span>Name</span>
@@ -37,18 +45,7 @@ export function NewRoutineDialog({ onClose }: { onClose: () => void }) {
 
         <div className="popover__actions">
           <button type="button" onClick={onClose}>Cancel</button>
-          <button
-            type="button"
-            disabled={name.trim() === ''}
-            onClick={async () => {
-              await repo.createRoutine({
-                name: name.trim(),
-                dayStart: dayStart as Min,
-                dayEnd: dayEnd as Min,
-              })
-              onClose()
-            }}
-          >
+          <button type="button" disabled={name.trim() === ''} onClick={create}>
             Create
           </button>
         </div>

@@ -30,8 +30,19 @@ export function usePanelDrag(): { onPointerDown: (event: PointerEvent<HTMLElemen
       const baseX = offset.x
       const baseY = offset.y
 
+      // The panel's on-screen box, and its layout box with the offset removed, so
+      // the drag can be clamped to keep it inside the viewport.
+      const panel = (event.currentTarget ?? event.target) as HTMLElement
+      const rect = panel.getBoundingClientRect()
+      const origin = { left: rect.left - baseX, top: rect.top - baseY, width: rect.width, height: rect.height }
+      const clamp = (v: number, min: number, max: number) =>
+        max <= min ? min : Math.min(Math.max(v, min), max)
+
       const move = (e: globalThis.PointerEvent) =>
-        setOffset({ x: baseX + (e.clientX - startX), y: baseY + (e.clientY - startY) })
+        setOffset({
+          x: clamp(baseX + (e.clientX - startX), -origin.left, window.innerWidth - origin.left - origin.width),
+          y: clamp(baseY + (e.clientY - startY), -origin.top, window.innerHeight - origin.top - origin.height),
+        })
       const up = () => {
         window.removeEventListener('pointermove', move)
         window.removeEventListener('pointerup', up)

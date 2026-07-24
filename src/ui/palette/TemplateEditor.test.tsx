@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
-import { COLOR_CATEGORIES, MONO_CATEGORIES } from '@/ui/icons/icons'
+import { COLOR_CATEGORIES, MONO_CATEGORIES, suggestIcon } from '@/ui/icons/icons'
 import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
 
 async function hrazda() {
@@ -170,7 +170,36 @@ describe('SWATCHES', () => {
   })
 })
 
+describe('suggestIcon', () => {
+  it('maps common routine words to an icon in the active set', () => {
+    expect(suggestIcon('lunch', 'mono')).toBe('utensils')
+    expect(suggestIcon('lunch', 'color')).toBe('🍽️')
+    expect(suggestIcon('coffee', 'mono')).toBe('coffee')
+    expect(suggestIcon('money', 'mono')).toBe('banknote')
+  })
+
+  it('matches a Lucide name by prefix as a fallback', () => {
+    expect(suggestIcon('pian', 'mono')).toBe('piano')
+  })
+
+  it('returns null for empty or unmatched text', () => {
+    expect(suggestIcon('', 'mono')).toBeNull()
+    expect(suggestIcon('qwzx', 'color')).toBeNull()
+  })
+})
+
 describe('NewTemplateDialog', () => {
+  it('suggests an icon as the name is typed, and lets the user override it', async () => {
+    render(<NewTemplateDialog onClose={vi.fn()} />) // default colour style
+    await userEvent.type(screen.getByLabelText('Name'), 'coffee')
+    expect(screen.getByRole('button', { name: 'icon ☕' })).toHaveAttribute('aria-pressed', 'true')
+
+    // Picking one pins it: further typing no longer changes the icon.
+    await userEvent.click(screen.getByRole('button', { name: 'icon 🍽️' }))
+    await userEvent.type(screen.getByLabelText('Name'), ' break')
+    expect(screen.getByRole('button', { name: 'icon 🍽️' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('creates a template with the chosen icon', async () => {
     render(<NewTemplateDialog onClose={vi.fn()} />)
     await userEvent.type(screen.getByLabelText('Name'), 'Yoga')
