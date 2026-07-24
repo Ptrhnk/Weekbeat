@@ -64,6 +64,25 @@ test('Alt-dragging an instance duplicates it, leaving the original', async ({ pa
   await expect(page.getByTestId('day-column-2').getByText('Brusle')).toHaveCount(1)
 })
 
+test('arrow keys move the selected instance, Backspace removes it', async ({ page }) => {
+  const monday = page.getByTestId('day-column-0')
+  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
+  const topBefore = (await brusle.boundingBox())!.y
+
+  await brusle.click({ modifiers: ['Shift'] }) // select it as the keyboard target
+  await page.keyboard.press('ArrowDown') // +30 min
+  await expect(async () => {
+    expect((await brusle.boundingBox())!.y).toBeGreaterThan(topBefore)
+  }).toPass()
+
+  await page.keyboard.press('ArrowRight') // move to Tuesday
+  await expect(monday.getByText('Brusle')).toHaveCount(0)
+  await expect(page.getByTestId('day-column-1').getByText('Brusle')).toHaveCount(1)
+
+  await page.keyboard.press('Backspace') // remove it
+  await expect(page.getByTestId('day-column-1').getByText('Brusle')).toHaveCount(0)
+})
+
 test('shows a drop indicator while dragging an instance', async ({ page }) => {
   const brusle = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Brusle' })
   const a = (await brusle.boundingBox())!

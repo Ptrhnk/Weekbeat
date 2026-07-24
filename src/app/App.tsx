@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
+import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
 import { localNow } from '@/domain/now'
+import { SLOT } from '@/domain/time'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { SelectionBadge } from '@/ui/grid/SelectionBadge'
@@ -85,14 +87,49 @@ export function App() {
     seedIfEmpty().then(() => setReady(true))
   }, [])
 
-  // Escape drops a group selection.
+  // Keyboard control of the selected instance(s): the shift-selected group if
+  // there is one, otherwise the single instance whose editor is open. Backspace/
+  // Delete removes them; arrows move ±30m (up/down) or ±1 day (left/right). State
+  // is read fresh from the store on each keypress, so one stable listener never
+  // acts on a stale selection.
   useEffect(() => {
-    function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') clearSelection()
+    const ARROWS: Record<string, [number, number]> = {
+      ArrowUp: [0, -SLOT], ArrowDown: [0, SLOT], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    }
+    async function onKey(event: KeyboardEvent) {
+      const ui = useUi.getState()
+      if (event.key === 'Escape') { ui.clearSelection(); return }
+
+      // Never hijack typing in a field.
+      const el = document.activeElement as HTMLElement | null
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+
+      const ids = ui.selection.length > 0
+        ? ui.selection
+        : ui.editing.kind === 'instance' ? [ui.editing.instanceId] : []
+      if (ids.length === 0) return
+
+      if (event.key === 'Backspace' || event.key === 'Delete') {
+        event.preventDefault()
+        await Promise.all(ids.map((id) => repo.deleteInstance(id)))
+        ui.clearSelection()
+        if (ui.editing.kind === 'instance' && ids.includes(ui.editing.instanceId)) ui.close()
+        return
+      }
+
+      const delta = ARROWS[event.key]
+      if (delta) {
+        event.preventDefault()
+        try {
+          await repo.moveInstances(ids, delta[0], delta[1])
+        } catch {
+          // Rejected by the day's bounds; leave the instance(s) where they are.
+        }
+      }
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [clearSelection])
+  }, [])
 
   if (!ready || loading || !routine) return <p style={{ padding: 16 }}>Loading…</p>
 
