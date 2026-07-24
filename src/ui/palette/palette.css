@@ -132,3 +132,37 @@
 /* Icon slots centre the Lucide glyph (or emoji fallback) within cards/picker. */
 .template-card__icon { display: inline-flex; align-items: center; }
 .icon-grid__icon, .icon-tab { display: inline-flex; align-items: center; justify-content: center; }
+
+/* Centred modal for creating a template (desktop + phone). */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 40;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.popover--modal {
+  position: relative; right: auto; bottom: auto;
+  cursor: default;
+  width: min(380px, 94vw);
+  max-height: 90vh; overflow-y: auto;
+}
+
+/* Duration switch: preset chips over a fine −/+ row. */
+.duration-picker { margin-bottom: 10px; }
+.duration-presets { display: flex; gap: 4px; margin-bottom: 6px; }
+.duration-preset {
+  flex: 1; padding: 5px 0; border: 1px solid var(--line); border-radius: 6px;
+  background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer;
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.duration-preset--on { border-color: var(--accent); background: var(--surface-3); }
+.duration-fine { display: flex; gap: 6px; align-items: center; justify-content: center; }
+.duration-fine button {
+  padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
+}
+.duration-fine span { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+
+/* Larger icon choices. */
+.icon-grid { grid-template-columns: repeat(7, 1fr); }
+.icon-grid__icon { padding: 6px 0; font-size: 20px; }

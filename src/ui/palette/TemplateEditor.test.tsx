@@ -181,4 +181,17 @@ describe('NewTemplateDialog', () => {
       expect(created?.icon).toBe('🧘')
     })
   })
+
+  it('creates with the chosen colour and duration preset', async () => {
+    render(<NewTemplateDialog onClose={vi.fn()} />)
+    await userEvent.type(screen.getByLabelText('Name'), 'Swim')
+    await userEvent.click(screen.getByLabelText('colour #2563EB'))
+    await userEvent.click(screen.getByRole('button', { name: '2h' })) // 120 min preset
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+    await waitFor(async () => {
+      const created = (await db.templates.toArray()).find((t) => t.name === 'Swim')
+      expect(created?.color).toBe('#2563EB')
+      expect(created?.defaultDurationMin).toBe(120)
+    })
+  })
 })

@@ -160,6 +160,18 @@ function Toothbrush({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth
   )
 }
 
+/** Lucide has no sink; a basin-with-faucet line glyph (alt for cleaning teeth). */
+function Sink({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M4 11h16" />
+      <path d="M6 11v1a6 6 0 0 0 12 0v-1" />
+      <path d="M12 11V6a2 2 0 0 1 2-2h1" />
+    </svg>
+  )
+}
+
 /** Lucide has no skate; an inline-skate line glyph (boot over a wheel frame). */
 function InlineSkate({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
   return (
@@ -182,7 +194,7 @@ export const MONO_CATEGORIES: IconCategory[] = [
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "brush", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat"] },
-  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "toothbrush", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "brush-cleaning", "toilet", "plug", "key-round", "house"] },
+  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "toothbrush", "sink", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "toilet", "plug", "key-round", "house"] },
   { name: "Nature & Travel", tab: "trees", icons: ["sprout", "trees", "tree-pine", "palmtree", "plane", "car", "train-front", "sun", "moon", "cloud", "leaf", "flower-2", "map", "compass", "globe", "bird", "dog", "cat", "fish", "luggage"] },
   { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "key", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
 ]
@@ -200,6 +212,7 @@ export const COLOR_CATEGORIES: IconCategory[] = [
 
 const ICON_MAP: Record<string, IconComponent> = {
   'toothbrush': Toothbrush,
+  'sink': Sink,
   'inline-skate': InlineSkate,
   "dumbbell": Dumbbell,
   "footprints": Footprints,

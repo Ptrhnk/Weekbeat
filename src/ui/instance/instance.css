@@ -34,5 +34,5 @@
   padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
   background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
 }
-.popover__actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.popover__actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .popover__danger { color: var(--danger); border-color: var(--danger) !important; }

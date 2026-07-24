@@ -16,6 +16,61 @@ export const SWATCHES = [
   '#F87171', '#38BDF8', '#34D399',
 ]
 
+/** Common durations as a quick switch: 0.5h, 1h, 1.5h, 2h, 3h. */
+const DURATION_PRESETS = [30, 60, 90, 120, 180]
+
+/** Tints a whole panel with the chosen colour while keeping light text readable
+ *  (a translucent dark scrim sits over the hue). */
+function panelTint(color: string) {
+  return {
+    backgroundColor: color,
+    backgroundImage: 'linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.72))',
+  }
+}
+
+function Swatches({ value, onPick }: { value: string; onPick: (color: string) => void }) {
+  return (
+    <div className="editor__swatches">
+      {SWATCHES.map((swatch) => (
+        <button
+          key={swatch}
+          type="button"
+          aria-label={`colour ${swatch}`}
+          aria-pressed={value === swatch}
+          className={`editor__swatch${value === swatch ? ' editor__swatch--on' : ''}`}
+          style={{ background: swatch }}
+          onClick={() => onPick(swatch)}
+        />
+      ))}
+    </div>
+  )
+}
+
+function DurationPicker({ value, onChange }: { value: number; onChange: (min: number) => void }) {
+  return (
+    <div className="duration-picker">
+      <div className="duration-presets" role="group" aria-label="Duration">
+        {DURATION_PRESETS.map((min) => (
+          <button
+            key={min}
+            type="button"
+            aria-pressed={value === min}
+            className={`duration-preset${value === min ? ' duration-preset--on' : ''}`}
+            onClick={() => onChange(min)}
+          >
+            {formatDuration(min)}
+          </button>
+        ))}
+      </div>
+      <div className="duration-fine">
+        <button type="button" onClick={() => onChange(Math.max(SLOT, value - SLOT))}>−30m</button>
+        <span>{formatDuration(value)}</span>
+        <button type="button" onClick={() => onChange(value + SLOT)}>+30m</button>
+      </div>
+    </div>
+  )
+}
+
 function IconChoices({ style, value, onPick }: { style: IconStyle; value: string; onPick: (icon: string) => void }) {
   const categories = iconCategories(style)
   // Open on the current icon's category; browsing after that keeps the chosen tab.
@@ -39,7 +94,7 @@ function IconChoices({ style, value, onPick }: { style: IconStyle; value: string
             className={`icon-tab${index === category ? ' icon-tab--on' : ''}`}
             onClick={() => setCategory(index)}
           >
-            <Icon name={cat.tab} size={18} />
+            <Icon name={cat.tab} size={20} />
           </button>
         ))}
       </div>
@@ -54,7 +109,7 @@ function IconChoices({ style, value, onPick }: { style: IconStyle; value: string
             className={`icon-grid__icon${value === icon ? ' icon-grid__icon--on' : ''}`}
             onClick={() => onPick(icon)}
           >
-            <Icon name={icon} size={18} />
+            <Icon name={icon} size={22} />
           </button>
         ))}
       </div>
@@ -173,7 +228,7 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
       role="dialog"
       aria-label="Edit template"
       onPointerDown={onPanelPointerDown}
-      style={panelDrag.style}
+      style={{ ...panelDrag.style, ...panelTint(color) }}
       data-editable="panel"
     >
       <button type="button" className="popover__close" aria-label="close" onClick={requestClose}>×</button>
@@ -194,36 +249,14 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
         onPick={(next) => { setIcon(next); repo.updateTemplate(template.id, { icon: next }) }}
       />
 
-      <div className="editor__swatches">
-        {SWATCHES.map((swatch) => (
-          <button
-            key={swatch}
-            type="button"
-            aria-label={`colour ${swatch}`}
-            aria-pressed={color === swatch}
-            className={`editor__swatch${color === swatch ? ' editor__swatch--on' : ''}`}
-            style={{ background: swatch }}
-            onClick={() => { setColor(swatch); repo.updateTemplate(template.id, { color: swatch }) }}
-          />
-        ))}
-      </div>
+      <Swatches
+        value={color}
+        onPick={(next) => { setColor(next); repo.updateTemplate(template.id, { color: next }) }}
+      />
 
-      <div className="popover__row">
-        <button type="button" onClick={() => setDuration(Math.max(SLOT, duration - SLOT))}>−30m</button>
-        <span>{formatDuration(duration)}</span>
-        <button type="button" onClick={() => setDuration(duration + SLOT)}>+30m</button>
-      </div>
+      <DurationPicker value={duration} onChange={setDuration} />
 
       <div className="popover__actions">
-        <button
-          type="button"
-          onClick={async () => {
-            await repo.updateTemplate(template.id, { archived: true })
-            onClose()
-          }}
-        >
-          Archive
-        </button>
         <button
           type="button"
           className="popover__danger"
@@ -234,6 +267,15 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
         >
           Delete
         </button>
+        <button
+          type="button"
+          onClick={async () => {
+            await repo.updateTemplate(template.id, { archived: true })
+            onClose()
+          }}
+        >
+          Archive
+        </button>
       </div>
     </div>
   )
@@ -242,35 +284,44 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
 export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?: IconStyle; onClose: () => void }) {
   const [name, setName] = useState('')
   const [icon, setIcon] = useState(() => defaultIcon(iconStyle))
-  const panelDrag = usePanelDrag()
+  const [color, setColor] = useState(SWATCHES[0]!)
+  const [duration, setDuration] = useState(60)
 
   return (
-    <div
-      className="popover"
-      role="dialog"
-      aria-label="New template"
-      onPointerDown={panelDrag.onPointerDown}
-      style={panelDrag.style}
-    >
-      <label className="editor__field">
-        <span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
-      </label>
-      <IconChoices style={iconStyle} value={icon} onPick={setIcon} />
-      <div className="popover__actions">
-        <button
-          type="button"
-          disabled={name.trim() === ''}
-          onClick={async () => {
-            await repo.createTemplate({
-              name: name.trim(), icon, color: SWATCHES[0]!, defaultDurationMin: 60,
-            })
-            onClose()
-          }}
-        >
-          Create
-        </button>
-        <button type="button" onClick={onClose}>Cancel</button>
+    // Centred modal on the desktop: a dim backdrop that closes on a press outside
+    // the dialog. The dialog stops the press so inner clicks never close it.
+    <div className="modal-overlay" onPointerDown={onClose}>
+      <div
+        className="popover popover--modal"
+        role="dialog"
+        aria-label="New template"
+        onPointerDown={(e) => e.stopPropagation()}
+        style={panelTint(color)}
+      >
+        <div className="editor__identity">
+          <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
+          <input aria-label="Name" placeholder="Name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
+        </div>
+
+        <IconChoices style={iconStyle} value={icon} onPick={setIcon} />
+        <Swatches value={color} onPick={setColor} />
+        <DurationPicker value={duration} onChange={setDuration} />
+
+        <div className="popover__actions">
+          <button type="button" onClick={onClose}>Cancel</button>
+          <button
+            type="button"
+            disabled={name.trim() === ''}
+            onClick={async () => {
+              await repo.createTemplate({
+                name: name.trim(), icon, color, defaultDurationMin: duration,
+              })
+              onClose()
+            }}
+          >
+            Create
+          </button>
+        </div>
       </div>
     </div>
   )
