@@ -7,6 +7,7 @@
 }
 
 .template-card {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -22,6 +23,34 @@
   text-align: left;
   width: 100%;
 }
+
+/* Edit / archive / delete, revealed on hover over the right end of the card. */
+.template-card__actions {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.1s;
+}
+.template-card:hover .template-card__actions,
+.template-card:focus-within .template-card__actions { opacity: 1; pointer-events: auto; }
+.template-card__actions button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(0, 0, 0, 0.4);
+  color: #fff;
+  cursor: pointer;
+}
+.template-card__actions button:hover { background: rgba(0, 0, 0, 0.6); }
 
 .template-card--dragging {
   opacity: 0.4;

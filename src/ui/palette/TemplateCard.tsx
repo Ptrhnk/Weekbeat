@@ -1,5 +1,8 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
+import { Archive, Trash2 } from 'lucide-react'
+import type { KeyboardEvent } from 'react'
+import * as repo from '@/data/repo'
 import type { Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
 import { Icon } from '@/ui/icons/icons'
@@ -28,20 +31,42 @@ export function TemplateCard({ template, editing, onEdit }: TemplateCardProps) {
   })
 
   return (
-    <button
-      type="button"
+    <div
       ref={setNodeRef}
       className={`template-card${isDragging ? ' template-card--dragging' : ''}${editing ? ' template-card--editing' : ''}`}
       data-editable="template"
       data-testid={`template-card-${template.id}`}
       style={{ background: template.color, transform: CSS.Transform.toString(transform), transition }}
       onClick={() => onEdit(template.id)}
+      onKeyDown={(event: KeyboardEvent) => {
+        if (event.key === 'Enter' || event.key === ' ') onEdit(template.id)
+      }}
       {...listeners}
       {...attributes}
     >
       <span className="template-card__icon"><Icon name={template.icon} /></span>
       <span>{template.name}</span>
       <span className="template-card__duration">{formatDuration(template.defaultDurationMin)}</span>
-    </button>
+
+      {/* Hover actions. The container stops pointerdown so pressing an icon never
+          starts a card drag; each click stops propagation so it never opens the
+          editor. */}
+      <div className="template-card__actions" onPointerDown={(e) => e.stopPropagation()}>
+        <button
+          type="button"
+          aria-label={`archive ${template.name}`}
+          onClick={(e) => { e.stopPropagation(); repo.updateTemplate(template.id, { archived: true }) }}
+        >
+          <Archive size={14} />
+        </button>
+        <button
+          type="button"
+          aria-label={`delete ${template.name}`}
+          onClick={(e) => { e.stopPropagation(); repo.deleteTemplate(template.id) }}
+        >
+          <Trash2 size={14} />
+        </button>
+      </div>
+    </div>
   )
 }

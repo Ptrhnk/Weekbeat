@@ -48,6 +48,18 @@ describe('TemplatePalette', () => {
     expect(onNew).toHaveBeenCalled()
   })
 
+  it('archives and deletes from the card hover actions', async () => {
+    const piano = templates.find((t) => t.name === 'Piano')!
+    const book = templates.find((t) => t.name === 'Book')!
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: `archive ${piano.name}` }))
+    await waitFor(async () => expect((await db.templates.get(piano.id))?.archived).toBe(true))
+
+    await userEvent.click(screen.getByRole('button', { name: `delete ${book.name}` }))
+    await waitFor(async () => expect((await db.templates.get(book.id))?.deletedAt).not.toBeNull())
+  })
+
   it('filters archived templates out of its main list even when passed them', async () => {
     const beach = templates.find((t) => t.name === 'Beach')!
     await repo.updateTemplate(beach.id, { archived: true })

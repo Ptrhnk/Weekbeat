@@ -245,28 +245,6 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
       />
 
       <DurationPicker value={duration} onChange={setDuration} />
-
-      <div className="popover__actions">
-        <button
-          type="button"
-          className="popover__danger"
-          onClick={async () => {
-            await repo.deleteTemplate(template.id)
-            onClose()
-          }}
-        >
-          Delete
-        </button>
-        <button
-          type="button"
-          onClick={async () => {
-            await repo.updateTemplate(template.id, { archived: true })
-            onClose()
-          }}
-        >
-          Archive
-        </button>
-      </div>
     </div>
   )
 }

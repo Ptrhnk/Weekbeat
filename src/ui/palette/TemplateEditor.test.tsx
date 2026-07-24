@@ -131,11 +131,11 @@ describe('TemplateEditor', () => {
     expect((await db.instances.get(placed[0]!.id))?.durationMin).toBe(90)
   })
 
-  it('archives the template', async () => {
+  it('no longer carries archive or delete buttons (those moved to the card)', async () => {
     const template = await hrazda()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    await userEvent.click(screen.getByRole('button', { name: /archive/i }))
-    await waitFor(async () => expect((await db.templates.get(template.id))?.archived).toBe(true))
+    expect(screen.queryByRole('button', { name: /archive/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
   })
 })
 
