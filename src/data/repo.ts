@@ -328,6 +328,41 @@ export async function getInstance(id: string): Promise<Instance> {
   return requireInstance(id)
 }
 
+/**
+ * Copy a set of instances to a position shifted by the same (weekday, start)
+ * delta — the Alt-drag duplicate. The originals are untouched; each copy keeps
+ * its template, duration and pinned state. All-or-nothing: if any copy would
+ * land out of bounds, none are created.
+ */
+export async function copyInstances(
+  ids: string[],
+  deltaWeekday: number,
+  deltaStartMin: number,
+): Promise<void> {
+  if (ids.length === 0) return
+  await db.transaction('rw', db.routines, db.instances, async () => {
+    const sources = await Promise.all(ids.map((id) => requireInstance(id)))
+    const routine = await requireRoutine(sources[0]!.routineId)
+    const live = await liveInstances(routine.id)
+    const copies: Instance[] = []
+    for (const source of sources) {
+      const weekday = source.weekday + deltaWeekday
+      if (weekday < 0 || weekday > 6) throw new Error('weekday out of range')
+      const startMin = (source.startMin + deltaStartMin) as Min
+      assertPlaceable(routine, live, { weekday: weekday as Weekday, start: startMin, duration: source.durationMin })
+      copies.push({
+        ...source,
+        id: newId(),
+        weekday: weekday as Weekday,
+        startMin,
+        ...touched({}),
+        deletedAt: null,
+      })
+    }
+    await db.instances.bulkAdd(copies)
+  })
+}
+
 export async function resizeInstance(id: string, durationMin: number): Promise<void> {
   const instance = await requireInstance(id)
   const routine = await requireRoutine(instance.routineId)

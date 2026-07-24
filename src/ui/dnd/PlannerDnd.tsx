@@ -1,5 +1,5 @@
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core'
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
 import { useUi } from '@/app/store'
 import { ROW_HEIGHT } from '@/ui/grid/geometry'
@@ -51,12 +51,34 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   const selection = useUi((s) => s.selection)
   const setDraggingId = useUi((s) => s.setDraggingId)
 
+  // Holding Alt/Option turns a drag into a duplicate. The ref is read at drop
+  // time; the state drives the copy badge; the body class drives the copy cursor.
+  const altRef = useRef(false)
+  const [altActive, setAltActive] = useState(false)
+  useEffect(() => {
+    const sync = (event: KeyboardEvent) => {
+      altRef.current = event.altKey
+      setAltActive(event.altKey)
+      document.body.classList.toggle('alt-drag', event.altKey)
+    }
+    window.addEventListener('keydown', sync)
+    window.addEventListener('keyup', sync)
+    return () => {
+      window.removeEventListener('keydown', sync)
+      window.removeEventListener('keyup', sync)
+      document.body.classList.remove('alt-drag')
+    }
+  }, [])
+
   // A small activation distance keeps clicks (open the editor) distinct from drags.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
 
   function onDragStart(event: DragStartEvent) {
     setError(null)
     setDropRect(null)
+    // The pointer that started the drag carries the modifier state at that instant.
+    const activator = event.activatorEvent as PointerEvent | undefined
+    if (activator?.altKey) { altRef.current = true; setAltActive(true) }
     // Draggables supply their own render data, so the overlay never has to reach
     // back into the DOM.
     setActiveDrag((event.active.data.current as DragData) ?? { label: 'Moving…' })
@@ -91,19 +113,26 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       return
     }
 
-    // Dragging one block of a group (2+ selected, the grabbed one among them)
-    // moves the whole group by the grabbed block's delta, all-or-nothing.
+    // An instance dropped on a slot moves (or, with Alt held, duplicates). When
+    // it belongs to a 2+ selection the whole group goes; otherwise just it. Both
+    // are all-or-nothing and shift by the grabbed block's delta.
     const target = decodeSlot(overId)
-    if (active?.kind === 'instance' && target && selection.length > 1 && selection.includes(active.instanceId)) {
+    if (active?.kind === 'instance' && target) {
+      const isGroup = selection.length > 1 && selection.includes(active.instanceId)
+      const ids = isGroup ? selection : [active.instanceId]
       const origin = await repo.getInstance(active.instanceId)
+      const dWeekday = target.weekday - origin.weekday
+      const dStart = target.startMin - origin.startMin
       try {
-        await repo.moveInstances(selection, target.weekday - origin.weekday, target.startMin - origin.startMin)
+        if (altRef.current) await repo.copyInstances(ids, dWeekday, dStart)
+        else await repo.moveInstances(ids, dWeekday, dStart)
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e))
       }
       return
     }
 
+    // Everything else — a template placed onto a slot.
     const result = await performDrop(routineId, activeId, overId)
     if (!result.ok) setError(result.message)
   }
@@ -130,6 +159,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
             className="drag-ghost drag-ghost--block"
             style={{ height: activeDrag.heightPx, background: activeDrag.color }}
           >
+            {altActive && <span className="drag-ghost__copy" aria-hidden>＋</span>}
             {activeDrag.icon && <Icon name={activeDrag.icon} size={15} />} {activeDrag.name}
           </div>
         ) : activeDrag ? (

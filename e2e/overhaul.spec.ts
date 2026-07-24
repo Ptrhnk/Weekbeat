@@ -49,6 +49,21 @@ test('shift-selects a group of instances and drags them together', async ({ page
   }).toPass()
 })
 
+test('Alt-dragging an instance duplicates it, leaving the original', async ({ page }) => {
+  const monday = page.getByTestId('day-column-0')
+  await expect(monday.getByText('Brusle')).toHaveCount(1)
+
+  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
+  const id = await brusle.getAttribute('data-instance-id')
+  await page.keyboard.down('Alt')
+  await dragTo(page, `[data-instance-id="${id}"]`, '[data-testid="day-column-2"] [data-slot-start="660"]')
+  await page.keyboard.up('Alt')
+
+  // Original stays on Monday; a copy appears on Wednesday.
+  await expect(monday.getByText('Brusle')).toHaveCount(1)
+  await expect(page.getByTestId('day-column-2').getByText('Brusle')).toHaveCount(1)
+})
+
 test('shows a drop indicator while dragging an instance', async ({ page }) => {
   const brusle = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Brusle' })
   const a = (await brusle.boundingBox())!

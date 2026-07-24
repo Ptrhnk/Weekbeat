@@ -133,6 +133,29 @@ describe('moveInstances', () => {
   })
 })
 
+describe('copyInstances', () => {
+  it('duplicates by the delta, leaving the originals in place', async () => {
+    const { routine, template } = await fixture()
+    const a = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 540 as Min })
+    await repo.copyInstances([a.id], 1, 60)
+
+    const rows = (await db.instances.toArray()).filter((i) => i.deletedAt === null)
+    expect(rows).toHaveLength(2)
+    expect((await db.instances.get(a.id))!.startMin).toBe(540) // original untouched
+    const copy = rows.find((i) => i.id !== a.id)!
+    expect(copy.weekday).toBe(1)
+    expect(copy.startMin).toBe(600)
+    expect(copy.templateId).toBe(template.id)
+  })
+
+  it('creates nothing when a copy would land out of bounds', async () => {
+    const { routine, template } = await fixture()
+    const a = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 540 as Min })
+    await expect(repo.copyInstances([a.id], 0, -100000)).rejects.toThrow()
+    expect((await db.instances.toArray()).filter((i) => i.deletedAt === null)).toHaveLength(1)
+  })
+})
+
 describe('resizeInstance', () => {
   it('marks the instance customised', async () => {
     const { routine, template } = await fixture()

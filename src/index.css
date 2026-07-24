@@ -36,8 +36,31 @@ body { margin: 0; background: var(--bg); color: var(--fg); }
   border-color: rgba(0, 0, 0, 0.35);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
   filter: brightness(0.85);
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
 }
+
+/* Alt/Option held: the drag duplicates. A copy badge on the ghost and a copy
+   cursor over instances make the mode visible. */
+.drag-ghost__copy {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 13px;
+  text-shadow: none;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+}
+
+body.alt-drag .instance-block { cursor: copy; }
 
 .drop-error {
   position: fixed;
