@@ -1,6 +1,13 @@
+import Dexie from 'dexie'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
 import type { Min, Weekday } from '@/domain/types'
+
+const STORES = {
+  templates: 'id, updatedAt',
+  routines: 'id, updatedAt',
+  instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+}
 
 beforeEach(async () => {
   await db.delete()
@@ -36,5 +43,24 @@ describe('db', () => {
     ])
     const monday = await db.instances.where('[routineId+weekday]').equals(['r1', 0]).toArray()
     expect(monday.map((i) => i.id)).toEqual(['a'])
+  })
+
+  it('v4 clears lingering per-day overrides on upgrade', async () => {
+    // Rebuild the store at version 3 with a routine that carries an override.
+    await db.close()
+    await db.delete()
+    const old = new Dexie('calendizer')
+    old.version(3).stores(STORES)
+    await old.open()
+    await old.table('routines').add({
+      id: 'r1', name: 'X', timezone: 'UTC', dayStart: 480, dayEnd: 1410,
+      dayOverrides: { 5: { start: 600 } }, suggesterMode: 'tap-slot', iconStyle: 'color',
+      publicToken: 'tok', isActive: true, updatedAt: 1, deletedAt: null, dirty: false,
+    })
+    old.close()
+
+    // Opening the app db (version 4) runs the upgrade.
+    await db.open()
+    expect((await db.routines.get('r1'))?.dayOverrides).toEqual({})
   })
 })

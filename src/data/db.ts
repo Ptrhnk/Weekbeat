@@ -46,6 +46,24 @@ class CalendizerDB extends Dexie {
           if (r.iconStyle === undefined) r.iconStyle = 'color'
         })
       })
+
+    // The per-day start/end overrides lost their editing UI, so clear any that
+    // linger — every day now falls back to the routine's global bounds.
+    this.version(4)
+      .stores({
+        templates: 'id, updatedAt',
+        routines: 'id, updatedAt',
+        instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('routines').toCollection().modify((r: { dayOverrides?: object; updatedAt?: number; dirty?: boolean }) => {
+          if (r.dayOverrides && Object.keys(r.dayOverrides).length > 0) {
+            r.dayOverrides = {}
+            r.updatedAt = Date.now()
+            r.dirty = true
+          }
+        })
+      })
   }
 }
 
