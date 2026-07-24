@@ -65,7 +65,7 @@ body.alt-drag .instance-block { cursor: copy; }
 .drop-error {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  top: 16px;
   transform: translateX(-50%);
   background: #b91c1c;
   color: #fff;
@@ -73,5 +73,5 @@ body.alt-drag .instance-block { cursor: copy; }
   border-radius: 6px;
   font-size: 13px;
   cursor: pointer;
-  z-index: 10;
+  z-index: 10000;
 }

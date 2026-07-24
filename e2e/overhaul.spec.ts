@@ -80,6 +80,16 @@ test('Lasso over the grid selects the instances it covers', async ({ page }) => 
   await expect(page.getByText(/selected/)).toBeVisible()
 })
 
+test('Cmd/Ctrl+D duplicates the selected instance to the next day', async ({ page }) => {
+  const monday = page.getByTestId('day-column-0')
+  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
+  await brusle.click() // select (opens editor → keyboard target)
+  await page.keyboard.press('ControlOrMeta+d')
+
+  await expect(monday.getByText('Brusle')).toHaveCount(1) // original stays
+  await expect(page.getByTestId('day-column-1').getByText('Brusle')).toHaveCount(1) // copy on Tuesday
+})
+
 test('Alt-dragging an instance duplicates it, leaving the original', async ({ page }) => {
   const monday = page.getByTestId('day-column-0')
   await expect(monday.getByText('Brusle')).toHaveCount(1)

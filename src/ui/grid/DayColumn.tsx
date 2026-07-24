@@ -16,6 +16,9 @@ export type DayColumnProps = {
   editingInstanceId?: string
   selection?: string[]
   movingIds?: string[]
+  /** Pixel offset of the current-time line, or null when now is outside the grid. */
+  nowTop?: number | null
+  isToday?: boolean
   onSelectInstance?: (instanceId: string) => void
   onAdditiveSelectInstance?: (instanceId: string) => void
   onRangeSelectInstance?: (instanceId: string) => void
@@ -41,7 +44,7 @@ function SlotCell({
 
 export function DayColumn({
   routine, weekday, instances, templatesById, gridBounds,
-  editingInstanceId, selection, movingIds,
+  editingInstanceId, selection, movingIds, nowTop, isToday,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: DayColumnProps) {
   const own = dayBounds(routine, weekday)
@@ -57,6 +60,14 @@ export function DayColumn({
           outOfBounds={start < own.start || start >= own.end}
         />
       ))}
+
+      {nowTop != null && (
+        <div
+          className={`now-line${isToday ? ' now-line--today' : ''}`}
+          style={{ top: `${nowTop}px` }}
+          data-testid={isToday ? 'now-line-today' : undefined}
+        />
+      )}
 
       {assignLanes(forDay).map(({ instance, lane, lanes }) => {
         const template = templatesById.get(instance.templateId)

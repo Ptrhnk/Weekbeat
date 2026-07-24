@@ -1,8 +1,10 @@
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { dayBounds } from '@/domain/collision'
+import { localNow } from '@/domain/now'
 import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template } from '@/domain/types'
 import { DayColumn } from './DayColumn'
 import { TimeGutter } from './TimeGutter'
+import { topFor } from './geometry'
 import './grid.css'
 
 export type WeekGridProps = {
@@ -39,6 +41,16 @@ export function WeekGrid({
     }
   }, [routine])
 
+  // The "now" line: recompute each minute so it creeps down the grid.
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => tick((t) => t + 1), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  const now = localNow(routine.timezone)
+  const nowVisible = now.nowMin >= gridBounds.start && now.nowMin < gridBounds.end
+  const nowTop = nowVisible ? topFor(gridBounds, now.nowMin as Min) : null
+
   return (
     <div className={`week-grid${showHalfHourLines ? '' : ' week-grid--flat'}`} role="table">
       {/* The gutter header is decorative — role="presentation" keeps
@@ -62,6 +74,8 @@ export function WeekGrid({
           editingInstanceId={editingInstanceId}
           selection={selection}
           movingIds={movingIds}
+          nowTop={nowTop}
+          isToday={now.weekday === weekday}
           onSelectInstance={onSelectInstance}
           onAdditiveSelectInstance={onAdditiveSelectInstance}
           onRangeSelectInstance={onRangeSelectInstance}

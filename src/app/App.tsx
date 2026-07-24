@@ -151,6 +151,17 @@ export function App() {
         return
       }
 
+      // Cmd/Ctrl+D duplicates the selection onto the next day.
+      if ((event.metaKey || event.ctrlKey) && (event.key === 'd' || event.key === 'D')) {
+        event.preventDefault()
+        try {
+          await repo.copyInstances(ids, 1, 0)
+        } catch {
+          // e.g. the selection is already on Sunday; nothing to copy onto.
+        }
+        return
+      }
+
       const delta = ARROWS[event.key]
       if (delta) {
         event.preventDefault()
