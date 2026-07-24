@@ -1,0 +1,10 @@
+/* Landing indicator for a dragged instance — a 30-min rectangle anchored to
+   where the block's top edge will drop, painted above the drag ghost. */
+.drop-indicator {
+  position: fixed;
+  z-index: 100000; /* above DragOverlay */
+  border: 3px solid #facc15;
+  border-radius: 6px;
+  background: rgba(250, 204, 21, 0.15);
+  pointer-events: none;
+}

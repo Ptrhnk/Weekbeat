@@ -14,7 +14,29 @@
   cursor: move;
 }
 
-.popover__title { font-weight: 700; margin: 0 0 2px; }
+.popover__close {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+/* Full-viewport catcher behind the panel: a pointerdown outside the panel box
+   lands here and closes/prompts. Sits behind the panel via z-index within the
+   popover's own stacking context. */
+.popover-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+}
+
+.popover__title { font-weight: 700; margin: 0 0 2px; padding-right: 20px; }
 .popover__meta { color: var(--muted); margin: 0 0 10px; font-variant-numeric: tabular-nums; }
 .popover__row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 .popover__row button, .popover__actions button {

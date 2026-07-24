@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
 import { decodeDrag } from './ids'
 import { performDrop } from './useDropAction'
+import './dnd.css'
 
 export type PlannerDndProps = {
   routineId: string

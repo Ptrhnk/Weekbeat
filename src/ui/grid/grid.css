@@ -69,21 +69,36 @@
   border-left: 3px solid #f59e0b;
 }
 
-.instance-block__lock {
-  position: absolute;
-  top: 1px;
-  right: 3px;
-  font-size: 9px;
-  background: none;
-  border: 0;
-  padding: 0;
-  line-height: 1;
-  cursor: pointer;
-  color: inherit;
+.instance-block--dragging { opacity: 0.35; }
+.instance-block--moving { opacity: 0.45; }
+.instance-block--editing { outline: 3px solid #ffffff; outline-offset: -2px; z-index: 3; }
+.instance-block--selected { outline: 3px dashed #facc15; outline-offset: -2px; z-index: 2; }
+.day-column__slot--over { background: rgba(147, 180, 255, 0.22); }
+
+.selection-badge {
+  position: fixed;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #1e293b;
+  color: #f8fafc;
+  z-index: 10000;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
-.instance-block--dragging { opacity: 0.35; }
-.day-column__slot--over { background: rgba(147, 180, 255, 0.22); }
+.selection-badge button {
+  background: #facc15;
+  color: #0f172a;
+  border: 0;
+  border-radius: 999px;
+  padding: 4px 12px;
+  cursor: pointer;
+}
 
 .instance-block__resize {
   position: absolute;

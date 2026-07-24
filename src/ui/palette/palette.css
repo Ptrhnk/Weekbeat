@@ -27,6 +27,30 @@
   opacity: 0.4;
 }
 
+.template-card--editing {
+  outline: 3px solid #ffffff;
+  outline-offset: -2px;
+}
+
+.editor__identity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.editor__icon-preview {
+  font-size: 22px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
 .template-card__duration {
   margin-left: auto;
   font-weight: 500;
