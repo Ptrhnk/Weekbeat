@@ -22,4 +22,18 @@ describe('selection', () => {
     expect(useUi.getState().selection).toEqual([])
     expect(useUi.getState().anchorId).toBeNull()
   })
+
+  it('the batch panel keeps the selection it edits', () => {
+    useUi.getState().setSelection(['a', 'b'])
+    useUi.getState().open({ kind: 'batch' })
+    expect(useUi.getState().selection).toEqual(['a', 'b'])
+  })
+
+  it('clearing the selection closes the batch panel', () => {
+    useUi.getState().setSelection(['a', 'b'])
+    useUi.getState().open({ kind: 'batch' })
+    useUi.getState().clearSelection()
+    expect(useUi.getState().selection).toEqual([])
+    expect(useUi.getState().editing.kind).toBe('none')
+  })
 })

@@ -37,7 +37,7 @@ function Swatches({ value, onPick }: { value: string; onPick: (color: string) =>
   )
 }
 
-function DurationPicker({ value, onChange }: { value: number; onChange: (min: number) => void }) {
+export function DurationPicker({ value, onChange }: { value: number; onChange: (min: number) => void }) {
   return (
     <div className="duration-picker">
       <div className="duration-presets" role="group" aria-label="Duration">

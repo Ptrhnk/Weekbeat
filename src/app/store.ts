@@ -5,6 +5,7 @@ type Editing =
   | { kind: 'template'; templateId: string }
   | { kind: 'new-template' }
   | { kind: 'instance'; instanceId: string }
+  | { kind: 'batch' }
   | { kind: 'slot'; weekday: number; startMin: number }
   | { kind: 'routine-settings' }
 
@@ -32,12 +33,21 @@ export const useUi = create<UiState>((set) => ({
   anchorId: null,
   draggingId: null,
   panelOffset: { x: 0, y: 0 },
-  // Opening an editor is a single-item interaction; drop any group selection.
-  open: (editing) => set({ editing, selection: [], anchorId: null }),
+  // Opening an editor is a single-item interaction, so it drops any group
+  // selection — except the batch panel, which edits that very selection.
+  open: (editing) => set((s) => ({
+    editing,
+    selection: editing.kind === 'batch' ? s.selection : [],
+    anchorId: editing.kind === 'batch' ? s.anchorId : null,
+  })),
   close: () => set({ editing: { kind: 'none' } }),
   setSelection: (ids) => set({ selection: ids }),
   setAnchor: (id) => set({ anchorId: id }),
-  clearSelection: () => set({ selection: [], anchorId: null }),
+  // Clearing the selection also closes the batch panel, which has nothing left to edit.
+  clearSelection: () => set((s) => ({
+    selection: [], anchorId: null,
+    editing: s.editing.kind === 'batch' ? { kind: 'none' } : s.editing,
+  })),
   setDraggingId: (id) => set({ draggingId: id }),
   setPanelOffset: (offset) => set({ panelOffset: offset }),
 }))

@@ -5,6 +5,7 @@ import { localNow } from '@/domain/now'
 import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
 import type { Instance, Routine, Template } from '@/domain/types'
+import { BatchInstancePanel } from '@/ui/instance/BatchInstancePanel'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { SelectionBadge } from '@/ui/grid/SelectionBadge'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
@@ -26,6 +27,8 @@ function Overlays({
   const editing = useUi((s) => s.editing)
   const close = useUi((s) => s.close)
   const open = useUi((s) => s.open)
+  const selection = useUi((s) => s.selection)
+  const clearSelection = useUi((s) => s.clearSelection)
 
   // Click-away closes the instance panel. A pointerdown on another card/block
   // ([data-editable]) is left alone: its own onClick switches the editor to it.
@@ -66,6 +69,11 @@ function Overlays({
     return template
       ? <TemplateEditor key={template.id} template={template} iconStyle={routine.iconStyle} onClose={close} />
       : null
+  }
+
+  if (editing.kind === 'batch') {
+    if (selection.length === 0) return null
+    return <BatchInstancePanel instanceIds={selection} onClose={close} onClear={clearSelection} />
   }
 
   if (editing.kind === 'new-template') return <NewTemplateDialog iconStyle={routine.iconStyle} onClose={close} />
@@ -245,7 +253,15 @@ export function App() {
             />
           </div>
         </div>
-        <SelectionBadge count={selection.length} onClear={clearSelection} />
+        <SelectionBadge
+          count={selection.length}
+          onClear={clearSelection}
+          onEdit={() => open({ kind: 'batch' })}
+          onDelete={async () => {
+            await Promise.all(selection.map((id) => repo.deleteInstance(id)))
+            clearSelection()
+          }}
+        />
       </main>
       {lasso.marquee}
       <Overlays routine={routine} templates={templates} instances={instances} />

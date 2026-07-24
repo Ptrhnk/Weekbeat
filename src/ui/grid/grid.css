@@ -140,7 +140,7 @@
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
 }
 
-.selection-badge button {
+.selection-badge > button:last-child {
   background: #facc15;
   color: #0f172a;
   border: 0;
@@ -148,6 +148,21 @@
   padding: 4px 12px;
   cursor: pointer;
 }
+
+.selection-badge__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  cursor: pointer;
+}
+.selection-badge__icon:hover { background: rgba(255, 255, 255, 0.16); }
+.selection-badge__icon--danger { color: #fca5a5; border-color: rgba(248, 113, 113, 0.4); }
 
 .instance-block__resize {
   position: absolute;
