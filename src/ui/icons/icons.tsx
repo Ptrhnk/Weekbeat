@@ -139,26 +139,57 @@ import {
   Wind,
   Wine,
   Zap,
-  type LucideIcon,
 } from 'lucide-react'
+import type { ComponentType } from 'react'
 import type { IconStyle } from '@/domain/types'
+
+/** A renderable icon: Lucide components and the custom SVGs below both satisfy it. */
+type IconComponent = ComponentType<{ size?: number; strokeWidth?: number }>
+
+/** Lucide has no toothbrush; a matching line glyph (24-grid, currentColor stroke). */
+function Toothbrush({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <rect x="9" y="5" width="6" height="5" rx="1.5" />
+      <path d="M12 10v10" />
+      <path d="M10.5 5V3" />
+      <path d="M12 5V2.5" />
+      <path d="M13.5 5V3" />
+    </svg>
+  )
+}
+
+/** Lucide has no skate; an inline-skate line glyph (boot over a wheel frame). */
+function InlineSkate({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <path d="M6 4h4v6h5a1 1 0 0 1 1 1v3H6z" />
+      <path d="M7 15.5h9" />
+      <circle cx="8" cy="18" r="1.5" />
+      <circle cx="12" cy="18" r="1.5" />
+      <circle cx="15.5" cy="18" r="1.5" />
+    </svg>
+  )
+}
 
 export type IconCategory = { name: string; tab: string; icons: string[] }
 
 /** Monochrome Lucide icons, grouped into the picker's tabs. Values are Lucide names. */
 export const MONO_CATEGORIES: IconCategory[] = [
-  { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "footprints", "person-standing", "bike", "waves", "medal", "trophy", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat", "hand-metal"] },
+  { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "footprints", "person-standing", "inline-skate", "bike", "waves", "medal", "trophy", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat", "hand-metal"] },
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "brush", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat"] },
-  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "brush-cleaning", "toilet", "plug", "key-round", "house"] },
+  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "toothbrush", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "brush-cleaning", "toilet", "plug", "key-round", "house"] },
   { name: "Nature & Travel", tab: "trees", icons: ["sprout", "trees", "tree-pine", "palmtree", "plane", "car", "train-front", "sun", "moon", "cloud", "leaf", "flower-2", "map", "compass", "globe", "bird", "dog", "cat", "fish", "luggage"] },
   { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "key", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
 ]
 
 /** Colourful emoji, the original set. Values are the emoji themselves. */
 export const COLOR_CATEGORIES: IconCategory[] = [
-  { name: "Sport", tab: "🏃", icons: ["🏃", "🚶", "🧘", "🏋️", "🚴", "🏊", "⚽", "🎾", "🎿", "⛸️", "🧗", "🤸", "🥊", "🏀", "⚾", "🏐", "🏓", "🏸", "🥋", "🏄", "🚣", "🏇", "🤾", "⛳"] },
+  { name: "Sport", tab: "🏃", icons: ["🏃", "🚶", "🧘", "🏋️", "🚴", "🏊", "⚽", "🎾", "🎿", "⛸️", "🛼", "🧗", "🤸", "🥊", "🏀", "⚾", "🏐", "🏓", "🏸", "🥋", "🏄", "🚣", "🏇", "🤾", "⛳"] },
   { name: "Mind & Work", tab: "💻", icons: ["💻", "🧠", "📚", "✍️", "📖", "📝", "🎓", "🔬", "🧪", "💼", "📊", "📈", "🖥️", "⌨️", "📱", "♟️", "🧩", "💡", "🗒️", "🗂️"] },
   { name: "Music & Art", tab: "🎨", icons: ["🎹", "🎸", "🎨", "🎧", "🎤", "🎬", "🎭", "🎻", "🥁", "🎺", "🎷", "🪕", "🎼", "🖌️", "📷", "🎮", "🕹️", "🪘"] },
   { name: "Food & Drink", tab: "🍽️", icons: ["🍳", "🍽️", "☕", "🥗", "🛒", "🍎", "🥑", "🍕", "🍜", "🍰", "🍺", "🍷", "🧋", "🥤", "🍫", "🥪", "🥘", "🍲", "🫖", "🥐"] },
@@ -167,7 +198,9 @@ export const COLOR_CATEGORIES: IconCategory[] = [
   { name: "Symbols", tab: "⭐", icons: ["📌", "⭐", "❤️", "🔔", "✅", "🎯", "🔑", "💰", "📅", "⏰", "🎁", "🏆", "🔮", "💤", "♻️", "🚩", "⚡", "🌟", "❗", "✔️"] },
 ]
 
-const ICON_MAP: Record<string, LucideIcon> = {
+const ICON_MAP: Record<string, IconComponent> = {
+  'toothbrush': Toothbrush,
+  'inline-skate': InlineSkate,
   "dumbbell": Dumbbell,
   "footprints": Footprints,
   "person-standing": PersonStanding,
@@ -328,5 +361,5 @@ export function defaultIcon(style: IconStyle): string {
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const Glyph = ICON_MAP[name]
   if (!Glyph) return <span className="icon-emoji">{name}</span>
-  return <Glyph size={size} strokeWidth={2} aria-hidden />
+  return <Glyph size={size} strokeWidth={2} />
 }
