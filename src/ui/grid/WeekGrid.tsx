@@ -16,12 +16,14 @@ export type WeekGridProps = {
   /** Selected instances that follow the current group drag, dimmed in place. */
   movingIds?: string[]
   onSelectInstance?: (instanceId: string) => void
-  onToggleSelectInstance?: (instanceId: string) => void
+  onAdditiveSelectInstance?: (instanceId: string) => void
+  onRangeSelectInstance?: (instanceId: string) => void
 }
 
 export function WeekGrid({
   routine, templates, instances, showHalfHourLines = true,
-  editingInstanceId, selection, movingIds, onSelectInstance, onToggleSelectInstance,
+  editingInstanceId, selection, movingIds,
+  onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: WeekGridProps) {
   const templatesById = useMemo(
     () => new Map(templates.map((t) => [t.id, t])),
@@ -61,7 +63,8 @@ export function WeekGrid({
           selection={selection}
           movingIds={movingIds}
           onSelectInstance={onSelectInstance}
-          onToggleSelectInstance={onToggleSelectInstance}
+          onAdditiveSelectInstance={onAdditiveSelectInstance}
+          onRangeSelectInstance={onRangeSelectInstance}
         />
       ))}
     </div>

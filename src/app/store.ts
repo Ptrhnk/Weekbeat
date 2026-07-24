@@ -11,13 +11,16 @@ type Editing =
 type UiState = {
   editing: Editing
   selection: string[]
+  /** The last individually-clicked instance, the anchor for a shift range-select. */
+  anchorId: string | null
   /** The instance currently being dragged, so the grid can dim the rest of a moving group. */
   draggingId: string | null
   /** Where the user has dragged the floating panel; shared so it survives close/open. */
   panelOffset: { x: number; y: number }
   open: (editing: Editing) => void
   close: () => void
-  toggleSelect: (id: string) => void
+  setSelection: (ids: string[]) => void
+  setAnchor: (id: string | null) => void
   clearSelection: () => void
   setDraggingId: (id: string | null) => void
   setPanelOffset: (offset: { x: number; y: number }) => void
@@ -26,18 +29,15 @@ type UiState = {
 export const useUi = create<UiState>((set) => ({
   editing: { kind: 'none' },
   selection: [],
+  anchorId: null,
   draggingId: null,
   panelOffset: { x: 0, y: 0 },
   // Opening an editor is a single-item interaction; drop any group selection.
-  open: (editing) => set({ editing, selection: [] }),
+  open: (editing) => set({ editing, selection: [], anchorId: null }),
   close: () => set({ editing: { kind: 'none' } }),
-  toggleSelect: (id) =>
-    set((s) => ({
-      selection: s.selection.includes(id)
-        ? s.selection.filter((x) => x !== id)
-        : [...s.selection, id],
-    })),
-  clearSelection: () => set({ selection: [] }),
+  setSelection: (ids) => set({ selection: ids }),
+  setAnchor: (id) => set({ anchorId: id }),
+  clearSelection: () => set({ selection: [], anchorId: null }),
   setDraggingId: (id) => set({ draggingId: id }),
   setPanelOffset: (offset) => set({ panelOffset: offset }),
 }))

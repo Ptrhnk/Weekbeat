@@ -20,13 +20,14 @@ async function dragTo(page: Page, source: string, target: string) {
   await page.mouse.up()
 }
 
-test('shift-selects a group of instances and drags them together', async ({ page }) => {
+test('Cmd-click builds a group and drags them together', async ({ page }) => {
   const col = page.getByTestId('day-column-0')
   const wake = col.locator('[data-instance-id]', { hasText: 'Wake up' })
   const kardio = col.locator('[data-instance-id]', { hasText: 'Kardio' })
 
-  await wake.click({ modifiers: ['Shift'] })
-  await kardio.click({ modifiers: ['Shift'] })
+  // Plain click selects the first; Cmd/Ctrl-click adds the second → both.
+  await wake.click()
+  await kardio.click({ modifiers: ['ControlOrMeta'] })
   await expect(wake).toHaveClass(/instance-block--selected/)
   await expect(kardio).toHaveClass(/instance-block--selected/)
   await expect(page.getByText('2 selected')).toBeVisible()
@@ -49,6 +50,36 @@ test('shift-selects a group of instances and drags them together', async ({ page
   }).toPass()
 })
 
+test('Shift-click selects the range between the anchor and the target', async ({ page }) => {
+  const col = page.getByTestId('day-column-0')
+  const wake = col.locator('[data-instance-id]', { hasText: 'Wake up' })      // 08:30
+  const breakfast = col.locator('[data-instance-id]', { hasText: 'Breakfast' }) // 09:30
+  const kardio = col.locator('[data-instance-id]', { hasText: 'Kardio' })      // 09:00 (between)
+
+  await wake.click()                                  // anchor
+  await breakfast.click({ modifiers: ['Shift'] })     // range Monday 08:30..09:30
+  await expect(wake).toHaveClass(/instance-block--selected/)
+  await expect(kardio).toHaveClass(/instance-block--selected/)      // in between
+  await expect(breakfast).toHaveClass(/instance-block--selected/)
+  await expect(page.getByText('3 selected')).toBeVisible()
+})
+
+test('Lasso over the grid selects the instances it covers', async ({ page }) => {
+  const col = page.getByTestId('day-column-0')
+  const wake = col.locator('[data-instance-id]', { hasText: 'Wake up' })
+  const box = (await col.boundingBox())!
+
+  // Drag a marquee down the Monday morning block of events (top of the column).
+  await page.mouse.move(box.x + box.width / 2, box.y + 4)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width / 2, box.y + 90, { steps: 4 })
+  await page.mouse.move(box.x + box.width / 2, box.y + 160, { steps: 6 })
+  await page.mouse.up()
+
+  await expect(wake).toHaveClass(/instance-block--selected/)
+  await expect(page.getByText(/selected/)).toBeVisible()
+})
+
 test('Alt-dragging an instance duplicates it, leaving the original', async ({ page }) => {
   const monday = page.getByTestId('day-column-0')
   await expect(monday.getByText('Brusle')).toHaveCount(1)
@@ -69,7 +100,7 @@ test('arrow keys move the selected instance, Backspace removes it', async ({ pag
   const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
   const topBefore = (await brusle.boundingBox())!.y
 
-  await brusle.click({ modifiers: ['Shift'] }) // select it as the keyboard target
+  await brusle.click() // opens the editor → this instance is the keyboard target
   await page.keyboard.press('ArrowDown') // +30 min
   await expect(async () => {
     expect((await brusle.boundingBox())!.y).toBeGreaterThan(topBefore)

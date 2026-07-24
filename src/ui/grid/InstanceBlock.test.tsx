@@ -53,22 +53,25 @@ describe('InstanceBlock height', () => {
 })
 
 describe('InstanceBlock selection', () => {
-  it('plain click selects, shift-click toggles into the group', () => {
+  it('routes plain / cmd / shift clicks to the right selection callback', () => {
     const onSelect = vi.fn()
-    const onToggleSelect = vi.fn()
+    const onAdditiveSelect = vi.fn()
+    const onRangeSelect = vi.fn()
     render(
       <DndContext>
         <InstanceBlock instance={brusle} template={template}
           bounds={{ start: routine.dayStart, end: routine.dayEnd }} lane={0} lanes={1}
-          onSelect={onSelect} onToggleSelect={onToggleSelect} />
+          onSelect={onSelect} onAdditiveSelect={onAdditiveSelect} onRangeSelect={onRangeSelect} />
       </DndContext>,
     )
     const block = screen.getByTestId(`instance-${brusle.id}`)
     fireEvent.click(block)
     expect(onSelect).toHaveBeenCalledWith(brusle.id)
+    fireEvent.click(block, { metaKey: true })
+    expect(onAdditiveSelect).toHaveBeenCalledWith(brusle.id)
     fireEvent.click(block, { shiftKey: true })
-    expect(onToggleSelect).toHaveBeenCalledWith(brusle.id)
-    expect(onSelect).toHaveBeenCalledTimes(1) // shift did NOT open the editor
+    expect(onRangeSelect).toHaveBeenCalledWith(brusle.id)
+    expect(onSelect).toHaveBeenCalledTimes(1) // only the plain click opened the editor
   })
 
   it('applies editing and selected outline classes', () => {

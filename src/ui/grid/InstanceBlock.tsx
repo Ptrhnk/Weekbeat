@@ -20,12 +20,13 @@ export type BlockProps = {
   selected?: boolean
   moving?: boolean
   onSelect?: (instanceId: string) => void
-  onToggleSelect?: (instanceId: string) => void
+  onAdditiveSelect?: (instanceId: string) => void
+  onRangeSelect?: (instanceId: string) => void
 }
 
 export function InstanceBlock({
   instance, template, bounds, lane, lanes,
-  editing, selected, moving, onSelect, onToggleSelect,
+  editing, selected, moving, onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
 
@@ -122,8 +123,10 @@ export function InstanceBlock({
         ['--c' as string]: template.color,
       } as CSSProperties}
       onClick={(event) => {
-        // Shift-click builds a group selection; a plain click opens the editor.
-        if (event.shiftKey) onToggleSelect?.(instance.id)
+        // Shift = range-select between the anchor and here; Cmd/Ctrl = add to the
+        // group; a plain click opens the editor.
+        if (event.shiftKey) onRangeSelect?.(instance.id)
+        else if (event.metaKey || event.ctrlKey) onAdditiveSelect?.(instance.id)
         else onSelect?.(instance.id)
       }}
       {...listeners}

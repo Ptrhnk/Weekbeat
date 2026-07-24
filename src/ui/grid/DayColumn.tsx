@@ -17,7 +17,8 @@ export type DayColumnProps = {
   selection?: string[]
   movingIds?: string[]
   onSelectInstance?: (instanceId: string) => void
-  onToggleSelectInstance?: (instanceId: string) => void
+  onAdditiveSelectInstance?: (instanceId: string) => void
+  onRangeSelectInstance?: (instanceId: string) => void
 }
 
 function SlotCell({
@@ -40,7 +41,8 @@ function SlotCell({
 
 export function DayColumn({
   routine, weekday, instances, templatesById, gridBounds,
-  editingInstanceId, selection, movingIds, onSelectInstance, onToggleSelectInstance,
+  editingInstanceId, selection, movingIds,
+  onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: DayColumnProps) {
   const own = dayBounds(routine, weekday)
   const forDay = instances.filter((i) => i.weekday === weekday)
@@ -71,7 +73,8 @@ export function DayColumn({
             selected={selection?.includes(instance.id)}
             moving={movingIds?.includes(instance.id)}
             onSelect={onSelectInstance}
-            onToggleSelect={onToggleSelectInstance}
+            onAdditiveSelect={onAdditiveSelectInstance}
+            onRangeSelect={onRangeSelectInstance}
           />
         )
       })}

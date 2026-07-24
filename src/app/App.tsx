@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react'
 import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
 import { localNow } from '@/domain/now'
+import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { SelectionBadge } from '@/ui/grid/SelectionBadge'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
+import { useLasso } from '@/ui/grid/useLasso'
 import { InstancePopover } from '@/ui/instance/InstancePopover'
 import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
@@ -78,9 +80,12 @@ export function App() {
   const open = useUi((s) => s.open)
   const editing = useUi((s) => s.editing)
   const selection = useUi((s) => s.selection)
+  const anchorId = useUi((s) => s.anchorId)
   const draggingId = useUi((s) => s.draggingId)
-  const toggleSelect = useUi((s) => s.toggleSelect)
+  const setSelection = useUi((s) => s.setSelection)
+  const setAnchor = useUi((s) => s.setAnchor)
   const clearSelection = useUi((s) => s.clearSelection)
+  const close = useUi((s) => s.close)
   const phone = usePhoneLayout()
   const [halfHourLines, setHalfHourLines] = usePersistentToggle('calendizer:halfHourLines', true)
 
@@ -91,6 +96,26 @@ export function App() {
     draggingId && selection.length > 1 && selection.includes(draggingId)
       ? selection.filter((id) => id !== draggingId)
       : []
+
+  // Plain click opens the editor and drops the anchor here. Cmd/Ctrl-click adds to
+  // the group, seeding it from whatever is already selected or being edited so the
+  // current item joins the next. Shift-click selects the range from the anchor.
+  const selectInstance = (id: string) => { open({ kind: 'instance', instanceId: id }); setAnchor(id) }
+  const additiveSelectInstance = (id: string) => {
+    const base = selection.length > 0
+      ? selection
+      : editing.kind === 'instance' ? [editing.instanceId] : []
+    setSelection(base.includes(id) ? base.filter((x) => x !== id) : [...base, id])
+    setAnchor(id)
+    close()
+  }
+  const rangeSelectInstance = (id: string) => {
+    const anchor = anchorId ?? (editing.kind === 'instance' ? editing.instanceId : null)
+    setSelection(instancesInRange(instances, anchor, id))
+    if (anchor) setAnchor(anchor)
+    close()
+  }
+  const lasso = useLasso((ids) => { setSelection(ids); setAnchor(null) })
 
   useEffect(() => {
     seedIfEmpty().then(() => setReady(true))
@@ -185,7 +210,7 @@ export function App() {
               onNew={() => open({ kind: 'new-template' })}
             />
           </div>
-          <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
+          <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }} onPointerDown={lasso.onPointerDown}>
             <WeekGrid
               routine={routine}
               templates={templates}
@@ -194,13 +219,15 @@ export function App() {
               editingInstanceId={editingInstanceId}
               selection={selection}
               movingIds={movingIds}
-              onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
-              onToggleSelectInstance={toggleSelect}
+              onSelectInstance={selectInstance}
+              onAdditiveSelectInstance={additiveSelectInstance}
+              onRangeSelectInstance={rangeSelectInstance}
             />
           </div>
         </div>
         <SelectionBadge count={selection.length} onClear={clearSelection} />
       </main>
+      {lasso.marquee}
       <Overlays routine={routine} templates={templates} instances={instances} />
     </PlannerDnd>
   )
