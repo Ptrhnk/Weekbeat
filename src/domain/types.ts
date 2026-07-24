@@ -14,6 +14,9 @@ export type Span = { start: Min; duration: number }
 
 export type SuggesterMode = 'tap-slot' | 'pick-template'
 
+/** Which icon set the template picker offers and defaults to. */
+export type IconStyle = 'mono' | 'color'
+
 type Synced = {
   updatedAt: number
   deletedAt: number | null
@@ -28,6 +31,7 @@ export type Routine = Synced & {
   dayEnd: Min
   dayOverrides: Partial<Record<Weekday, { start?: Min; end?: Min }>>
   suggesterMode: SuggesterMode
+  iconStyle: IconStyle
   publicToken: string
   isActive: boolean
 }

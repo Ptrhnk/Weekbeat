@@ -4,8 +4,9 @@ import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
-import type { Template } from '@/domain/types'
+import type { IconStyle, Template } from '@/domain/types'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
+import { Icon, defaultIcon, iconCategories } from '@/ui/icons/icons'
 import { formatDuration } from './TemplateCard'
 
 export const SWATCHES = [
@@ -15,64 +16,19 @@ export const SWATCHES = [
   '#F87171', '#38BDF8', '#34D399',
 ]
 
-export type IconCategory = { name: string; tab: string; icons: string[] }
-
-export const ICON_CATEGORIES: IconCategory[] = [
-  { name: 'Sport', tab: '🏃', icons: [
-    '🏃', '🚶', '🧘', '🏋️', '🚴', '🏊', '⚽', '🎾',
-    '🎿', '⛸️', '🧗', '🤸', '🥊', '🏀', '⚾', '🏐',
-    '🏓', '🏸', '🥋', '🏄', '🚣', '🏇', '🤾', '⛳',
-  ] },
-  { name: 'Mind & Work', tab: '💻', icons: [
-    '💻', '🧠', '📚', '✍️', '📖', '📝', '🎓', '🔬',
-    '🧪', '💼', '📊', '📈', '🖥️', '⌨️', '📱', '♟️',
-    '🧩', '💡', '🗒️', '🗂️',
-  ] },
-  { name: 'Music & Art', tab: '🎨', icons: [
-    '🎹', '🎸', '🎨', '🎧', '🎤', '🎬', '🎭', '🎻',
-    '🥁', '🎺', '🎷', '🪕', '🎼', '🖌️', '📷', '🎮',
-    '🕹️', '🪘',
-  ] },
-  { name: 'Food & Drink', tab: '🍽️', icons: [
-    '🍳', '🍽️', '☕', '🥗', '🛒', '🍎', '🥑', '🍕',
-    '🍜', '🍰', '🍺', '🍷', '🧋', '🥤', '🍫', '🥪',
-    '🥘', '🍲', '🫖', '🥐',
-  ] },
-  { name: 'Home & Care', tab: '🛁', icons: [
-    '😴', '🛁', '🚿', '🧹', '🧺', '🛏️', '🪥', '💊',
-    '🩺', '🧴', '🧼', '🧽', '🪒', '💅', '🧖', '🛋️',
-    '🕯️', '🧵',
-  ] },
-  { name: 'Nature & Travel', tab: '🌱', icons: [
-    '🌱', '🏖️', '✈️', '🐕', '🐈', '🌳', '🌊', '⛰️',
-    '🏕️', '🚗', '🚆', '🚲', '🌸', '☀️', '🌙', '🔥',
-    '🐾', '🗺️', '🧭', '🏔️',
-  ] },
-  { name: 'Symbols', tab: '⭐', icons: [
-    '📌', '⭐', '❤️', '🔔', '✅', '🎯', '🔑', '💰',
-    '📅', '⏰', '🎁', '🏆', '🔮', '💤', '♻️', '🚩',
-    '⚡', '🌟', '❗', '✔️',
-  ] },
-]
-
-/** Flat list of every icon, in category order. `ICON_CHOICES[0]` is the default. */
-export const ICON_CHOICES = ICON_CATEGORIES.flatMap((c) => c.icons)
-
-/** Index of the category holding an icon, defaulting to the first. */
-function categoryOf(icon: string): number {
-  const index = ICON_CATEGORIES.findIndex((c) => c.icons.includes(icon))
-  return index === -1 ? 0 : index
-}
-
-function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) => void }) {
+function IconChoices({ style, value, onPick }: { style: IconStyle; value: string; onPick: (icon: string) => void }) {
+  const categories = iconCategories(style)
   // Open on the current icon's category; browsing after that keeps the chosen tab.
-  const [category, setCategory] = useState(() => categoryOf(value))
-  const active = ICON_CATEGORIES[category]!
+  const [category, setCategory] = useState(() => {
+    const index = categories.findIndex((c) => c.icons.includes(value))
+    return index === -1 ? 0 : index
+  })
+  const active = categories[category] ?? categories[0]!
 
   return (
     <div className="icon-picker">
       <div className="icon-tabs" role="tablist">
-        {ICON_CATEGORIES.map((cat, index) => (
+        {categories.map((cat, index) => (
           <button
             key={cat.name}
             type="button"
@@ -83,7 +39,7 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
             className={`icon-tab${index === category ? ' icon-tab--on' : ''}`}
             onClick={() => setCategory(index)}
           >
-            {cat.tab}
+            <Icon name={cat.tab} size={18} />
           </button>
         ))}
       </div>
@@ -98,7 +54,7 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
             className={`icon-grid__icon${value === icon ? ' icon-grid__icon--on' : ''}`}
             onClick={() => onPick(icon)}
           >
-            {icon}
+            <Icon name={icon} size={18} />
           </button>
         ))}
       </div>
@@ -108,10 +64,11 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
 
 export type TemplateEditorProps = {
   template: Template
+  iconStyle?: IconStyle
   onClose: () => void
 }
 
-export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
+export function TemplateEditor({ template, iconStyle = 'color', onClose }: TemplateEditorProps) {
   const [name, setName] = useState(template.name)
   const [icon, setIcon] = useState(template.icon)
   const [color, setColor] = useState(template.color)
@@ -222,7 +179,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
       <button type="button" className="popover__close" aria-label="close" onClick={requestClose}>×</button>
 
       <div className="editor__identity">
-        <span className="editor__icon-preview" aria-hidden="true">{icon}</span>
+        <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
         <input
           aria-label="Name"
           value={name}
@@ -232,6 +189,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
       </div>
 
       <IconChoices
+        style={iconStyle}
         value={icon}
         onPick={(next) => { setIcon(next); repo.updateTemplate(template.id, { icon: next }) }}
       />
@@ -281,9 +239,9 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
   )
 }
 
-export function NewTemplateDialog({ onClose }: { onClose: () => void }) {
+export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?: IconStyle; onClose: () => void }) {
   const [name, setName] = useState('')
-  const [icon, setIcon] = useState(ICON_CHOICES[0]!)
+  const [icon, setIcon] = useState(() => defaultIcon(iconStyle))
   const panelDrag = usePanelDrag()
 
   return (
@@ -298,7 +256,7 @@ export function NewTemplateDialog({ onClose }: { onClose: () => void }) {
         <span>Name</span>
         <input value={name} onChange={(e) => setName(e.target.value)} autoFocus />
       </label>
-      <IconChoices value={icon} onPick={setIcon} />
+      <IconChoices style={iconStyle} value={icon} onPick={setIcon} />
       <div className="popover__actions">
         <button
           type="button"

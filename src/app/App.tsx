@@ -50,10 +50,12 @@ function Overlays({
     const template = templates.find((t) => t.id === editing.templateId)
     // Keyed on the id so switching template→template remounts with fresh local
     // state instead of keeping the previous template's name/icon/colour/duration.
-    return template ? <TemplateEditor key={template.id} template={template} onClose={close} /> : null
+    return template
+      ? <TemplateEditor key={template.id} template={template} iconStyle={routine.iconStyle} onClose={close} />
+      : null
   }
 
-  if (editing.kind === 'new-template') return <NewTemplateDialog onClose={close} />
+  if (editing.kind === 'new-template') return <NewTemplateDialog iconStyle={routine.iconStyle} onClose={close} />
   if (editing.kind === 'routine-settings') return <RoutineSettings routine={routine} onClose={close} />
 
   return null

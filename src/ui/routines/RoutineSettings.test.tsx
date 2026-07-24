@@ -22,6 +22,13 @@ describe('RoutineSettings', () => {
     expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('00:00')
   })
 
+  it('toggles the icon style to monochrome and saves it', async () => {
+    render(<RoutineSettings routine={routine} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Monochrome' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await db.routines.get(routine.id))?.iconStyle).toBe('mono'))
+  })
+
   it('saves a new day start', async () => {
     render(<RoutineSettings routine={routine} onClose={vi.fn()} />)
     await userEvent.clear(screen.getByLabelText('Day starts'))

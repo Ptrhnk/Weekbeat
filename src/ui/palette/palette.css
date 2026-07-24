@@ -128,3 +128,7 @@
 .icon-grid__icon--on { border-color: var(--accent); background: var(--surface-3); }
 
 .template-card--archived { background: var(--surface-2); color: var(--muted); text-shadow: none; cursor: pointer; }
+
+/* Icon slots centre the Lucide glyph (or emoji fallback) within cards/picker. */
+.template-card__icon { display: inline-flex; align-items: center; }
+.icon-grid__icon, .icon-tab { display: inline-flex; align-items: center; justify-content: center; }

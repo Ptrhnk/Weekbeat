@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import * as repo from '@/data/repo'
 import { MAX_DAY_END, format, parse } from '@/domain/time'
-import { WEEKDAYS, WEEKDAY_LABELS, type Min, type Routine, type SuggesterMode, type Weekday } from '@/domain/types'
+import { WEEKDAYS, WEEKDAY_LABELS, type IconStyle, type Min, type Routine, type SuggesterMode, type Weekday } from '@/domain/types'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import './routines.css'
 
@@ -17,6 +17,7 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
   const [dayStart, setDayStart] = useState(format(routine.dayStart))
   const [dayEnd, setDayEnd] = useState(toField(routine.dayEnd))
   const [mode, setMode] = useState<SuggesterMode>(routine.suggesterMode)
+  const [iconStyle, setIconStyle] = useState<IconStyle>(routine.iconStyle)
   const [error, setError] = useState<string | null>(null)
   const panelDrag = usePanelDrag()
   const [overrides, setOverrides] = useState<OverrideDraft>(() => {
@@ -68,7 +69,7 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
     }
 
     await repo.updateRoutine(routine.id, {
-      name, dayStart: start, dayEnd: end, dayOverrides, suggesterMode: mode,
+      name, dayStart: start, dayEnd: end, dayOverrides, suggesterMode: mode, iconStyle,
     })
     onClose()
   }
@@ -113,6 +114,28 @@ export function RoutineSettings({ routine, onClose }: { routine: Routine; onClos
             />
           </label>
         ))}
+      </div>
+
+      <div className="editor__field">
+        <span>Icon style</span>
+        <div className="settings__toggle" role="group" aria-label="Icon style">
+          <button
+            type="button"
+            aria-pressed={iconStyle === 'mono'}
+            className={`settings__toggle-btn${iconStyle === 'mono' ? ' settings__toggle-btn--on' : ''}`}
+            onClick={() => setIconStyle('mono')}
+          >
+            Monochrome
+          </button>
+          <button
+            type="button"
+            aria-pressed={iconStyle === 'color'}
+            className={`settings__toggle-btn${iconStyle === 'color' ? ' settings__toggle-btn--on' : ''}`}
+            onClick={() => setIconStyle('color')}
+          >
+            Colorful
+          </button>
+        </div>
       </div>
 
       <label className="editor__field">

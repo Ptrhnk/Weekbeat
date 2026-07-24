@@ -24,3 +24,10 @@
 /* Pin the grid-lines toggle to the trailing end of the routine bar. */
 .routine-bar__toggle { margin-left: auto; }
 .routine-bar__toggle[aria-pressed='true'] { background: var(--surface-3); border-color: var(--accent); color: var(--fg); }
+
+.settings__toggle { display: flex; gap: 6px; }
+.settings__toggle-btn {
+  flex: 1; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px;
+  background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer; font-size: 12px;
+}
+.settings__toggle-btn--on { border-color: var(--accent); background: var(--surface-3); }

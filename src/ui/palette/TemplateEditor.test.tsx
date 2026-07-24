@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
-import { ICON_CATEGORIES, ICON_CHOICES, NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
+import { COLOR_CATEGORIES, MONO_CATEGORIES } from '@/ui/icons/icons'
+import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
 
 async function hrazda() {
   return (await db.templates.toArray()).find((t) => t.name === 'Hrazda')!
@@ -51,6 +52,14 @@ describe('TemplateEditor', () => {
     await userEvent.click(screen.getByRole('tab', { name: /music/i }))
     await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
+  })
+
+  it('offers the monochrome (Lucide) set and saves a lucide-named icon', async () => {
+    const template = await hrazda()
+    render(<TemplateEditor template={template} iconStyle="mono" onClose={vi.fn()} />)
+    // Mono grid shows Lucide names; pick one from the default (Sport) tab.
+    await userEvent.click(screen.getByRole('button', { name: 'icon dumbbell' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('dumbbell'))
   })
 
   it('opens on the category holding the current icon and labels it', async () => {
@@ -130,17 +139,20 @@ describe('TemplateEditor', () => {
   })
 })
 
-describe('ICON_CATEGORIES', () => {
-  it('has several non-empty categories and a large de-duplicated icon set', () => {
-    expect(ICON_CATEGORIES.length).toBeGreaterThanOrEqual(5)
-    for (const cat of ICON_CATEGORIES) {
-      expect(cat.name).toBeTruthy()
-      expect(cat.tab).toBeTruthy()
-      expect(cat.icons.length).toBeGreaterThan(0)
-    }
-    expect(ICON_CHOICES.length).toBeGreaterThanOrEqual(100)
-    expect(new Set(ICON_CHOICES).size).toBe(ICON_CHOICES.length) // no icon in two categories
-  })
+describe('icon category sets', () => {
+  for (const [label, cats] of [['color', COLOR_CATEGORIES], ['mono', MONO_CATEGORIES]] as const) {
+    it(`${label} has several non-empty categories and a large de-duplicated set`, () => {
+      expect(cats.length).toBeGreaterThanOrEqual(5)
+      for (const cat of cats) {
+        expect(cat.name).toBeTruthy()
+        expect(cat.tab).toBeTruthy()
+        expect(cat.icons.length).toBeGreaterThan(0)
+      }
+      const flat = cats.flatMap((c) => c.icons)
+      expect(flat.length).toBeGreaterThanOrEqual(100)
+      expect(new Set(flat).size).toBe(flat.length) // no icon in two categories
+    })
+  }
 })
 
 describe('SWATCHES', () => {

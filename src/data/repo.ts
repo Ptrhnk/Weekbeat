@@ -151,6 +151,7 @@ export async function createRoutine(input: {
     dayEnd: 1410 as Min,
     dayOverrides: {},
     suggesterMode: 'tap-slot',
+    iconStyle: 'color',
     publicToken: newToken(),
     isActive: true,
     ...touched({}),
@@ -168,7 +169,7 @@ export async function createRoutine(input: {
 
 export async function updateRoutine(
   id: string,
-  patch: Partial<Pick<Routine, 'name' | 'dayStart' | 'dayEnd' | 'dayOverrides' | 'timezone' | 'suggesterMode'>>,
+  patch: Partial<Pick<Routine, 'name' | 'dayStart' | 'dayEnd' | 'dayOverrides' | 'timezone' | 'suggesterMode' | 'iconStyle'>>,
 ): Promise<void> {
   await db.routines.update(id, touched(patch))
 }

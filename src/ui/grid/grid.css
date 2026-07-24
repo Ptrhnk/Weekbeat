@@ -110,3 +110,5 @@
 }
 .instance-block__resize--top { top: 0; }
 .instance-block__resize--bottom { bottom: 0; }
+
+.instance-block__icon { display: inline-flex; align-items: center; vertical-align: -2px; }

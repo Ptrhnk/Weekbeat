@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
 import { useUi } from '@/app/store'
 import { ROW_HEIGHT } from '@/ui/grid/geometry'
+import { Icon } from '@/ui/icons/icons'
 import { nearestByTop, type Droppableish } from './collision'
 import { decodeDrag, decodeSlot } from './ids'
 import { performDrop } from './useDropAction'
@@ -129,10 +130,14 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
             className="drag-ghost drag-ghost--block"
             style={{ height: activeDrag.heightPx, background: activeDrag.color }}
           >
-            {activeDrag.icon} {activeDrag.name}
+            {activeDrag.icon && <Icon name={activeDrag.icon} size={15} />} {activeDrag.name}
           </div>
         ) : activeDrag ? (
-          <div className="drag-ghost">{activeDrag.label}</div>
+          <div className="drag-ghost">
+            {activeDrag.icon
+              ? <><Icon name={activeDrag.icon} size={15} /> {activeDrag.name}</>
+              : activeDrag.label}
+          </div>
         ) : null}
       </DragOverlay>
       {error && (

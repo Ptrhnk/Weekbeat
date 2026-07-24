@@ -4,6 +4,7 @@ import * as repo from '@/data/repo'
 import { SLOT } from '@/domain/time'
 import type { Instance, Min, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
+import { Icon } from '@/ui/icons/icons'
 import type { Bounds } from './geometry'
 import { ROW_HEIGHT, durationFromDelta, heightFor, topFor } from './geometry'
 
@@ -129,7 +130,7 @@ export function InstanceBlock({
         if (event.key === 'Enter' || event.key === ' ') onSelect?.(instance.id)
       }}
     >
-      <span>{template.icon} </span>
+      <span className="instance-block__icon"><Icon name={template.icon} size={15} /></span>
       <span>{template.name}</span>
       <div
         className="instance-block__resize instance-block__resize--top"

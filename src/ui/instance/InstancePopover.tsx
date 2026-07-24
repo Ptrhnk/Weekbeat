@@ -2,6 +2,7 @@ import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
+import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import './instance.css'
 
@@ -34,7 +35,7 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
 
       {/* Icon and name are separate spans so getByText('Brusle') finds an element
           that owns exactly that text. */}
-      <p className="popover__title"><span>{template.icon}</span> <span>{template.name}</span></p>
+      <p className="popover__title"><span><Icon name={template.icon} size={16} /></span> <span>{template.name}</span></p>
       <p className="popover__meta">
         {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
       </p>

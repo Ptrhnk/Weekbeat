@@ -10,7 +10,7 @@ export function NowBanner({
 
   const label = (instance: Instance | undefined) => {
     const template = instance && templatesById.get(instance.templateId)
-    return template ? `${template.icon} ${template.name}` : null
+    return template ? template.name : null
   }
 
   return (

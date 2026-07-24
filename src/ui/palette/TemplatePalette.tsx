@@ -6,6 +6,7 @@ import * as repo from '@/data/repo'
 import { byOrder } from '@/domain/library'
 import type { Instance, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
+import { Icon } from '@/ui/icons/icons'
 import { TemplateCard } from './TemplateCard'
 import './palette.css'
 
@@ -62,7 +63,7 @@ export function TemplatePalette({ templates, editingTemplateId, onEdit, onNew }:
             aria-label={`unarchive ${template.name}`}
             onClick={() => repo.updateTemplate(template.id, { archived: false })}
           >
-            <span>{template.icon}</span>
+            <span><Icon name={template.icon} /></span>
             <span>{template.name}</span>
           </button>
         ))}

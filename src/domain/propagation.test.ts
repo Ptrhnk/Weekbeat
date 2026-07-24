@@ -5,7 +5,7 @@ import type { Instance, Min, Routine, Weekday } from './types'
 const routine: Routine = {
   id: 'r1', name: 'Test', timezone: 'Europe/Prague',
   dayStart: 480 as Min, dayEnd: 1410 as Min, dayOverrides: {},
-  suggesterMode: 'tap-slot', publicToken: 'tok', isActive: true,
+  suggesterMode: 'tap-slot', iconStyle: 'color', publicToken: 'tok', isActive: true,
   updatedAt: 0, deletedAt: null, dirty: false,
 }
 

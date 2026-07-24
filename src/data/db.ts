@@ -32,6 +32,20 @@ class CalendizerDB extends Dexie {
           templates.map((t, i) => tx.table('templates').update(t.id, { sortIndex: i })),
         )
       })
+
+    // Backfill `iconStyle` onto existing routines. 'color' keeps the emoji icons
+    // they were created with; the toggle can switch them to the monochrome set.
+    this.version(3)
+      .stores({
+        templates: 'id, updatedAt',
+        routines: 'id, updatedAt',
+        instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('routines').toCollection().modify((r: { iconStyle?: string }) => {
+          if (r.iconStyle === undefined) r.iconStyle = 'color'
+        })
+      })
   }
 }
 

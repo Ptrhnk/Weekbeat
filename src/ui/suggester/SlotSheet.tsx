@@ -3,6 +3,7 @@ import * as repo from '@/data/repo'
 import { sortByUsage } from '@/domain/library'
 import { format } from '@/domain/time'
 import type { Instance, Min, Template, Weekday } from '@/domain/types'
+import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 
 export type SlotSheetProps = {
@@ -53,7 +54,7 @@ export function SlotSheet({
             style={{ background: template.color }}
             onClick={() => place(template)}
           >
-            <span>{template.icon}</span>
+            <span><Icon name={template.icon} /></span>
             <span>{template.name}</span>
             <span className="template-card__duration">{formatDuration(template.defaultDurationMin)}</span>
           </button>
