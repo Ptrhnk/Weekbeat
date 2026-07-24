@@ -15,28 +15,91 @@ export const SWATCHES = [
   '#F87171', '#38BDF8', '#34D399',
 ]
 
-const ICON_CHOICES = [
-  '🏃', '🚶', '🧘', '🏋️', '🚴', '🏊', '⚽', '🎾',
-  '🎿', '⛸️', '🧗', '🎹', '🎸', '🎨', '📚', '✍️',
-  '💻', '🧠', '🎧', '🍳', '🍽️', '☕', '🥗', '🛒',
-  '😴', '🛁', '🐕', '🌱', '🏖️', '✈️', '📌', '⭐',
+export type IconCategory = { name: string; tab: string; icons: string[] }
+
+export const ICON_CATEGORIES: IconCategory[] = [
+  { name: 'Sport', tab: '🏃', icons: [
+    '🏃', '🚶', '🧘', '🏋️', '🚴', '🏊', '⚽', '🎾',
+    '🎿', '⛸️', '🧗', '🤸', '🥊', '🏀', '⚾', '🏐',
+    '🏓', '🏸', '🥋', '🏄', '🚣', '🏇', '🤾', '⛳',
+  ] },
+  { name: 'Mind & Work', tab: '💻', icons: [
+    '💻', '🧠', '📚', '✍️', '📖', '📝', '🎓', '🔬',
+    '🧪', '💼', '📊', '📈', '🖥️', '⌨️', '📱', '♟️',
+    '🧩', '💡', '🗒️', '🗂️',
+  ] },
+  { name: 'Music & Art', tab: '🎨', icons: [
+    '🎹', '🎸', '🎨', '🎧', '🎤', '🎬', '🎭', '🎻',
+    '🥁', '🎺', '🎷', '🪕', '🎼', '🖌️', '📷', '🎮',
+    '🕹️', '🪘',
+  ] },
+  { name: 'Food & Drink', tab: '🍽️', icons: [
+    '🍳', '🍽️', '☕', '🥗', '🛒', '🍎', '🥑', '🍕',
+    '🍜', '🍰', '🍺', '🍷', '🧋', '🥤', '🍫', '🥪',
+    '🥘', '🍲', '🫖', '🥐',
+  ] },
+  { name: 'Home & Care', tab: '🛁', icons: [
+    '😴', '🛁', '🚿', '🧹', '🧺', '🛏️', '🪥', '💊',
+    '🩺', '🧴', '🧼', '🧽', '🪒', '💅', '🧖', '🛋️',
+    '🕯️', '🧵',
+  ] },
+  { name: 'Nature & Travel', tab: '🌱', icons: [
+    '🌱', '🏖️', '✈️', '🐕', '🐈', '🌳', '🌊', '⛰️',
+    '🏕️', '🚗', '🚆', '🚲', '🌸', '☀️', '🌙', '🔥',
+    '🐾', '🗺️', '🧭', '🏔️',
+  ] },
+  { name: 'Symbols', tab: '⭐', icons: [
+    '📌', '⭐', '❤️', '🔔', '✅', '🎯', '🔑', '💰',
+    '📅', '⏰', '🎁', '🏆', '🔮', '💤', '♻️', '🚩',
+    '⚡', '🌟', '❗', '✔️',
+  ] },
 ]
 
+/** Flat list of every icon, in category order. `ICON_CHOICES[0]` is the default. */
+export const ICON_CHOICES = ICON_CATEGORIES.flatMap((c) => c.icons)
+
+/** Index of the category holding an icon, defaulting to the first. */
+function categoryOf(icon: string): number {
+  const index = ICON_CATEGORIES.findIndex((c) => c.icons.includes(icon))
+  return index === -1 ? 0 : index
+}
+
 function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) => void }) {
+  // Open on the current icon's category; browsing after that keeps the chosen tab.
+  const [category, setCategory] = useState(() => categoryOf(value))
+  const active = ICON_CATEGORIES[category]!
+
   return (
-    <div className="icon-grid">
-      {ICON_CHOICES.map((icon) => (
-        <button
-          key={icon}
-          type="button"
-          aria-label={`icon ${icon}`}
-          aria-pressed={value === icon}
-          className={`icon-grid__icon${value === icon ? ' icon-grid__icon--on' : ''}`}
-          onClick={() => onPick(icon)}
-        >
-          {icon}
-        </button>
-      ))}
+    <div className="icon-picker">
+      <div className="icon-tabs" role="tablist">
+        {ICON_CATEGORIES.map((cat, index) => (
+          <button
+            key={cat.name}
+            type="button"
+            role="tab"
+            aria-label={`category ${cat.name}`}
+            aria-selected={index === category}
+            className={`icon-tab${index === category ? ' icon-tab--on' : ''}`}
+            onClick={() => setCategory(index)}
+          >
+            {cat.tab}
+          </button>
+        ))}
+      </div>
+      <div className="icon-grid">
+        {active.icons.map((icon) => (
+          <button
+            key={icon}
+            type="button"
+            aria-label={`icon ${icon}`}
+            aria-pressed={value === icon}
+            className={`icon-grid__icon${value === icon ? ' icon-grid__icon--on' : ''}`}
+            onClick={() => onPick(icon)}
+          >
+            {icon}
+          </button>
+        ))}
+      </div>
     </div>
   )
 }

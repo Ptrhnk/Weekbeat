@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
-import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
+import { ICON_CATEGORIES, ICON_CHOICES, NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
 
 async function hrazda() {
   return (await db.templates.toArray()).find((t) => t.name === 'Hrazda')!
@@ -30,11 +30,19 @@ describe('TemplateEditor', () => {
     expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
   })
 
-  it('saves the icon on click, immediately', async () => {
+  it('switches category and saves the icon on click, immediately', async () => {
     const template = await hrazda()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    // 🎹 lives in the Music/Art category, not the default (Hrazda's 🤸 → Sport).
+    await userEvent.click(screen.getByRole('tab', { name: /music/i }))
     await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
+  })
+
+  it('opens on the category holding the current icon', async () => {
+    const template = await hrazda() // icon 🤸, in Sport
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    expect(screen.getByRole('tab', { name: /sport/i })).toHaveAttribute('aria-selected', 'true')
   })
 
   it('saves the colour on swatch click, immediately', async () => {
@@ -102,6 +110,19 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /archive/i }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.archived).toBe(true))
+  })
+})
+
+describe('ICON_CATEGORIES', () => {
+  it('has several non-empty categories and a large de-duplicated icon set', () => {
+    expect(ICON_CATEGORIES.length).toBeGreaterThanOrEqual(5)
+    for (const cat of ICON_CATEGORIES) {
+      expect(cat.name).toBeTruthy()
+      expect(cat.tab).toBeTruthy()
+      expect(cat.icons.length).toBeGreaterThan(0)
+    }
+    expect(ICON_CHOICES.length).toBeGreaterThanOrEqual(100)
+    expect(new Set(ICON_CHOICES).size).toBe(ICON_CHOICES.length) // no icon in two categories
   })
 })
 
