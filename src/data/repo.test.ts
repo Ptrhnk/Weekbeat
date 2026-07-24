@@ -133,6 +133,27 @@ describe('moveInstances', () => {
   })
 })
 
+describe('repeatDaily', () => {
+  it('copies the instance to the same time on every other weekday', async () => {
+    const { routine, template } = await fixture()
+    const a = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    const { added } = await repo.repeatDaily(a.id)
+    expect(added).toBe(6)
+    const rows = (await db.instances.toArray()).filter((i) => i.deletedAt === null && i.templateId === template.id)
+    expect(rows).toHaveLength(7)
+    expect(new Set(rows.map((i) => i.weekday))).toEqual(new Set([0, 1, 2, 3, 4, 5, 6]))
+    expect(rows.every((i) => i.startMin === 600)).toBe(true)
+  })
+
+  it('skips days that already hold the template at that time', async () => {
+    const { routine, template } = await fixture()
+    const a = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 3 as Weekday, startMin: 600 as Min })
+    const { added } = await repo.repeatDaily(a.id)
+    expect(added).toBe(5) // Wednesday already had it
+  })
+})
+
 describe('copyInstances', () => {
   it('duplicates by the delta, leaving the originals in place', async () => {
     const { routine, template } = await fixture()

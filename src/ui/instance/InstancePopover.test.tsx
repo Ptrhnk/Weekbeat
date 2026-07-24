@@ -50,6 +50,24 @@ describe('InstancePopover', () => {
     })
   })
 
+  it('repeats the instance across every day', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /repeat every day/i }))
+    await waitFor(async () => {
+      const rows = (await db.instances.toArray()).filter((i) => i.deletedAt === null && i.templateId === template.id)
+      expect(new Set(rows.map((i) => i.weekday)).size).toBe(7)
+    })
+  })
+
+  it('switches to editing the template', async () => {
+    const { instance, template } = await brusle()
+    const onEditTemplate = vi.fn()
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} onEditTemplate={onEditTemplate} />)
+    await userEvent.click(screen.getByRole('button', { name: /edit template/i }))
+    expect(onEditTemplate).toHaveBeenCalled()
+  })
+
   it('removes and closes', async () => {
     const { instance, template } = await brusle()
     const onClose = vi.fn()

@@ -329,6 +329,36 @@ export async function getInstance(id: string): Promise<Instance> {
 }
 
 /**
+ * Copy an instance to the same start time on every other weekday. Best-effort:
+ * a day that already holds this template at this time, or where the copy would
+ * fall outside that day's bounds, is skipped. Returns how many copies were made.
+ */
+export async function repeatDaily(id: string): Promise<{ added: number }> {
+  const source = await requireInstance(id)
+  const routine = await requireRoutine(source.routineId)
+  let added = 0
+  await db.transaction('rw', db.routines, db.instances, async () => {
+    const live = await liveInstances(routine.id)
+    for (let day = 0; day <= 6; day++) {
+      const weekday = day as Weekday
+      if (weekday === source.weekday) continue
+      const already = live.some((i) =>
+        i.templateId === source.templateId && i.weekday === weekday && i.startMin === source.startMin)
+      if (already) continue
+      const result = canPlace(routine, live, {
+        weekday, start: source.startMin, duration: source.durationMin,
+      })
+      if (!result.ok) continue
+      const copy: Instance = { ...source, id: newId(), weekday, ...touched({}), deletedAt: null }
+      await db.instances.add(copy)
+      live.push(copy)
+      added += 1
+    }
+  })
+  return { added }
+}
+
+/**
  * Copy a set of instances to a position shifted by the same (weekday, start)
  * delta — the Alt-drag duplicate. The originals are untouched; each copy keeps
  * its template, duration and pinned state. All-or-nothing: if any copy would

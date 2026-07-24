@@ -23,6 +23,7 @@ function Overlays({
 }: { routine: Routine; templates: Template[]; instances: Instance[] }) {
   const editing = useUi((s) => s.editing)
   const close = useUi((s) => s.close)
+  const open = useUi((s) => s.open)
 
   // Click-away closes the instance panel. A pointerdown on another card/block
   // ([data-editable]) is left alone: its own onClick switches the editor to it.
@@ -45,7 +46,15 @@ function Overlays({
     const instance = instances.find((i) => i.id === editing.instanceId)
     const template = instance && templates.find((t) => t.id === instance.templateId)
     if (!instance || !template) return null
-    return <InstancePopover key={instance.id} instance={instance} template={template} onClose={close} />
+    return (
+      <InstancePopover
+        key={instance.id}
+        instance={instance}
+        template={template}
+        onClose={close}
+        onEditTemplate={() => open({ kind: 'template', templateId: template.id })}
+      />
+    )
   }
 
   if (editing.kind === 'template') {

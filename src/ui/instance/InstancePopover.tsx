@@ -10,6 +10,8 @@ export type InstancePopoverProps = {
   instance: Instance
   template: Template
   onClose: () => void
+  /** Switch the editor to this instance's template. */
+  onEditTemplate?: () => void
 }
 
 /**
@@ -18,7 +20,7 @@ export type InstancePopoverProps = {
  * handles (duration), so this panel holds no move/duration controls — only the
  * read-only header, a duration reset, and remove.
  */
-export function InstancePopover({ instance, template, onClose }: InstancePopoverProps) {
+export function InstancePopover({ instance, template, onClose, onEditTemplate }: InstancePopoverProps) {
   const end = add(instance.startMin, instance.durationMin)
   const panelDrag = usePanelDrag()
 
@@ -41,6 +43,12 @@ export function InstancePopover({ instance, template, onClose }: InstancePopover
       </p>
 
       <div className="popover__actions">
+        <button type="button" onClick={() => repo.repeatDaily(instance.id)}>
+          Repeat every day
+        </button>
+        <button type="button" onClick={() => onEditTemplate?.()}>
+          Edit template
+        </button>
         {instance.customDuration && (
           <button type="button" onClick={() => repo.resetInstanceDuration(instance.id)}>
             Reset duration
