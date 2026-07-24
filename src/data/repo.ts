@@ -281,12 +281,50 @@ export async function addInstance(input: {
 
 export async function moveInstance(id: string, weekday: Weekday, startMin: Min): Promise<void> {
   const instance = await requireInstance(id)
-  if (instance.pinned) throw new Error('cannot move a pinned instance; unpin it first')
   const routine = await requireRoutine(instance.routineId)
   assertPlaceable(routine, await liveInstances(routine.id), {
     weekday, start: startMin, duration: instance.durationMin, ignoreId: id,
   })
   await db.instances.update(id, touched({ weekday, startMin }))
+}
+
+/**
+ * Move a set of instances by the same (weekday, start) delta, all-or-nothing.
+ * Overlaps are legal, so only bounds/alignment are validated. A throw inside the
+ * transaction rolls the whole batch back, so a partial group move never persists.
+ */
+export async function moveInstances(
+  ids: string[],
+  deltaWeekday: number,
+  deltaStartMin: number,
+): Promise<void> {
+  if (ids.length === 0) return
+  await db.transaction('rw', db.routines, db.instances, async () => {
+    const moving = await Promise.all(ids.map((id) => requireInstance(id)))
+    const routine = await requireRoutine(moving[0]!.routineId)
+    const live = await liveInstances(routine.id)
+    for (const instance of moving) {
+      const weekday = instance.weekday + deltaWeekday
+      if (weekday < 0 || weekday > 6) throw new Error('weekday out of range')
+      assertPlaceable(routine, live, {
+        weekday: weekday as Weekday,
+        start: (instance.startMin + deltaStartMin) as Min,
+        duration: instance.durationMin,
+        ignoreId: instance.id,
+      })
+    }
+    for (const instance of moving) {
+      await db.instances.update(instance.id, touched({
+        weekday: (instance.weekday + deltaWeekday) as Weekday,
+        startMin: (instance.startMin + deltaStartMin) as Min,
+      }))
+    }
+  })
+}
+
+/** Read a single live instance (throws if missing). Used by the group-drag drop. */
+export async function getInstance(id: string): Promise<Instance> {
+  return requireInstance(id)
 }
 
 export async function resizeInstance(id: string, durationMin: number): Promise<void> {
@@ -300,11 +338,10 @@ export async function resizeInstance(id: string, durationMin: number): Promise<v
 
 /**
  * Move an instance's top edge: change its start and duration together so the end
- * stays put. Guards `pinned` like a move, since this shifts the start.
+ * stays put.
  */
 export async function reshapeInstance(id: string, startMin: Min, durationMin: number): Promise<void> {
   const instance = await requireInstance(id)
-  if (instance.pinned) throw new Error('cannot resize a pinned instance; unpin it first')
   const routine = await requireRoutine(instance.routineId)
   assertPlaceable(routine, await liveInstances(routine.id), {
     weekday: instance.weekday, start: startMin, duration: durationMin, ignoreId: id,

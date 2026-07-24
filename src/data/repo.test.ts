@@ -107,15 +107,29 @@ describe('addInstance', () => {
   })
 })
 
-describe('moveInstance', () => {
-  it('refuses to move a pinned instance', async () => {
+describe('moveInstances', () => {
+  it('moves every id by the same delta atomically', async () => {
     const { routine, template } = await fixture()
-    const instance = await repo.addInstance({
-      routineId: routine.id, templateId: template.id,
-      weekday: 0 as Weekday, startMin: 600 as Min,
-    })
-    await repo.setPinned(instance.id, true)
-    await expect(repo.moveInstance(instance.id, 1 as Weekday, 600 as Min)).rejects.toThrow(/pinned/i)
+    const a = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 540 as Min })
+    const b = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    await repo.moveInstances([a.id, b.id], 0, 60)
+    expect((await db.instances.get(a.id))!.startMin).toBe(600)
+    expect((await db.instances.get(b.id))!.startMin).toBe(660)
+  })
+
+  it('rejects the whole group and moves nothing if one lands out of bounds', async () => {
+    const { routine, template } = await fixture()
+    const a = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 540 as Min })
+    const b = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    await expect(repo.moveInstances([a.id, b.id], 0, -100000)).rejects.toThrow()
+    expect((await db.instances.get(a.id))!.startMin).toBe(540)
+    expect((await db.instances.get(b.id))!.startMin).toBe(600)
+  })
+
+  it('rejects a weekday delta that leaves the 0..6 range', async () => {
+    const { routine, template } = await fixture()
+    const a = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 540 as Min })
+    await expect(repo.moveInstances([a.id], -1, 0)).rejects.toThrow(/weekday/i)
   })
 })
 
@@ -145,16 +159,6 @@ describe('reshapeInstance', () => {
     expect(updated?.startMin).toBe(540)
     expect(updated?.durationMin).toBe(120)
     expect(updated?.customDuration).toBe(true)
-  })
-
-  it('refuses to reshape a pinned instance', async () => {
-    const { routine, template } = await fixture()
-    const instance = await repo.addInstance({
-      routineId: routine.id, templateId: template.id,
-      weekday: 0 as Weekday, startMin: 600 as Min,
-    })
-    await repo.setPinned(instance.id, true)
-    await expect(repo.reshapeInstance(instance.id, 540 as Min, 120)).rejects.toThrow(/pinned/i)
   })
 
   it('refuses a top that runs past the day start', async () => {
