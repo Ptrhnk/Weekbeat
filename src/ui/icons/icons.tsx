@@ -160,6 +160,20 @@ function Toothbrush({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth
   )
 }
 
+/** Lucide has no meditation pose; a seated cross-legged figure line glyph. */
+function Meditation({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
+      fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      <circle cx="12" cy="5" r="2.5" />
+      <path d="M12 7.5v4.5" />
+      <path d="M5 18a7 5 0 0 1 14 0z" />
+      <path d="M12 12l-4.5 3.5" />
+      <path d="M12 12l4.5 3.5" />
+    </svg>
+  )
+}
+
 /** Lucide has no sink; a basin-with-faucet line glyph (alt for cleaning teeth). */
 function Sink({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
   return (
@@ -191,7 +205,7 @@ export type IconCategory = { name: string; tab: string; icons: string[] }
 /** Monochrome Lucide icons, grouped into the picker's tabs. Values are Lucide names. */
 export const MONO_CATEGORIES: IconCategory[] = [
   { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "footprints", "person-standing", "inline-skate", "bike", "waves", "medal", "trophy", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat"] },
-  { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen"] },
+  { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "meditation", "book", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "brush", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat"] },
   { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "toothbrush", "sink", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "toilet", "plug", "key-round", "house"] },
@@ -202,7 +216,7 @@ export const MONO_CATEGORIES: IconCategory[] = [
 /** Colourful emoji, the original set. Values are the emoji themselves. */
 export const COLOR_CATEGORIES: IconCategory[] = [
   { name: "Sport", tab: "🏃", icons: ["🏃", "🚶", "🧘", "🏋️", "🚴", "🏊", "⚽", "🎾", "🎿", "⛸️", "🛼", "🧗", "🤸", "🥊", "🏀", "⚾", "🏐", "🏓", "🏸", "🥋", "🏄", "🚣", "🏇", "🤾", "⛳"] },
-  { name: "Mind & Work", tab: "💻", icons: ["💻", "🧠", "📚", "✍️", "📖", "📝", "🎓", "🔬", "🧪", "💼", "📊", "📈", "🖥️", "⌨️", "📱", "♟️", "🧩", "💡", "🗒️", "🗂️"] },
+  { name: "Mind & Work", tab: "💻", icons: ["💻", "🧠", "🪷", "📚", "✍️", "📖", "📝", "🎓", "🔬", "🧪", "💼", "📊", "📈", "🖥️", "⌨️", "📱", "♟️", "🧩", "💡", "🗒️", "🗂️"] },
   { name: "Music & Art", tab: "🎨", icons: ["🎹", "🎸", "🎨", "🎧", "🎤", "🎬", "🎭", "🎻", "🥁", "🎺", "🎷", "🪕", "🎼", "🖌️", "📷", "🎮", "🕹️", "🪘"] },
   { name: "Food & Drink", tab: "🍽️", icons: ["🍳", "🍽️", "☕", "🥗", "🛒", "🍎", "🥑", "🍕", "🍜", "🍰", "🍺", "🍷", "🧋", "🥤", "🍫", "🥪", "🥘", "🍲", "🫖", "🥐"] },
   { name: "Home & Care", tab: "🛁", icons: ["😴", "🛁", "🚿", "🧹", "🧺", "🛏️", "🪥", "💊", "🩺", "🧴", "🧼", "🧽", "🪒", "💅", "🧖", "🛋️", "🕯️", "🧵"] },
@@ -213,6 +227,7 @@ export const COLOR_CATEGORIES: IconCategory[] = [
 const ICON_MAP: Record<string, IconComponent> = {
   'toothbrush': Toothbrush,
   'sink': Sink,
+  'meditation': Meditation,
   'inline-skate': InlineSkate,
   "dumbbell": Dumbbell,
   "footprints": Footprints,

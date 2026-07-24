@@ -147,6 +147,14 @@
   max-height: 90vh; overflow-y: auto;
 }
 
+/* The edit panel is a floating popover (click another card to switch), but keeps
+   the create modal's roomier sizing. */
+.popover--editor {
+  width: min(360px, 92vw);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
 /* Duration switch: preset chips over a fine −/+ row. */
 .duration-picker { margin-bottom: 10px; }
 .duration-presets { display: flex; gap: 4px; margin-bottom: 6px; }

@@ -19,15 +19,6 @@ export const SWATCHES = [
 /** Common durations as a quick switch: 0.5h, 1h, 1.5h, 2h, 3h. */
 const DURATION_PRESETS = [30, 60, 90, 120, 180]
 
-/** Tints a whole panel with the chosen colour while keeping light text readable
- *  (a translucent dark scrim sits over the hue). */
-function panelTint(color: string) {
-  return {
-    backgroundColor: color,
-    backgroundImage: 'linear-gradient(rgba(15, 23, 42, 0.72), rgba(15, 23, 42, 0.72))',
-  }
-}
-
 function Swatches({ value, onPick }: { value: string; onPick: (color: string) => void }) {
   return (
     <div className="editor__swatches">
@@ -174,9 +165,8 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
     return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
   }, [])
 
-  // A press anywhere on the panel that is not the name field blurs it, so clicking
-  // the panel (background, an icon, a swatch) commits an in-progress rename via
-  // the input's onBlur.
+  // A press anywhere on the panel that is not the name field blurs it, committing
+  // an in-progress rename via the input's onBlur, then starts a panel drag.
   function onPanelPointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (!(event.target as HTMLElement).closest('input, textarea')) {
       (document.activeElement as HTMLElement | null)?.blur()
@@ -224,11 +214,11 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
 
   return (
     <div
-      className="popover"
+      className="popover popover--editor"
       role="dialog"
       aria-label="Edit template"
       onPointerDown={onPanelPointerDown}
-      style={{ ...panelDrag.style, ...panelTint(color) }}
+      style={panelDrag.style}
       data-editable="panel"
     >
       <button type="button" className="popover__close" aria-label="close" onClick={requestClose}>×</button>
@@ -288,15 +278,14 @@ export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?
   const [duration, setDuration] = useState(60)
 
   return (
-    // Centred modal on the desktop: a dim backdrop that closes on a press outside
-    // the dialog. The dialog stops the press so inner clicks never close it.
+    // Centred modal: a backdrop that closes on a press outside the dialog. The
+    // dialog stops the press so inner clicks never close it.
     <div className="modal-overlay" onPointerDown={onClose}>
       <div
         className="popover popover--modal"
         role="dialog"
         aria-label="New template"
         onPointerDown={(e) => e.stopPropagation()}
-        style={panelTint(color)}
       >
         <div className="editor__identity">
           <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
