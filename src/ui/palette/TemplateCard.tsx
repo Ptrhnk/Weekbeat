@@ -14,10 +14,11 @@ export function formatDuration(minutes: number): string {
 
 export type TemplateCardProps = {
   template: Template
+  editing?: boolean
   onEdit: (templateId: string) => void
 }
 
-export function TemplateCard({ template, onEdit }: TemplateCardProps) {
+export function TemplateCard({ template, editing, onEdit }: TemplateCardProps) {
   // useSortable makes the card both draggable (onto the grid, or to reorder) and
   // a reorder target, and drives the make-room animation while dragging.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -29,7 +30,8 @@ export function TemplateCard({ template, onEdit }: TemplateCardProps) {
     <button
       type="button"
       ref={setNodeRef}
-      className={`template-card${isDragging ? ' template-card--dragging' : ''}`}
+      className={`template-card${isDragging ? ' template-card--dragging' : ''}${editing ? ' template-card--editing' : ''}`}
+      data-editable="template"
       data-testid={`template-card-${template.id}`}
       style={{ background: template.color, transform: CSS.Transform.toString(transform), transition }}
       onClick={() => onEdit(template.id)}

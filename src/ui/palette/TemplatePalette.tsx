@@ -13,11 +13,12 @@ export type TemplatePaletteProps = {
   templates: Template[]
   /** Accepted for call-site compatibility; palette order is manual, not usage. */
   instances: Instance[]
+  editingTemplateId?: string
   onEdit: (templateId: string) => void
   onNew: () => void
 }
 
-export function TemplatePalette({ templates, onEdit, onNew }: TemplatePaletteProps) {
+export function TemplatePalette({ templates, editingTemplateId, onEdit, onNew }: TemplatePaletteProps) {
   const [showArchived, setShowArchived] = useState(false)
   const ordered = useMemo(() => byOrder(templates.filter((t) => !t.archived)), [templates])
   const ids = useMemo(
@@ -34,7 +35,12 @@ export function TemplatePalette({ templates, onEdit, onNew }: TemplatePalettePro
     <aside className="palette">
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         {ordered.map((template) => (
-          <TemplateCard key={template.id} template={template} onEdit={onEdit} />
+          <TemplateCard
+            key={template.id}
+            template={template}
+            editing={editingTemplateId === template.id}
+            onEdit={onEdit}
+          />
         ))}
       </SortableContext>
       <button type="button" className="palette__new" onClick={onNew}>

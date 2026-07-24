@@ -76,6 +76,20 @@ describe('WeekGrid', () => {
     expect(second.style.left).toBe('50%')
   })
 
+  it('marks the editing and selected instances', () => {
+    const template = templates[0]!
+    const inst: Instance = {
+      id: 'i1', routineId: routine.id, templateId: template.id,
+      weekday: 0, startMin: 540 as never, durationMin: 60,
+      customDuration: false, pinned: false, updatedAt: 1, deletedAt: null, dirty: true,
+    }
+    render(<WeekGrid routine={routine} templates={templates} instances={[inst]}
+      editingInstanceId="i1" selection={['i1']} />)
+    const block = screen.getByTestId('instance-i1')
+    expect(block.className).toContain('instance-block--editing')
+    expect(block.className).toContain('instance-block--selected')
+  })
+
   it('renders an instance whose template is archived, at full width (no ghost lane)', () => {
     const template = templates[0]!
     const archivedTemplate: Template = { ...template, archived: true }

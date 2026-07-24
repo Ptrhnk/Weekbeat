@@ -3,6 +3,7 @@ import { seedIfEmpty } from '@/data/seed'
 import { localNow } from '@/domain/now'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
+import { SelectionBadge } from '@/ui/grid/SelectionBadge'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
 import { InstancePopover } from '@/ui/instance/InstancePopover'
 import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
@@ -43,12 +44,34 @@ export function App() {
   const [ready, setReady] = useState(false)
   const { routine, routines, templates, instances, loading } = useRoutineData()
   const open = useUi((s) => s.open)
+  const editing = useUi((s) => s.editing)
+  const selection = useUi((s) => s.selection)
+  const draggingId = useUi((s) => s.draggingId)
+  const toggleSelect = useUi((s) => s.toggleSelect)
+  const clearSelection = useUi((s) => s.clearSelection)
   const phone = usePhoneLayout()
   const [halfHourLines, setHalfHourLines] = usePersistentToggle('calendizer:halfHourLines', true)
+
+  const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
+  const editingTemplateId = editing.kind === 'template' ? editing.templateId : undefined
+  // The rest of a group follows a drag only when the grabbed block is part of it.
+  const movingIds =
+    draggingId && selection.length > 1 && selection.includes(draggingId)
+      ? selection.filter((id) => id !== draggingId)
+      : []
 
   useEffect(() => {
     seedIfEmpty().then(() => setReady(true))
   }, [])
+
+  // Escape drops a group selection.
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') clearSelection()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [clearSelection])
 
   if (!ready || loading || !routine) return <p style={{ padding: 16 }}>Loading…</p>
 
@@ -90,6 +113,7 @@ export function App() {
             <TemplatePalette
               templates={templates}
               instances={instances}
+              editingTemplateId={editingTemplateId}
               onEdit={(templateId) => open({ kind: 'template', templateId })}
               onNew={() => open({ kind: 'new-template' })}
             />
@@ -100,10 +124,15 @@ export function App() {
               templates={templates}
               instances={instances}
               showHalfHourLines={halfHourLines}
+              editingInstanceId={editingInstanceId}
+              selection={selection}
+              movingIds={movingIds}
               onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
+              onToggleSelectInstance={toggleSelect}
             />
           </div>
         </div>
+        <SelectionBadge count={selection.length} onClear={clearSelection} />
       </main>
       <Overlays routine={routine} templates={templates} instances={instances} />
     </PlannerDnd>

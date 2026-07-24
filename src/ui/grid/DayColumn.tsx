@@ -13,7 +13,11 @@ export type DayColumnProps = {
   templatesById: Map<string, Template>
   /** Union bounds across the week, so all seven columns share one row grid. */
   gridBounds: Bounds
+  editingInstanceId?: string
+  selection?: string[]
+  movingIds?: string[]
   onSelectInstance?: (instanceId: string) => void
+  onToggleSelectInstance?: (instanceId: string) => void
 }
 
 function SlotCell({
@@ -35,7 +39,8 @@ function SlotCell({
 }
 
 export function DayColumn({
-  routine, weekday, instances, templatesById, gridBounds, onSelectInstance,
+  routine, weekday, instances, templatesById, gridBounds,
+  editingInstanceId, selection, movingIds, onSelectInstance, onToggleSelectInstance,
 }: DayColumnProps) {
   const own = dayBounds(routine, weekday)
   const forDay = instances.filter((i) => i.weekday === weekday)
@@ -62,7 +67,11 @@ export function DayColumn({
             bounds={gridBounds}
             lane={lane}
             lanes={lanes}
+            editing={editingInstanceId === instance.id}
+            selected={selection?.includes(instance.id)}
+            moving={movingIds?.includes(instance.id)}
             onSelect={onSelectInstance}
+            onToggleSelect={onToggleSelectInstance}
           />
         )
       })}
