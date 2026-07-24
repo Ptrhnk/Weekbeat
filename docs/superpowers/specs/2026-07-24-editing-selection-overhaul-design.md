@@ -214,7 +214,8 @@ pointer-capture, so drag/resize interactions stay e2e/Playwright).
 
 - **Delete** pin-related tests.
 - **Rewrite** popover/editor tests for autosave (name-on-blur, icon/colour-on-click,
-  instance duration debounce), blur-to-close, and switch-on-click.
+  instance panel stripped to header + Remove + Reset), blur-to-close, and
+  switch-on-click.
 - **New unit tests:**
   - `moveInstances` — happy path (all move), atomic reject (one out of bounds →
     none move), delta math, ignore-whole-set collision.
