@@ -22,6 +22,23 @@ function Overlays({
   const editing = useUi((s) => s.editing)
   const close = useUi((s) => s.close)
 
+  // Click-away closes the instance panel. A pointerdown on another card/block
+  // ([data-editable]) is left alone: its own onClick switches the editor to it.
+  // The template panel closes itself via its backdrop, so it can route through
+  // its deferred duration prompt — hence the instance-only guard here.
+  useEffect(() => {
+    if (editing.kind !== 'instance') return
+    function onDown(event: PointerEvent) {
+      const el = event.target as HTMLElement
+      if (el.closest('[data-editable]')) return
+      close()
+    }
+    // Attach on the next tick so the click that opened the panel does not
+    // immediately close it.
+    const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
+    return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
+  }, [editing.kind, close])
+
   if (editing.kind === 'instance') {
     const instance = instances.find((i) => i.id === editing.instanceId)
     const template = instance && templates.find((t) => t.id === instance.templateId)

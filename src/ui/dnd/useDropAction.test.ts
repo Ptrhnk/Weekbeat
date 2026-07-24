@@ -58,10 +58,10 @@ describe('performDrop', () => {
     expect(await performDrop(await routineId(), `template:${piano.id}`, 'garbage')).toEqual({ ok: true })
   })
 
-  it('refuses to move a pinned instance', async () => {
+  it('moves a formerly-pinned instance (pinning no longer blocks moves)', async () => {
     const wake = (await db.instances.toArray()).find((i) => i.pinned)!
-    const result = await performDrop(await routineId(), `instance:${wake.id}`, `slot:0:1100`)
-    expect(result.ok).toBe(false)
-    expect(result.ok === false && result.message).toMatch(/pinned/i)
+    const result = await performDrop(await routineId(), `instance:${wake.id}`, `slot:0:1080`)
+    expect(result.ok).toBe(true)
+    expect((await db.instances.get(wake.id))?.startMin).toBe(1080)
   })
 })

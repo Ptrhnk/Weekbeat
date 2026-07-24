@@ -20,13 +20,19 @@ describe('useRoutineData', () => {
     expect(result.current.instances.length).toBeGreaterThan(20)
   })
 
-  it('excludes archived templates and soft-deleted instances', async () => {
+  it('keeps archived templates (the grid renders their instances) but drops soft-deleted instances', async () => {
     const { result } = renderHook(() => useRoutineData())
     await waitFor(() => expect(result.current.templates).toHaveLength(16))
 
+    // Archiving hides a template from the palette, not from the grid: its placed
+    // instances still render, so it stays in this list.
     const beach = result.current.templates.find((t) => t.name === 'Beach')!
     await repo.updateTemplate(beach.id, { archived: true })
-    await waitFor(() => expect(result.current.templates).toHaveLength(15))
+    await waitFor(() => {
+      const stillThere = result.current.templates.find((t) => t.id === beach.id)
+      expect(stillThere?.archived).toBe(true)
+    })
+    expect(result.current.templates).toHaveLength(16)
 
     const first = result.current.instances[0]!
     const before = result.current.instances.length
