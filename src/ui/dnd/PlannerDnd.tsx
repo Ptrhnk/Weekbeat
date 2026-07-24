@@ -1,9 +1,10 @@
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core'
 import { useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
+import { useUi } from '@/app/store'
 import { ROW_HEIGHT } from '@/ui/grid/geometry'
 import { nearestByTop, type Droppableish } from './collision'
-import { decodeDrag } from './ids'
+import { decodeDrag, decodeSlot } from './ids'
 import { performDrop } from './useDropAction'
 import './dnd.css'
 
@@ -43,6 +44,8 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   const [activeDrag, setActiveDrag] = useState<DragData | null>(null)
   const [dropRect, setDropRect] = useState<DropRect | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const selection = useUi((s) => s.selection)
+  const setDraggingId = useUi((s) => s.setDraggingId)
 
   // A small activation distance keeps clicks (open the editor) distinct from drags.
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }))
@@ -53,6 +56,8 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     // Draggables supply their own render data, so the overlay never has to reach
     // back into the DOM.
     setActiveDrag((event.active.data.current as DragData) ?? { label: 'Moving…' })
+    const source = decodeDrag(String(event.active.id))
+    setDraggingId(source?.kind === 'instance' ? source.instanceId : null)
   }
 
   function onDragMove(event: DragMoveEvent) {
@@ -68,6 +73,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   async function onDragEnd(event: DragEndEvent) {
     setActiveDrag(null)
     setDropRect(null)
+    setDraggingId(null)
     const activeId = String(event.active.id)
     const overId = event.over ? String(event.over.id) : null
     if (!overId) return
@@ -78,6 +84,19 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     const over = decodeDrag(overId)
     if (active?.kind === 'template' && over?.kind === 'template') {
       await repo.moveTemplateOrder(active.templateId, over.templateId)
+      return
+    }
+
+    // Dragging one block of a group (2+ selected, the grabbed one among them)
+    // moves the whole group by the grabbed block's delta, all-or-nothing.
+    const target = decodeSlot(overId)
+    if (active?.kind === 'instance' && target && selection.length > 1 && selection.includes(active.instanceId)) {
+      const origin = await repo.getInstance(active.instanceId)
+      try {
+        await repo.moveInstances(selection, target.weekday - origin.weekday, target.startMin - origin.startMin)
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e))
+      }
       return
     }
 
@@ -92,7 +111,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       onDragStart={onDragStart}
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
-      onDragCancel={() => { setActiveDrag(null); setDropRect(null) }}
+      onDragCancel={() => { setActiveDrag(null); setDropRect(null); setDraggingId(null) }}
     >
       {children}
       {activeDrag?.kind === 'instance' && dropRect && (
