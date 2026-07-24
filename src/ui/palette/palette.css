@@ -38,6 +38,24 @@
   gap: 8px;
 }
 
+.editor__identity input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 10px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--fg);
+  background: var(--surface-3); /* navy */
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+  outline: none;
+}
+.editor__identity input:focus {
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 3px rgba(147, 180, 255, 0.25);
+}
+
 .editor__icon-preview {
   font-size: 22px;
 }
