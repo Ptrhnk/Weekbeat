@@ -39,10 +39,13 @@ describe('TemplateEditor', () => {
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
   })
 
-  it('opens on the category holding the current icon', async () => {
+  it('opens on the category holding the current icon and labels it', async () => {
     const template = await hrazda() // icon 🤸, in Sport
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    expect(screen.getByRole('tab', { name: /sport/i })).toHaveAttribute('aria-selected', 'true')
+    const tab = screen.getByRole('tab', { name: /sport/i })
+    expect(tab).toHaveAttribute('aria-selected', 'true')
+    expect(tab).toHaveAttribute('title', 'Sport') // hover tooltip
+    expect(screen.getByTestId('icon-category-label')).toHaveTextContent('Sport')
   })
 
   it('saves the colour on swatch click, immediately', async () => {

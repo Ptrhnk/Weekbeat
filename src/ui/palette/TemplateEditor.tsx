@@ -77,6 +77,7 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
             key={cat.name}
             type="button"
             role="tab"
+            title={cat.name}
             aria-label={`category ${cat.name}`}
             aria-selected={index === category}
             className={`icon-tab${index === category ? ' icon-tab--on' : ''}`}
@@ -86,6 +87,7 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
           </button>
         ))}
       </div>
+      <p className="icon-picker__label" data-testid="icon-category-label">{active.name}</p>
       <div className="icon-grid">
         {active.icons.map((icon) => (
           <button

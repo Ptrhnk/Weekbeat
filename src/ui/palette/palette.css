@@ -77,12 +77,27 @@
 .editor__swatch { height: 18px; border-radius: 4px; border: 1px solid rgba(0, 0, 0, 0.3); cursor: pointer; }
 .editor__swatch--on { outline: 2px solid var(--fg); outline-offset: 1px; }
 
-.icon-tabs { display: flex; gap: 3px; margin-bottom: 6px; }
-.icon-tab {
-  flex: 1; padding: 3px 0; border: 1px solid var(--line); border-radius: 4px;
-  background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer; font-size: 14px; line-height: 1;
+/* The tab row reads as a control strip, not more icon choices: pill chips on a
+   recessed bar, divided from the grid by a rule and the category label. */
+.icon-tabs {
+  display: flex; gap: 4px;
+  padding: 4px; margin-bottom: 6px;
+  background: rgba(0, 0, 0, 0.25); border-radius: 8px;
 }
-.icon-tab--on { border-color: var(--accent); background: var(--surface-3); }
+.icon-tab {
+  flex: 1; padding: 4px 0; border: 0; border-radius: 6px;
+  background: transparent; color: var(--fg); cursor: pointer;
+  font-size: 15px; line-height: 1; opacity: 0.6;
+}
+.icon-tab:hover { opacity: 1; }
+.icon-tab--on { background: var(--accent); opacity: 1; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.4); }
+
+.icon-picker__label {
+  margin: 0 0 6px; font-size: 11px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.04em;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line); padding-bottom: 4px;
+}
 
 .icon-grid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; margin-bottom: 10px; }
 .icon-grid__icon {
