@@ -16,6 +16,7 @@ import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
 import { RoutineSettings } from '@/ui/routines/RoutineSettings'
 import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
+import { useHistory } from './useHistory'
 import { useUi } from './store'
 import { usePhoneLayout } from './useMediaQuery'
 import { usePersistentToggle } from './usePersistentToggle'
@@ -128,6 +129,10 @@ export function App() {
   useEffect(() => {
     seedIfEmpty().then(() => setReady(true))
   }, [])
+
+  // Undo/redo (Cmd/Ctrl+Z, Shift for redo). The live-query arrays change on every
+  // DB write, so they double as the change signal.
+  useHistory(ready && !loading, [instances, templates, routines])
 
   // Keyboard control of the selected instance(s): the shift-selected group if
   // there is one, otherwise the single instance whose editor is open. Backspace/

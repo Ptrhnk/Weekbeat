@@ -95,6 +95,31 @@ test('Cmd/Ctrl+D duplicates the selected instance to the next day', async ({ pag
   await expect(monday.getByText('Brusle')).toHaveCount(1) // still just one on Monday
 })
 
+test('Cmd/Ctrl+Z undoes an edit and Shift+Z redoes it', async ({ page }) => {
+  const monday = page.getByTestId('day-column-0')
+  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
+  const topBefore = (await brusle.boundingBox())!.y
+
+  await brusle.click()
+  await page.waitForTimeout(400) // let the pre-edit snapshot settle as the baseline
+  await page.keyboard.press('ArrowDown') // move +30 min
+  await expect(async () => {
+    expect((await brusle.boundingBox())!.y).toBeGreaterThan(topBefore)
+  }).toPass()
+  await page.waitForTimeout(400) // record the edit as an undo step
+
+  await page.keyboard.press('ControlOrMeta+z') // undo → back to the start
+  await expect(async () => {
+    expect((await brusle.boundingBox())!.y).toBeLessThanOrEqual(topBefore)
+  }).toPass()
+  await page.waitForTimeout(400) // let the restore re-baseline before redo
+
+  await page.keyboard.press('ControlOrMeta+Shift+z') // redo → moved again
+  await expect(async () => {
+    expect((await brusle.boundingBox())!.y).toBeGreaterThan(topBefore)
+  }).toPass()
+})
+
 test('Alt-dragging an instance duplicates it, leaving the original', async ({ page }) => {
   const monday = page.getByTestId('day-column-0')
   await expect(monday.getByText('Brusle')).toHaveCount(1)
