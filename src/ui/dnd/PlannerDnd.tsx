@@ -30,11 +30,14 @@ type DropRect = { top: number; left: number; width: number }
  * Template drags keep the default pointer-based detection.
  */
 const collision: CollisionDetection = (args) => {
-  const translated = args.active.rect.current.translated
-  if (String(args.active.id).startsWith('instance:') && translated) {
+  // `collisionRect` is the live translated rect of the dragged element — the same
+  // input the built-in detectors use. (`active.rect.current.translated` can be
+  // stale/null and must not be used here.)
+  const rect = args.collisionRect
+  if (String(args.active.id).startsWith('instance:') && rect) {
     const droppables: Droppableish[] = []
-    args.droppableRects.forEach((rect, id) => droppables.push({ id, rect }))
-    const id = nearestByTop(droppables, { top: translated.top, left: translated.left, right: translated.right })
+    args.droppableRects.forEach((r, id) => droppables.push({ id, rect: r }))
+    const id = nearestByTop(droppables, { top: rect.top, left: rect.left, right: rect.right })
     if (id != null) return [{ id }]
   }
   return pointerWithin(args)

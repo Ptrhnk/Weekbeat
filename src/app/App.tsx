@@ -43,12 +43,14 @@ function Overlays({
     const instance = instances.find((i) => i.id === editing.instanceId)
     const template = instance && templates.find((t) => t.id === instance.templateId)
     if (!instance || !template) return null
-    return <InstancePopover instance={instance} template={template} onClose={close} />
+    return <InstancePopover key={instance.id} instance={instance} template={template} onClose={close} />
   }
 
   if (editing.kind === 'template') {
     const template = templates.find((t) => t.id === editing.templateId)
-    return template ? <TemplateEditor template={template} onClose={close} /> : null
+    // Keyed on the id so switching template→template remounts with fresh local
+    // state instead of keeping the previous template's name/icon/colour/duration.
+    return template ? <TemplateEditor key={template.id} template={template} onClose={close} /> : null
   }
 
   if (editing.kind === 'new-template') return <NewTemplateDialog onClose={close} />

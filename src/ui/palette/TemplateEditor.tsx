@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
@@ -64,15 +64,38 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
   const allCount = affectedInstances(placed, template.id, 'all').length
   const unmodifiedCount = affectedInstances(placed, template.id, 'unmodified').length
 
+  function saveNameIfChanged() {
+    if (name !== template.name) return repo.updateTemplate(template.id, { name })
+  }
+
   // Name/icon/colour autosave as they change; the duration is deferred and only
   // applied through the propagation prompt, which fires when the panel closes.
   function requestClose() {
+    // Flush the name here too: a click-away can unmount the input before its own
+    // blur handler runs, which would otherwise drop an unsaved rename.
+    saveNameIfChanged()
     if (duration !== template.defaultDurationMin) {
       setPrompting(true)
       return
     }
     onClose()
   }
+
+  // Click-away closes the panel (routing through requestClose so a dirty duration
+  // still prompts). A pointerdown on another editable card/block is left alone —
+  // its own onClick switches the editor to it. A ref holds the latest
+  // requestClose so the once-attached listener never flushes a stale name.
+  const requestCloseRef = useRef(requestClose)
+  requestCloseRef.current = requestClose
+  useEffect(() => {
+    function onDown(event: PointerEvent) {
+      const el = event.target as HTMLElement
+      if (el.closest('[data-editable]')) return
+      requestCloseRef.current()
+    }
+    const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
+    return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
+  }, [])
 
   async function applyDuration(mode: PropagationMode) {
     const { clamped } = await repo.changeTemplateDuration(template.id, duration, mode)
@@ -121,10 +144,6 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
       style={panelDrag.style}
       data-editable="panel"
     >
-      {/* Clicking outside the panel box lands on this backdrop, routing the close
-          through requestClose so a dirty duration still prompts. */}
-      <div className="popover-backdrop" onPointerDown={requestClose} />
-
       <button type="button" className="popover__close" aria-label="close" onClick={requestClose}>×</button>
 
       <div className="editor__identity">
@@ -133,7 +152,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
           aria-label="Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onBlur={() => { if (name !== template.name) repo.updateTemplate(template.id, { name }) }}
+          onBlur={saveNameIfChanged}
         />
       </div>
 
