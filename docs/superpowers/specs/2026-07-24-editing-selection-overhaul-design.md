@@ -137,6 +137,10 @@ editable item (card/block) closes the panel. Clicking **another** card/block
 replaced). Editable targets are marked (e.g. `data-editable`) so the
 click-away handler can distinguish them.
 
+Both panels also carry a single **`×` close control at the top-right** — an icon
+button, not a labelled "Close"/"Cancel" button. The old labelled close/cancel
+buttons are removed.
+
 ### Template panel (`TemplateEditor`)
 - **Name** — save on the name input's `blur` (`updateTemplate({ name })`).
 - **Icon** — `IconChoices`; save on click (`updateTemplate({ icon })`).
@@ -147,20 +151,30 @@ click-away handler can distinguish them.
   template with a dirty duration triggers the prompt first; once resolved
   (`changeTemplateDuration`), the pending navigation (close, or open the newly
   clicked item) completes. Track the pending action so the prompt can resume it.
-- Archive / Delete actions remain. No explicit Save button (autosave). A Cancel /
-  close affordance may remain but is not required.
+- Archive / Delete actions remain. No explicit Save button (autosave). Closing is
+  the `×` top-right control (no labelled Cancel button).
 
 ### Instance panel (`InstancePopover`)
 Instances have **no own** name/icon/color — those belong to the template — so the
-instance panel does **not** edit identity.
+instance panel does **not** edit identity. On desktop an instance is fully
+editable by dragging (move) and by its resize handles (duration), so the panel
+is stripped to essentials — a lightweight info + destructive-action popover.
 
-- Header: `[icon] name` rendered **read-only** (from the template).
-- **Duration** — ±30m changes local state; **debounced** save (~400ms) via
-  `resizeInstance`; flush any pending debounce on close.
-- **Day / move** — the day `select` and Earlier / Later stay (the only move path
-  on phone).
-- **Reset duration** (when `customDuration`) and **Delete** stay.
-- Blur closes.
+- Header: `[icon] name` rendered **read-only** (from the template), with the
+  `×` close control at the top-right.
+- Meta: weekday + time range (read-only).
+- **Remove** — the former "Delete" action, **renamed to "Remove"** (an instance is
+  cheap to re-place, so the softer word fits). Calls `deleteInstance`.
+- **Reset duration** — kept when `customDuration` (a template-default restore is
+  not reachable by dragging).
+- **Removed from the panel:** the duration ±30m controls, the day `select`,
+  Earlier / Later, Pin/Unpin, and the labelled Close button.
+- Blur closes; the `×` also closes.
+
+**Phone note:** `InstancePopover` is shared with the phone layout, which has no
+drag. Removing the move/duration controls leaves the phone without a move path.
+Phone rework is deferred (§Out of scope); the phone will get its own move UI in
+that later track. For this change the desktop panel is the target.
 
 ---
 
