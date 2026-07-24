@@ -151,11 +151,20 @@ export function App() {
         return
       }
 
-      // Cmd/Ctrl+D duplicates the selection onto the next day.
+      // Cmd/Ctrl+D duplicates the selection onto the next day and focuses the
+      // copies, so pressing it again walks the copy across the week.
       if ((event.metaKey || event.ctrlKey) && (event.key === 'd' || event.key === 'D')) {
         event.preventDefault()
         try {
-          await repo.copyInstances(ids, 1, 0)
+          const copies = await repo.copyInstances(ids, 1, 0)
+          if (copies.length === 1) {
+            ui.open({ kind: 'instance', instanceId: copies[0]! })
+            ui.setAnchor(copies[0]!)
+          } else if (copies.length > 1) {
+            ui.setSelection(copies)
+            ui.setAnchor(copies[0]!)
+            ui.close()
+          }
         } catch {
           // e.g. the selection is already on Sunday; nothing to copy onto.
         }

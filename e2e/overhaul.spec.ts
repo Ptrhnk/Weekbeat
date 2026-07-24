@@ -88,6 +88,11 @@ test('Cmd/Ctrl+D duplicates the selected instance to the next day', async ({ pag
 
   await expect(monday.getByText('Brusle')).toHaveCount(1) // original stays
   await expect(page.getByTestId('day-column-1').getByText('Brusle')).toHaveCount(1) // copy on Tuesday
+
+  // The copy is now focused, so a second press walks it to Wednesday.
+  await page.keyboard.press('ControlOrMeta+d')
+  await expect(page.getByTestId('day-column-2').getByText('Brusle')).toHaveCount(1)
+  await expect(monday.getByText('Brusle')).toHaveCount(1) // still just one on Monday
 })
 
 test('Alt-dragging an instance duplicates it, leaving the original', async ({ page }) => {

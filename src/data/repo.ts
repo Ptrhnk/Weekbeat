@@ -368,29 +368,33 @@ export async function copyInstances(
   ids: string[],
   deltaWeekday: number,
   deltaStartMin: number,
-): Promise<void> {
-  if (ids.length === 0) return
+): Promise<string[]> {
+  if (ids.length === 0) return []
+  const copies: Instance[] = []
   await db.transaction('rw', db.routines, db.instances, async () => {
     const sources = await Promise.all(ids.map((id) => requireInstance(id)))
     const routine = await requireRoutine(sources[0]!.routineId)
     const live = await liveInstances(routine.id)
-    const copies: Instance[] = []
+    copies.length = 0
     for (const source of sources) {
       const weekday = source.weekday + deltaWeekday
       if (weekday < 0 || weekday > 6) throw new Error('weekday out of range')
       const startMin = (source.startMin + deltaStartMin) as Min
       assertPlaceable(routine, live, { weekday: weekday as Weekday, start: startMin, duration: source.durationMin })
-      copies.push({
+      const copy: Instance = {
         ...source,
         id: newId(),
         weekday: weekday as Weekday,
         startMin,
         ...touched({}),
         deletedAt: null,
-      })
+      }
+      copies.push(copy)
+      live.push(copy)
     }
     await db.instances.bulkAdd(copies)
   })
+  return copies.map((c) => c.id)
 }
 
 export async function resizeInstance(id: string, durationMin: number): Promise<void> {
