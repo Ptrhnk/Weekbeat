@@ -144,19 +144,6 @@ import type { IconStyle } from '@/domain/types'
 /** A renderable icon: Lucide components and the custom SVGs below both satisfy it. */
 type IconComponent = ComponentType<{ size?: number; strokeWidth?: number }>
 
-/** Lucide has no toothbrush; a matching line glyph (24-grid, currentColor stroke). */
-function Toothbrush({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24"
-      fill="none" stroke="currentColor" strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <rect x="9" y="5" width="6" height="5" rx="1.5" />
-      <path d="M12 10v10" />
-      <path d="M10.5 5V3" />
-      <path d="M12 5V2.5" />
-      <path d="M13.5 5V3" />
-    </svg>
-  )
-}
 
 /** Lucide has no sink; a basin-with-faucet line glyph (alt for cleaning teeth). */
 function Sink({ size = 24, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
@@ -178,7 +165,7 @@ export const MONO_CATEGORIES: IconCategory[] = [
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "banknote", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat"] },
-  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "toothbrush", "sink", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "toilet", "key-round", "house"] },
+  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "sink", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "toilet", "key-round", "house"] },
   { name: "Nature & Travel", tab: "trees", icons: ["sprout", "trees", "tree-pine", "palmtree", "plane", "car", "train-front", "sun", "moon", "cloud", "leaf", "flower-2", "map", "compass", "globe", "bird", "dog", "cat", "fish", "luggage"] },
   { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "key", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
 ]
@@ -195,7 +182,6 @@ export const COLOR_CATEGORIES: IconCategory[] = [
 ]
 
 const ICON_MAP: Record<string, IconComponent> = {
-  'toothbrush': Toothbrush,
   'sink': Sink,
   "dumbbell": Dumbbell,
   "footprints": Footprints,
@@ -387,7 +373,7 @@ const KEYWORDS: { words: string[]; mono: string; color: string }[] = [
   { words: ['sleep', 'nap', 'rest', 'bedtime'], mono: 'bed', color: '😴' },
   { words: ['shower'], mono: 'shower-head', color: '🚿' },
   { words: ['bath', 'bathe'], mono: 'bath', color: '🛁' },
-  { words: ['brush', 'teeth', 'dental', 'toothbrush'], mono: 'toothbrush', color: '🪥' },
+  { words: ["teeth", "dental", "toothbrush", "brush teeth"], mono: "sink", color: "🪥" },
   { words: ['clean', 'cleaning', 'tidy', 'chores'], mono: 'spray-can', color: '🧹' },
   { words: ['laundry', 'wash', 'washing'], mono: 'washing-machine', color: '🧺' },
   { words: ['medicine', 'pill', 'meds', 'vitamins'], mono: 'pill', color: '💊' },
