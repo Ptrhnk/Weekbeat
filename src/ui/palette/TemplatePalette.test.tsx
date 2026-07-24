@@ -48,6 +48,15 @@ describe('TemplatePalette', () => {
     expect(onNew).toHaveBeenCalled()
   })
 
+  it('filters archived templates out of its main list even when passed them', async () => {
+    const beach = templates.find((t) => t.name === 'Beach')!
+    await repo.updateTemplate(beach.id, { archived: true })
+    const withArchived = (await db.templates.toArray()).filter((t) => t.deletedAt === null)
+
+    render(<TemplatePalette templates={withArchived} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+    expect(screen.queryByTestId(`template-card-${beach.id}`)).not.toBeInTheDocument()
+  })
+
   it('reveals archived templates behind a toggle and unarchives them', async () => {
     const beach = templates.find((t) => t.name === 'Beach')!
     await repo.updateTemplate(beach.id, { archived: true })

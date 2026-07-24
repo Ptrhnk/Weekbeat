@@ -19,7 +19,7 @@ export type TemplatePaletteProps = {
 
 export function TemplatePalette({ templates, onEdit, onNew }: TemplatePaletteProps) {
   const [showArchived, setShowArchived] = useState(false)
-  const ordered = useMemo(() => byOrder(templates), [templates])
+  const ordered = useMemo(() => byOrder(templates.filter((t) => !t.archived)), [templates])
   const ids = useMemo(
     () => ordered.map((t) => encodeDrag({ kind: 'template', templateId: t.id })),
     [ordered],

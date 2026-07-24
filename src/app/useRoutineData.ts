@@ -23,8 +23,11 @@ export function useRoutineData(): RoutineData {
 
   const templates = useLiveQuery(
     async () =>
+      // Archived templates stay in this list so the grid can still render their
+      // placed instances (archiving hides a template from the palette, it does
+      // not delete its instances). The palette filters archived out itself.
       (await db.templates.toArray())
-        .filter((t) => t.deletedAt === null && !t.archived)
+        .filter((t) => t.deletedAt === null)
         .sort((a, b) => a.name.localeCompare(b.name)),
     [],
   )

@@ -86,4 +86,20 @@ describe('WeekGrid', () => {
     expect(first.style.width).toBe('50%')
     expect(second.style.left).toBe('50%')
   })
+
+  it('renders an instance whose template is archived, at full width (no ghost lane)', () => {
+    const template = templates[0]!
+    const archivedTemplate: Template = { ...template, archived: true }
+    const others = templates.filter((t) => t.id !== template.id)
+    const inst: Instance = {
+      id: 'arch-1', routineId: routine.id, templateId: template.id,
+      weekday: 1, startMin: 780 as never, durationMin: 60,
+      customDuration: false, pinned: false, updatedAt: 1, deletedAt: null, dirty: true,
+    }
+    render(
+      <WeekGrid routine={routine} templates={[archivedTemplate, ...others]} instances={[inst]} />,
+    )
+    const block = screen.getByTestId('instance-arch-1')
+    expect(block.style.width).toBe('100%')
+  })
 })
