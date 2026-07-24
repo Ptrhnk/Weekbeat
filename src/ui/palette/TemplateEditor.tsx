@@ -8,10 +8,11 @@ import type { Template } from '@/domain/types'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { formatDuration } from './TemplateCard'
 
-const SWATCHES = [
-  '#16A34A', '#DC2626', '#78350F', '#2563EB', '#A3E635', '#EC4899',
-  '#B388FF', '#F87171', '#38BDF8', '#0E7490', '#E879F9', '#7C3AED',
-  '#FBBF24', '#34D399',
+export const SWATCHES = [
+  '#16A34A', '#10B981', '#14B8A6', '#06B6D4', '#0EA5E9', '#2563EB',
+  '#6366F1', '#7C3AED', '#9333EA', '#D946EF', '#EC4899', '#F43F5E',
+  '#DC2626', '#F97316', '#F59E0B', '#EAB308', '#84CC16', '#B388FF',
+  '#F87171', '#38BDF8', '#34D399',
 ]
 
 const ICON_CHOICES = [

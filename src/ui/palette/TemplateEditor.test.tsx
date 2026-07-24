@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
-import { NewTemplateDialog, TemplateEditor } from './TemplateEditor'
+import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
 
 async function hrazda() {
   return (await db.templates.toArray()).find((t) => t.name === 'Hrazda')!
@@ -88,6 +88,21 @@ describe('TemplateEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
+  })
+})
+
+describe('SWATCHES', () => {
+  it('has no brown or gray tones and offers a broad choice', () => {
+    expect(SWATCHES).not.toContain('#78350F') // the old brown
+    for (const hex of SWATCHES) {
+      const r = parseInt(hex.slice(1, 3), 16)
+      const g = parseInt(hex.slice(3, 5), 16)
+      const b = parseInt(hex.slice(5, 7), 16)
+      const spread = Math.max(r, g, b) - Math.min(r, g, b)
+      expect(spread, `${hex} is too gray`).toBeGreaterThan(40)
+    }
+    expect(SWATCHES.length).toBeGreaterThanOrEqual(20)
+    expect(new Set(SWATCHES).size).toBe(SWATCHES.length)
   })
 })
 

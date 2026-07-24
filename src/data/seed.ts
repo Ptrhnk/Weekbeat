@@ -7,9 +7,9 @@ type SeedTemplate = { name: string; icon: string; color: string; duration: numbe
 const TEMPLATES: SeedTemplate[] = [
   { name: 'Wake up / walk',  icon: '🚶', color: '#16A34A', duration: 30 },
   { name: 'Kardio / sprcha', icon: '🚿', color: '#DC2626', duration: 30 },
-  { name: 'Breakfast',       icon: '🍳', color: '#78350F', duration: 30 },
-  { name: 'Lunch',           icon: '🥗', color: '#92400E', duration: 30 },
-  { name: 'Dinner',          icon: '🍽️', color: '#78350F', duration: 30 },
+  { name: 'Breakfast',       icon: '🍳', color: '#F97316', duration: 30 },
+  { name: 'Lunch',           icon: '🥗', color: '#F59E0B', duration: 30 },
+  { name: 'Dinner',          icon: '🍽️', color: '#EAB308', duration: 30 },
   { name: 'Work',            icon: '💼', color: '#2563EB', duration: 240 },
   { name: 'Book',            icon: '📖', color: '#A3E635', duration: 60 },
   { name: 'Piano',           icon: '🎹', color: '#EC4899', duration: 60 },
