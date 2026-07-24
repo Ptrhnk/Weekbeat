@@ -54,20 +54,38 @@
 
 .instance-block {
   position: absolute;
+  box-sizing: border-box;
   user-select: none;
-  border-radius: 4px;
-  border: 1px solid rgba(0, 0, 0, 0.35);
-  padding: 2px 4px;
+  /* A transparent border insets the fill from the exact time-grid box, giving a
+     gutter between neighbours without shifting the block off its slot. */
+  border: 2px solid transparent;
+  border-radius: 8px;
+  /* Muted fill from the template colour, with a solid colour rail down the left. */
+  background: color-mix(in srgb, var(--c) 30%, #16223f);
+  box-shadow: inset 4px 0 0 var(--c);
+  padding: 5px 8px 5px 12px;
   overflow: hidden;
   color: #fff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-  font-weight: 600;
-  line-height: 1.15;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  line-height: 1.2;
   cursor: pointer;
 }
 
-.instance-block--overlapping {
-  border-left: 3px solid #f59e0b;
+.instance-block__title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  overflow: hidden;
+}
+.instance-block__icon { display: inline-flex; align-items: center; flex: none; }
+.instance-block__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.instance-block__time {
+  font-size: 11px;
+  opacity: 0.8;
+  margin-top: 1px;
+  font-variant-numeric: tabular-nums;
 }
 
 .instance-block--dragging { opacity: 0.35; }

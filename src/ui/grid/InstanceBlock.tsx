@@ -1,7 +1,7 @@
 import { useDraggable } from '@dnd-kit/core'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import * as repo from '@/data/repo'
-import { SLOT } from '@/domain/time'
+import { SLOT, add, format } from '@/domain/time'
 import type { Instance, Min, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
 import { Icon } from '@/ui/icons/icons'
@@ -103,6 +103,9 @@ export function InstanceBlock({
     moving ? 'instance-block--moving' : '',
   ].filter(Boolean).join(' ')
 
+  const shownStart = (preview?.startMin ?? instance.startMin) as Min
+  const shownDuration = preview?.durationMin ?? instance.durationMin
+
   return (
     <div
       ref={setNodeRef}
@@ -111,12 +114,13 @@ export function InstanceBlock({
       data-editable="instance"
       data-testid={`instance-${instance.id}`}
       style={{
-        top: `${topFor(bounds, (preview?.startMin ?? instance.startMin) as Min)}px`,
-        height: `${heightFor(preview?.durationMin ?? instance.durationMin)}px`,
+        top: `${topFor(bounds, shownStart)}px`,
+        height: `${heightFor(shownDuration)}px`,
         left: `${lane * width}%`,
         width: `${width}%`,
-        background: template.color,
-      }}
+        // The tinted fill and left rail are derived from this in CSS.
+        ['--c' as string]: template.color,
+      } as CSSProperties}
       onClick={(event) => {
         // Shift-click builds a group selection; a plain click opens the editor.
         if (event.shiftKey) onToggleSelect?.(instance.id)
@@ -130,8 +134,15 @@ export function InstanceBlock({
         if (event.key === 'Enter' || event.key === ' ') onSelect?.(instance.id)
       }}
     >
-      <span className="instance-block__icon"><Icon name={template.icon} size={15} /></span>
-      <span>{template.name}</span>
+      <div className="instance-block__title">
+        <span className="instance-block__icon"><Icon name={template.icon} size={14} /></span>
+        <span className="instance-block__name">{template.name}</span>
+      </div>
+      {shownDuration > SLOT && (
+        <div className="instance-block__time">
+          {format(shownStart)}–{format(add(shownStart, shownDuration))}
+        </div>
+      )}
       <div
         className="instance-block__resize instance-block__resize--top"
         data-testid={`resize-top-${instance.id}`}
