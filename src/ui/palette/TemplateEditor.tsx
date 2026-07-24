@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
@@ -162,6 +162,16 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
     return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
   }, [])
 
+  // A press anywhere on the panel that is not the name field blurs it, so clicking
+  // the panel (background, an icon, a swatch) commits an in-progress rename via
+  // the input's onBlur.
+  function onPanelPointerDown(event: ReactPointerEvent<HTMLElement>) {
+    if (!(event.target as HTMLElement).closest('input, textarea')) {
+      (document.activeElement as HTMLElement | null)?.blur()
+    }
+    panelDrag.onPointerDown(event)
+  }
+
   async function applyDuration(mode: PropagationMode) {
     const { clamped } = await repo.changeTemplateDuration(template.id, duration, mode)
     if (clamped.length > 0) {
@@ -205,7 +215,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
       className="popover"
       role="dialog"
       aria-label="Edit template"
-      onPointerDown={panelDrag.onPointerDown}
+      onPointerDown={onPanelPointerDown}
       style={panelDrag.style}
       data-editable="panel"
     >

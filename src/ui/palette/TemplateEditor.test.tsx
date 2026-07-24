@@ -30,6 +30,20 @@ describe('TemplateEditor', () => {
     expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
   })
 
+  it('blurs and saves the name when the panel itself is pressed', async () => {
+    const template = await hrazda()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    const name = screen.getByLabelText('Name')
+    name.focus()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Bar hang')
+
+    // Press the panel background (not the input): the field blurs and commits.
+    fireEvent.pointerDown(screen.getByRole('dialog'))
+    expect(document.activeElement).not.toBe(name)
+    await waitFor(async () => expect((await db.templates.get(template.id))?.name).toBe('Bar hang'))
+  })
+
   it('switches category and saves the icon on click, immediately', async () => {
     const template = await hrazda()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
