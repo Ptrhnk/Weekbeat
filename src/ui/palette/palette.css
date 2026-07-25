@@ -18,7 +18,7 @@
 .palette-divider {
   flex: none;
   align-self: stretch;
-  width: 18px;
+  width: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -63,6 +63,10 @@
 }
 .template-card:hover .template-card__actions,
 .template-card:focus-within .template-card__actions { opacity: 1; pointer-events: auto; }
+/* The actions sit over the right end, so hide the duration on hover — otherwise it
+   peeks through the gap between the two round buttons. */
+.template-card:hover .template-card__duration,
+.template-card:focus-within .template-card__duration { opacity: 0; }
 .template-card__actions button {
   display: inline-flex;
   align-items: center;
