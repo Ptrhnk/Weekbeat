@@ -17,7 +17,9 @@ import { PhoneWeek } from '@/ui/phone/PhoneWeek'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
 import { RoutineSettings } from '@/ui/routines/RoutineSettings'
 import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
+import { SyncControl } from '@/ui/sync/SyncControl'
 import { useHistory } from './useHistory'
+import { useSync } from './useSync'
 import { useUi } from './store'
 import { usePhoneLayout } from './useMediaQuery'
 import { usePersistentToggle } from './usePersistentToggle'
@@ -145,6 +147,9 @@ export function App() {
   // DB write, so they double as the change signal.
   useHistory(ready && !loading, [instances, templates, routines])
 
+  // Opt-in Supabase sync (same change signal drives the debounced push).
+  const syncState = useSync([instances, templates, routines])
+
   // Keyboard control of the selected instance(s): the shift-selected group if
   // there is one, otherwise the single instance whose editor is open. Backspace/
   // Delete removes them; arrows move ±30m (up/down) or ±1 day (left/right). State
@@ -235,6 +240,7 @@ export function App() {
           onOpenSettings={() => open({ kind: 'routine-settings' })}
           onNew={() => open({ kind: 'new-routine' })}
         >
+          <SyncControl state={syncState} />
           <button
             type="button"
             className="routine-bar__toggle"

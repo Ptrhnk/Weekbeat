@@ -1,0 +1,23 @@
+.sync-control { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.sync-control__ok { color: #34d399; font-weight: 600; }
+.sync-control__signin,
+.sync-control button {
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: var(--surface-2);
+  color: var(--fg);
+  cursor: pointer;
+  font-size: 12px;
+}
+.sync-control input {
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--fg);
+  font-size: 12px;
+  width: 150px;
+}
+.sync-control__msg { color: var(--muted); }
+.sync-control__msg--err { color: var(--danger); }

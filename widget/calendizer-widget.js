@@ -14,8 +14,8 @@
 //   { current: Block | null, next: Block | null, remainingMin: number }
 //   Block = { name: string, icon: string, color: string, startMin: number, durationMin: number }
 
-const BASE_URL = 'https://YOUR-BACKEND.example.com' // e.g. the Supabase Edge Function base
-const TOKEN = 'YOUR-PUBLIC-TOKEN'
+const BASE_URL = 'https://xibxqmqzpnsjxscywxfd.supabase.co/functions/v1' // Supabase Edge Functions base
+const TOKEN = 'YOUR-PUBLIC-TOKEN' // routine.publicToken (Routine settings can rotate it)
 
 const fmt = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
