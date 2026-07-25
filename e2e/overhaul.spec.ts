@@ -165,6 +165,10 @@ test('shows a drop indicator while dragging an instance', async ({ page }) => {
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 120, { steps: 5 })
 
   await expect(page.locator('.drop-indicator')).toBeVisible()
+  // It outlines the space the block will occupy, not the 30-minute slot it is
+  // aimed at: Workout runs 90 minutes, so the indicator is the block's height.
+  expect((await page.locator('.drop-indicator').boundingBox())!.height)
+    .toBeCloseTo(a.height, 0)
 
   await page.mouse.up()
   await expect(page.locator('.drop-indicator')).toHaveCount(0)

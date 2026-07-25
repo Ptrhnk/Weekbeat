@@ -148,9 +148,18 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     >
       {children}
       {activeDrag?.kind === 'instance' && dropRect && (
+        // Sized to the block being dragged, not to the 30-minute slot it is
+        // aimed at: the indicator marks the space the instance will occupy, and
+        // a 3-hour block landing behind a one-row outline told you nothing about
+        // what it was about to cover.
         <div
           className="drop-indicator"
-          style={{ top: dropRect.top, left: dropRect.left, width: dropRect.width, height: ROW_HEIGHT }}
+          style={{
+            top: dropRect.top,
+            left: dropRect.left,
+            width: dropRect.width,
+            height: activeDrag.heightPx ?? ROW_HEIGHT,
+          }}
         />
       )}
       <DragOverlay dropAnimation={null}>
