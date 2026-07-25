@@ -68,19 +68,22 @@ describe('groupRoutinesBySeason', () => {
     expect(groups[1]!.routines.map((r) => r.name)).toEqual(['Alpha'])
   })
 
-  it('drops a season with no routines, so no empty heading is drawn', () => {
+  it('keeps an empty season, so both sections always exist', () => {
     const groups = groupRoutinesBySeason([inSeason('Ski', 'winter', 1)], 'newest')
-    expect(groups.map((g) => g.season)).toEqual(['winter'])
+    expect(groups.map((g) => g.season)).toEqual(['winter', 'summer'])
+    expect(groups[1]!.routines).toEqual([])
   })
 
   it('files routines with no season under winter', () => {
     const groups = groupRoutinesBySeason([routine('Legacy')], 'newest')
-    expect(groups).toHaveLength(1)
     expect(groups[0]!.season).toBe('winter')
     expect(groups[0]!.routines.map((r) => r.name)).toEqual(['Legacy'])
+    expect(groups[1]!.routines).toEqual([])
   })
 
-  it('returns nothing for an empty list', () => {
-    expect(groupRoutinesBySeason([], 'newest')).toEqual([])
+  it('returns both empty sections for an empty list', () => {
+    const groups = groupRoutinesBySeason([], 'newest')
+    expect(groups.map((g) => g.season)).toEqual(['winter', 'summer'])
+    expect(groups.every((g) => g.routines.length === 0)).toBe(true)
   })
 })

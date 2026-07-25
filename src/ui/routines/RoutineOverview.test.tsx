@@ -190,7 +190,7 @@ describe('RoutineOverview sorting', () => {
     expect(tileOrder()).toEqual(['Winter', 'Default'])
   })
 
-  it('sections the tiles by season once both are in use, winter first', () => {
+  it('sections the tiles by season, winter first', () => {
     routines = [
       { ...routines[0]!, name: 'Beach', season: 'summer', createdAt: 100 },
       { ...routines[1]!, name: 'Ski', season: 'winter', createdAt: 200 },
@@ -204,10 +204,16 @@ describe('RoutineOverview sorting', () => {
     expect(tileOrder()).toEqual(['Ski', 'Beach'])
   })
 
-  it('draws no heading while every routine sits in one season', () => {
+  it('keeps both headings even when every routine is in one season', () => {
+    // This is the state every existing library is in right after the v6
+    // backfill, and it must still read as two sections.
     routines = routines.map((r) => ({ ...r, season: 'winter' as const }))
     renderOverview()
-    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument()
+
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+    expect(headings).toEqual(['Winter', 'Summer'])
+    expect(screen.getByText('No summer routines yet.')).toBeInTheDocument()
+    expect(tileOrder()).toEqual(['Winter', 'Default'])
   })
 
   it('files a routine with no season under winter', () => {

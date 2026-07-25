@@ -24,14 +24,14 @@ export function routineSeason(routine: Routine): Season {
 export type SeasonGroup = { season: Season; routines: Routine[] }
 
 /**
- * Split routines into their seasons, sorted within each. A season with nothing
- * in it is left out rather than rendered as an empty heading.
+ * Split routines into their seasons, sorted within each. Both seasons come back
+ * every time, empty or not: the two sections are the structure of the screen,
+ * and hiding the empty one makes a library that is all winter look like an
+ * ungrouped pile.
  */
 export function groupRoutinesBySeason(routines: Routine[], sort: RoutineSort): SeasonGroup[] {
-  return SEASONS
-    .map((season) => ({
-      season,
-      routines: sortRoutines(routines.filter((r) => routineSeason(r) === season), sort),
-    }))
-    .filter((group) => group.routines.length > 0)
+  return SEASONS.map((season) => ({
+    season,
+    routines: sortRoutines(routines.filter((r) => routineSeason(r) === season), sort),
+  }))
 }

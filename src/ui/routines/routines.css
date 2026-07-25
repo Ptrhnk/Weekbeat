@@ -99,10 +99,16 @@
 }
 .routine-overview__head button:hover { background: var(--surface-3); }
 
-.routine-overview__season + .routine-overview__season { margin-top: 18px; }
+.routine-overview__season + .routine-overview__season { margin-top: 20px; }
 .routine-overview__season h3 {
   margin: 0 0 8px; font-size: 11px; font-weight: 600;
   text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+}
+/* A season with nothing in it still holds its place, so the two sections read
+   as fixed shelves rather than appearing and vanishing. */
+.routine-overview__empty {
+  margin: 0; padding: 14px; font-size: 12px; color: var(--muted);
+  border: 1px dashed var(--line); border-radius: 10px;
 }
 
 /* Three across is the point of the layout; narrower viewports step down rather

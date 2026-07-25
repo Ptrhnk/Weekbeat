@@ -76,24 +76,30 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
           </button>
         </header>
 
-        {/* A season heading only appears once both seasons are in use, so a user
-            who never touches summer sees a plain grid of tiles. */}
+        {/* Both sections are always drawn, empty or not — they are the shape of
+            the screen, not a summary of what happens to exist. */}
         {groups.map((group) => (
           <section key={group.season} className="routine-overview__season">
-            {groups.length > 1 && <h3>{SEASON_LABELS[group.season]}</h3>}
-            <div className="routine-overview__grid">
-              {group.routines.map((routine) => (
-                <RoutineTile
-                  key={routine.id}
-                  routine={routine}
-                  instances={instancesByRoutine.get(routine.id) ?? NONE}
-                  templatesById={templatesById}
-                  active={routine.id === activeId}
-                  canDelete={routines.length > 1}
-                  onPick={(routineId) => void activate(routineId)}
-                />
-              ))}
-            </div>
+            <h3>{SEASON_LABELS[group.season]}</h3>
+            {group.routines.length === 0 ? (
+              <p className="routine-overview__empty">
+                No {SEASON_LABELS[group.season].toLowerCase()} routines yet.
+              </p>
+            ) : (
+              <div className="routine-overview__grid">
+                {group.routines.map((routine) => (
+                  <RoutineTile
+                    key={routine.id}
+                    routine={routine}
+                    instances={instancesByRoutine.get(routine.id) ?? NONE}
+                    templatesById={templatesById}
+                    active={routine.id === activeId}
+                    canDelete={routines.length > 1}
+                    onPick={(routineId) => void activate(routineId)}
+                  />
+                ))}
+              </div>
+            )}
           </section>
         ))}
       </div>
