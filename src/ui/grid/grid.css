@@ -41,8 +41,11 @@
   position: relative;
   border-top: 1px solid transparent;
 }
-/* Plus cursor on empty cells: reads as "add here", and hints the lasso too. */
-.day-column__slot:not(.day-column__slot--out-of-bounds) { cursor: crosshair; }
+/* Empty cells are not click-to-create targets by default — the way to fill one
+   is to drag an activity onto it — so they keep the plain arrow. Holding
+   Cmd/Ctrl arms the grid and the plus cursor appears. */
+.day-column__slot:not(.day-column__slot--out-of-bounds) { cursor: default; }
+.week-grid--creating .day-column__slot:not(.day-column__slot--out-of-bounds) { cursor: crosshair; }
 
 /* "Grid lines" on: draw the hourly rows only — never the :30 divisions. */
 .week-grid--hour-lines .day-column__slot,
@@ -137,14 +140,25 @@
 }
 .instance-block--editing { outline: 3px solid #ffffff; outline-offset: -2px; z-index: 3; }
 .instance-block--selected { outline: 3px dashed #facc15; outline-offset: -2px; z-index: 2; }
-.day-column__slot--over { background: rgba(147, 180, 255, 0.22); }
-
-/* Idle hover feedback. Empty slots preview a placement cell (the sketch's fill,
-   no outline); a placed activity lifts slightly. Instance blocks sit above the
-   slots as siblings, so hovering one never lights the slot beneath. */
-.day-column__slot:not(.day-column__slot--out-of-bounds):hover {
-  background: rgba(147, 180, 255, 0.14);
+/* Cell highlights are drawn by a pseudo-element inset 2px, matching the gutter
+   the instance blocks sit in — a lit slot lines up with the block that would
+   land in it instead of running edge to edge. */
+.day-column__slot::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
   border-radius: 6px;
+  pointer-events: none;
+  background: transparent;
+}
+.day-column__slot--over::before { background: rgba(147, 180, 255, 0.22); }
+
+/* Idle hover feedback. An empty slot previews a placement cell only while
+   Cmd/Ctrl arms the grid, since that is the only state where clicking it makes
+   something; a placed activity lifts slightly. Instance blocks sit above the
+   slots as siblings, so hovering one never lights the slot beneath. */
+.week-grid--creating .day-column__slot:not(.day-column__slot--out-of-bounds):hover::before {
+  background: rgba(147, 180, 255, 0.14);
 }
 .instance-block:hover { filter: brightness(1.1); }
 

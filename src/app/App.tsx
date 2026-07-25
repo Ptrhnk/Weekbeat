@@ -9,6 +9,8 @@ import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
 import type { Instance, Routine, Template, Weekday } from '@/domain/types'
 import { BatchInstancePanel } from '@/ui/instance/BatchInstancePanel'
+import { Toast } from '@/ui/common/Toast'
+import { MODIFIER_LABEL, useModifierKey } from '@/ui/common/useModifierKey'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { SelectionBadge } from '@/ui/grid/SelectionBadge'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
@@ -129,6 +131,9 @@ export function App() {
   const close = useUi((s) => s.close)
   const pendingPlacement = useUi((s) => s.pendingPlacement)
   const setPendingPlacement = useUi((s) => s.setPendingPlacement)
+  const showToast = useUi((s) => s.showToast)
+  // Cmd/Ctrl arms the grid for creating: cursor and slot hover change with it.
+  const creating = useModifierKey()
   const phone = usePhoneLayout()
   const [gridLines, setGridLines] = usePersistentToggle('calendizer:gridLines', true)
   const [zebra, setZebra] = usePersistentToggle('calendizer:zebraHours', false)
@@ -167,14 +172,20 @@ export function App() {
   const emptyPress = useRef<{ hadEditor: boolean; hadSelection: boolean }>({ hadEditor: false, hadSelection: false })
   const lasso = useLasso(
     (ids) => { setSelection(ids); setAnchor(null) },
-    (slot) => {
+    (slot, withModifier) => {
       const { hadEditor, hadSelection } = emptyPress.current
       if (hadSelection) { clearSelection(); return }
       if (hadEditor) { close(); return }
-      if (slot) {
-        open({ kind: 'new-template', at: slot })
-        setPendingPlacement({ ...slot, durationMin: 60 }) // 60 = the modal's default
+      if (!slot) return
+      // A bare click on the week is almost always a miss — the way to fill a
+      // slot is to drag an activity onto it. Say so instead of opening a modal
+      // the user did not ask for; ⌘/Ctrl is the deliberate "create here".
+      if (!withModifier) {
+        showToast(`Drag and drop an activity from the list — or ${MODIFIER_LABEL}-click an empty slot to create one here.`)
+        return
       }
+      open({ kind: 'new-template', at: slot })
+      setPendingPlacement({ ...slot, durationMin: 60 }) // 60 = the modal's default
     },
   )
 
@@ -311,6 +322,7 @@ export function App() {
           onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
         />
         <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
+        <Toast />
       </>
     )
   }
@@ -384,6 +396,7 @@ export function App() {
               instances={instances}
               showLines={gridLines}
               zebra={zebra}
+              creating={creating}
               editingInstanceId={editingInstanceId}
               pulseTemplateId={editingTemplateId}
               pendingPlacement={pendingPlacement}
@@ -407,6 +420,7 @@ export function App() {
       </main>
       {lasso.marquee}
       <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
+      <Toast />
     </PlannerDnd>
   )
 }

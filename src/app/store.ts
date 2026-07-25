@@ -16,6 +16,9 @@ type Editing =
  *  outline it and grow the outline as the modal's duration changes. */
 export type PendingPlacement = { weekday: number; startMin: number; durationMin: number }
 
+/** `id` rises on every call so re-showing the same message restarts its timer. */
+export type Toast = { id: number; message: string }
+
 type UiState = {
   editing: Editing
   pendingPlacement: PendingPlacement | null
@@ -26,6 +29,7 @@ type UiState = {
   draggingId: string | null
   /** Where the user has dragged the floating panel; shared so it survives close/open. */
   panelOffset: { x: number; y: number }
+  toast: Toast | null
   open: (editing: Editing) => void
   close: () => void
   setPendingPlacement: (placement: PendingPlacement | null) => void
@@ -34,6 +38,8 @@ type UiState = {
   clearSelection: () => void
   setDraggingId: (id: string | null) => void
   setPanelOffset: (offset: { x: number; y: number }) => void
+  showToast: (message: string) => void
+  dismissToast: () => void
 }
 
 export const useUi = create<UiState>((set) => ({
@@ -43,6 +49,7 @@ export const useUi = create<UiState>((set) => ({
   anchorId: null,
   draggingId: null,
   panelOffset: { x: 0, y: 0 },
+  toast: null,
   // Opening an editor is a single-item interaction, so it drops any group
   // selection — except the batch panel, which edits that very selection.
   open: (editing) => set((s) => ({
@@ -62,4 +69,6 @@ export const useUi = create<UiState>((set) => ({
   })),
   setDraggingId: (id) => set({ draggingId: id }),
   setPanelOffset: (offset) => set({ panelOffset: offset }),
+  showToast: (message) => set((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, message } })),
+  dismissToast: () => set({ toast: null }),
 }))

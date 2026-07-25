@@ -22,8 +22,12 @@ function slotOf(target: HTMLElement): SlotHit {
 
 export function useLasso(
   onSelect: (ids: string[]) => void,
-  /** A click (not a drag) on empty grid space; carries the slot if one was hit. */
-  onEmptyClick?: (slot: SlotHit) => void,
+  /**
+   * A click (not a drag) on empty grid space; carries the slot if one was hit,
+   * and whether Cmd/Ctrl was down on release — which is what separates "create
+   * here" from a bare click.
+   */
+  onEmptyClick?: (slot: SlotHit, withModifier: boolean) => void,
 ): {
   onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void
   marquee: ReactNode
@@ -75,7 +79,9 @@ export function useLasso(
       // A press that never became a drag is a click on empty space: hand the caller
       // the slot it landed on (create flow), or clear.
       if (!isDrag(e.clientX, e.clientY)) {
-        if (onEmptyClick) onEmptyClick(slotOf(target))
+        // Read the modifier off the release, not the press: holding ⌘ after
+        // pressing still reads as an intent to create.
+        if (onEmptyClick) onEmptyClick(slotOf(target), e.metaKey || e.ctrlKey)
         else onSelect([])
         return
       }

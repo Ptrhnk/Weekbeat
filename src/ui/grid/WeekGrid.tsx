@@ -16,6 +16,8 @@ export type WeekGridProps = {
   showLines?: boolean
   /** Shade alternating hours into soft bands instead of ruling lines. */
   zebra?: boolean
+  /** Cmd/Ctrl is down: empty slots offer to become a new activity. */
+  creating?: boolean
   editingInstanceId?: string
   /** While a template's editor is open, its instances pulse to show what it drives. */
   pulseTemplateId?: string
@@ -30,7 +32,7 @@ export type WeekGridProps = {
 }
 
 export function WeekGrid({
-  routine, templates, instances, showLines = true, zebra = false,
+  routine, templates, instances, showLines = true, zebra = false, creating = false,
   editingInstanceId, pulseTemplateId, pendingPlacement, selection, movingIds,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: WeekGridProps) {
@@ -62,6 +64,7 @@ export function WeekGrid({
     'week-grid',
     showLines ? 'week-grid--hour-lines' : '',
     zebra ? 'week-grid--zebra' : '',
+    creating ? 'week-grid--creating' : '',
   ].filter(Boolean).join(' ')
 
   return (
