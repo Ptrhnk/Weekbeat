@@ -87,11 +87,14 @@
   box-sizing: border-box;
   user-select: none;
   /* A transparent border insets the fill from the exact time-grid box, giving a
-     gutter between neighbours without shifting the block off its slot. */
+     gutter between neighbours without shifting the block off its slot. The
+     background must be clipped to the padding box or it paints straight through
+     the transparent border and no gutter appears at all. */
   border: 2px solid transparent;
   border-radius: 8px;
   /* Muted fill from the template colour, with a solid colour rail down the left. */
   background: color-mix(in srgb, var(--c) 30%, #16223f);
+  background-clip: padding-box;
   box-shadow: inset 4px 0 0 var(--c);
   padding: 5px 8px 5px 12px;
   overflow: hidden;
