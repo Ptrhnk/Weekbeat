@@ -52,7 +52,6 @@ import {
   Flower,
   Flower2,
   Folder,
-  Footprints,
   Gamepad2,
   Gift,
   Globe,
@@ -138,6 +137,7 @@ import {
   Wine,
   Zap,
 } from 'lucide-react'
+import { IconDental, IconRun, IconWalk } from '@tabler/icons-react'
 import type { ComponentType } from 'react'
 import type { IconStyle } from '@/domain/types'
 
@@ -161,11 +161,11 @@ export type IconCategory = { name: string; tab: string; icons: string[] }
 
 /** Monochrome Lucide icons, grouped into the picker's tabs. Values are Lucide names. */
 export const MONO_CATEGORIES: IconCategory[] = [
-  { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "footprints", "bike", "waves", "medal", "trophy", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat"] },
+  { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "walk", "run", "bike", "waves", "medal", "trophy", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat"] },
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "banknote", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat"] },
-  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "sink", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "toilet", "key-round", "house"] },
+  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "sink", "dental", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "flower", "hand-heart", "toilet", "key-round", "house"] },
   { name: "Nature & Travel", tab: "trees", icons: ["sprout", "trees", "tree-pine", "palmtree", "plane", "car", "train-front", "sun", "moon", "cloud", "leaf", "flower-2", "map", "compass", "globe", "bird", "dog", "cat", "fish", "luggage"] },
   { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "key", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
 ]
@@ -182,9 +182,12 @@ export const COLOR_CATEGORIES: IconCategory[] = [
 ]
 
 const ICON_MAP: Record<string, IconComponent> = {
+  // From Tabler (same outline style as Lucide), for glyphs Lucide lacks.
+  'walk': IconWalk,
+  'run': IconRun,
+  'dental': IconDental,
   'sink': Sink,
   "dumbbell": Dumbbell,
-  "footprints": Footprints,
   "bike": Bike,
   "waves": Waves,
   "medal": Medal,
@@ -340,8 +343,8 @@ export function defaultIcon(style: IconStyle): string {
  */
 const KEYWORDS: { words: string[]; mono: string; color: string }[] = [
   { words: ['wake', 'morning', 'sunrise'], mono: 'sun', color: '☀️' },
-  { words: ['walk', 'stroll'], mono: 'footprints', color: '🚶' },
-  { words: ['run', 'jog', 'running', 'sprint'], mono: 'footprints', color: '🏃' },
+  { words: ["walk", "stroll"], mono: "walk", color: "🚶" },
+  { words: ["run", "jog", "running", "sprint"], mono: "run", color: "🏃" },
   { words: ['gym', 'workout', 'exercise', 'lift', 'strength', 'training'], mono: 'dumbbell', color: '🏋️' },
   { words: ['yoga', 'stretch', 'meditate', 'meditation', 'mindful'], mono: 'heart-pulse', color: '🧘' },
   { words: ['bike', 'cycle', 'cycling'], mono: 'bike', color: '🚴' },
@@ -373,7 +376,7 @@ const KEYWORDS: { words: string[]; mono: string; color: string }[] = [
   { words: ['sleep', 'nap', 'rest', 'bedtime'], mono: 'bed', color: '😴' },
   { words: ['shower'], mono: 'shower-head', color: '🚿' },
   { words: ['bath', 'bathe'], mono: 'bath', color: '🛁' },
-  { words: ["teeth", "dental", "toothbrush", "brush teeth"], mono: "sink", color: "🪥" },
+  { words: ["teeth", "dental", "toothbrush", "brush teeth"], mono: "dental", color: "🪥" },
   { words: ['clean', 'cleaning', 'tidy', 'chores'], mono: 'spray-can', color: '🧹' },
   { words: ['laundry', 'wash', 'washing'], mono: 'washing-machine', color: '🧺' },
   { words: ['medicine', 'pill', 'meds', 'vitamins'], mono: 'pill', color: '💊' },
