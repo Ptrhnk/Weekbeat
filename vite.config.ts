@@ -4,6 +4,10 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
+  server: {
+    // Allow the quick-tunnel host used for phone demos (cloudflared/ngrok).
+    allowedHosts: ['.trycloudflare.com', '.ngrok-free.app', '.ngrok.app'],
+  },
   plugins: [
     react(),
     VitePWA({
