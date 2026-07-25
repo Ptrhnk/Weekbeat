@@ -185,7 +185,14 @@ export function App() {
     }
     async function onKey(event: KeyboardEvent) {
       const ui = useUi.getState()
-      if (event.key === 'Escape') { ui.clearSelection(); return }
+      // Escape closes any open panel/modal (New Activity → cancel, no creation) and
+      // drops the selection. Blur first so an edit panel still commits its rename.
+      if (event.key === 'Escape') {
+        (document.activeElement as HTMLElement | null)?.blur()
+        ui.clearSelection()
+        ui.close()
+        return
+      }
 
       // Never hijack typing in a field.
       const el = document.activeElement as HTMLElement | null
@@ -238,9 +245,10 @@ export function App() {
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
-  // While the New Activity sketch is up, arrows reposition it — even with the name
-  // field focused (we preventDefault): up/down ±30m, left/right ±1 day, kept inside
-  // the target day's bounds. Create places at wherever the sketch ended up.
+  // While the New Activity sketch is up, arrows drive it — even with the name field
+  // focused (we preventDefault). Plain: move (up/down ±30m, left/right ±1 day).
+  // Shift + up/down: resize the duration ±30m from the bottom edge. All kept inside
+  // the day's bounds. Create places at wherever the sketch ended up.
   useEffect(() => {
     if (!routine) return
     const ARROWS: Record<string, [number, number]> = {
@@ -249,8 +257,22 @@ export function App() {
     function onKey(event: KeyboardEvent) {
       const ui = useUi.getState()
       const pending = ui.pendingPlacement
+      if (!pending) return
+
+      // Shift + up/down resizes the sketch from its bottom edge; the start stays put.
+      if (event.shiftKey) {
+        if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
+        event.preventDefault()
+        const grow = event.key === 'ArrowDown' ? SLOT : -SLOT
+        const b = dayBounds(routine!, pending.weekday as Weekday)
+        const durationMin = Math.min(Math.max(SLOT, pending.durationMin + grow), b.end - pending.startMin)
+        ui.setPendingPlacement({ ...pending, durationMin })
+        return
+      }
+
+      // Plain arrows move the sketch: up/down ±30m, left/right ±1 day.
       const delta = ARROWS[event.key]
-      if (!pending || !delta) return
+      if (!delta) return
       event.preventDefault()
       const weekday = Math.min(Math.max(pending.weekday + delta[0], 0), 6) as Weekday
       const b = dayBounds(routine!, weekday)

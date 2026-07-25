@@ -291,23 +291,31 @@ export function NewTemplateDialog({
   const [icon, setIcon] = useState('') // no icon until the name suggests one
   const [iconChosen, setIconChosen] = useState(false)
   const [color, setColor] = useState(SWATCHES[0]!)
-  const [duration, setDuration] = useState(60)
+  const [localDuration, setLocalDuration] = useState(60)
 
-  // Grow the grid's placement outline to match the chosen duration (slot flow only),
-  // and clear it whenever this dialog goes away by any path.
+  // In the slot flow the sketch (store) owns the duration, so the picker, the
+  // Shift+arrow resize, and the created instance all read/write the same value.
+  // The palette flow keeps a plain local duration.
+  const pending = useUi((s) => s.pendingPlacement)
   const setPendingPlacement = useUi((s) => s.setPendingPlacement)
-  useEffect(() => {
-    if (!at) return
-    // Update the outline's height on a duration change while keeping wherever the
-    // arrows have since moved it (fall back to the clicked slot on first run).
+  const duration = at ? (pending?.durationMin ?? localDuration) : localDuration
+  const setDuration = (min: number) => {
+    if (!at) { setLocalDuration(min); return }
     const cur = useUi.getState().pendingPlacement
     setPendingPlacement({
       weekday: cur?.weekday ?? at.weekday,
       startMin: cur?.startMin ?? at.startMin,
-      durationMin: duration,
+      durationMin: min,
     })
-  }, [duration, at, setPendingPlacement])
-  useEffect(() => () => setPendingPlacement(null), [setPendingPlacement])
+  }
+  // Seed the outline for this slot on mount, clear it on unmount. Seeding here (not
+  // only from the click) keeps it alive through React's mount→cleanup→mount cycle.
+  useEffect(() => {
+    if (!at) return
+    setPendingPlacement({ weekday: at.weekday, startMin: at.startMin, durationMin: localDuration })
+    return () => setPendingPlacement(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [at, setPendingPlacement])
 
   // Until the user picks an icon themselves, every keystroke re-suggests one.
   function onName(value: string) {
@@ -317,16 +325,18 @@ export function NewTemplateDialog({
 
   async function create() {
     if (name.trim() === '') return
+    // In the slot flow the sketch owns the final duration (Shift+arrows may have
+    // resized it); the template default and the placed instance both take it.
+    const target = useUi.getState().pendingPlacement
+    const dur = at && target ? target.durationMin : localDuration
     const template = await repo.createTemplate({
       name: name.trim(),
       icon: icon || defaultIcon(iconStyle),
       color,
-      defaultDurationMin: duration,
+      defaultDurationMin: dur,
     })
-    // Opened from an empty slot: drop the freshly-made activity onto it — at
-    // wherever the sketch ended up, since arrows may have moved it since the click.
-    // A slot that can't hold it (day bounds) just leaves the activity in the palette.
-    const target = useUi.getState().pendingPlacement
+    // Opened from an empty slot: drop the freshly-made activity onto wherever the
+    // sketch ended up. A slot that can't hold it (day bounds) leaves it in the palette.
     if (target && routineId) {
       try {
         await repo.addInstance({
@@ -334,6 +344,7 @@ export function NewTemplateDialog({
           templateId: template.id,
           weekday: target.weekday as Weekday,
           startMin: target.startMin as Min,
+          durationMin: target.durationMin,
         })
       } catch {
         // out of bounds — activity created, nothing placed
