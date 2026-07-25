@@ -158,6 +158,9 @@ export async function createRoutine(input: {
     iconStyle: input.iconStyle ?? 'mono',
     publicToken: newToken(),
     isActive: true,
+    createdAt: now(),
+    // Creating a routine switches to it, which counts as using it.
+    lastUsedAt: now(),
     ...touched({}),
     deletedAt: null,
   }
@@ -188,6 +191,9 @@ export async function setActiveRoutine(id: string): Promise<void> {
         await db.routines.update(routine.id, touched({ isActive: shouldBeActive }))
       }
     }
+    // Stamped even when the target was already active, so re-opening a routine
+    // keeps it at the front of the last-used order.
+    await db.routines.update(id, touched({ lastUsedAt: now() }))
   })
 }
 
@@ -199,6 +205,10 @@ export async function duplicateRoutine(id: string, name: string): Promise<Routin
     name,
     publicToken: newToken(),
     isActive: true,
+    // The spread would otherwise carry the source's stamps onto a routine that
+    // was made just now and switched to just now.
+    createdAt: now(),
+    lastUsedAt: now(),
     ...touched({}),
     deletedAt: null,
   }

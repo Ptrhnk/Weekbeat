@@ -34,6 +34,13 @@ export type Routine = Synced & {
   iconStyle: IconStyle
   publicToken: string
   isActive: boolean
+  /**
+   * When the routine was made, and when it was last switched to. Both are
+   * optional because sync can deliver rows written before they existed; readers
+   * fall back to `updatedAt` via `routineCreatedAt` / `routineLastUsedAt`.
+   */
+  createdAt?: number
+  lastUsedAt?: number
 }
 
 export type Template = Synced & {

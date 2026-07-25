@@ -1,7 +1,11 @@
 import { Copy, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
+import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
 import * as repo from '@/data/repo'
+import {
+  ROUTINE_SORTS, ROUTINE_SORT_LABELS, isRoutineSort, sortRoutines,
+} from '@/domain/routineSort'
 import { format } from '@/domain/time'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { RoutineThumbnail } from './RoutineThumbnail'
@@ -25,6 +29,8 @@ export type RoutineOverviewProps = {
 export function RoutineOverview({ routines, activeId, templates, onClose, onNew }: RoutineOverviewProps) {
   const instancesByRoutine = useInstancesByRoutine()
   const templatesById = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates])
+  const [sort, setSort] = usePersistentChoice('calendizer:routineSort', 'newest', isRoutineSort)
+  const ordered = useMemo(() => sortRoutines(routines, sort), [routines, sort])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -49,6 +55,21 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
       >
         <header className="routine-overview__head">
           <h2>Routines</h2>
+
+          <div className="routine-overview__sort" role="group" aria-label="Sort routines">
+            {ROUTINE_SORTS.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className="routine-overview__sort-btn"
+                aria-pressed={sort === mode}
+                onClick={() => setSort(mode)}
+              >
+                {ROUTINE_SORT_LABELS[mode]}
+              </button>
+            ))}
+          </div>
+
           <button type="button" onClick={onNew}>+ New</button>
           <button type="button" aria-label="Close routines" onClick={onClose}>
             <X size={16} />
@@ -56,7 +77,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
         </header>
 
         <div className="routine-overview__grid">
-          {routines.map((routine) => {
+          {ordered.map((routine) => {
             const instances = instancesByRoutine.get(routine.id) ?? NONE
             const active = routine.id === activeId
             return (

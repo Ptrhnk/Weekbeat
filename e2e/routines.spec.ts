@@ -1,9 +1,13 @@
 import { expect, test } from '@playwright/test'
 
-/** Each test starts from a fresh seed. */
+/** Each test starts from a fresh seed — and a fresh sort choice, which lives in
+ *  localStorage and would otherwise carry over between tests. */
 test.beforeEach(async ({ page }) => {
   await page.goto('/')
-  await page.evaluate(() => indexedDB.deleteDatabase('calendizer'))
+  await page.evaluate(() => {
+    localStorage.clear()
+    indexedDB.deleteDatabase('calendizer')
+  })
   await page.reload()
   await expect(page.getByRole('columnheader', { name: 'Po' })).toBeVisible()
 })
@@ -38,6 +42,34 @@ test('the routine overview shows each routine as its own week and switches on cl
   await expect(overview).toBeHidden()
   await expect(page.getByRole('button', { name: 'Routine: Default' })).toBeVisible()
   await expect(page.getByText('Wake up').first()).toBeVisible()
+})
+
+test('the sort choice reorders the tiles and survives a reload', async ({ page }) => {
+  // "Alpha" is created second, so it is the newest but sorts first by name.
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByLabel('Name').fill('Alpha')
+  await page.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByRole('button', { name: 'Routine: Alpha' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Routine: Alpha' }).click()
+  const tiles = page.locator('.routine-tile__name')
+  await expect(page.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(tiles).toHaveText(['Alpha', 'Default'])
+
+  await page.getByRole('button', { name: 'Name' }).click()
+  await expect(tiles).toHaveText(['Alpha', 'Default'])
+
+  // Rename-free proof that the mode really changed: Default was made first, so
+  // "Last used" and "Newest" both lead with Alpha, while opening Default flips it.
+  await page.getByRole('button', { name: 'Default', exact: true }).click()
+  await page.getByRole('button', { name: 'Routine: Default' }).click()
+  await page.getByRole('button', { name: 'Last used' }).click()
+  await expect(tiles).toHaveText(['Default', 'Alpha'])
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Routine: Default' }).click()
+  await expect(page.getByRole('button', { name: 'Last used' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.routine-tile__name')).toHaveText(['Default', 'Alpha'])
 })
 
 test('Escape closes the routine overview without switching', async ({ page }) => {

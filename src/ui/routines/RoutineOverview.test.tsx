@@ -12,6 +12,7 @@ let templates: Template[]
 let active: Routine
 
 beforeEach(async () => {
+  localStorage.clear()
   await db.delete()
   await db.open()
   await seedIfEmpty()
@@ -137,5 +138,55 @@ describe('RoutineOverview', () => {
     renderOverview({ onNew })
     await userEvent.click(screen.getByRole('button', { name: '+ New' }))
     expect(onNew).toHaveBeenCalled()
+  })
+})
+
+describe('RoutineOverview sorting', () => {
+  /** Tile names in the order they are laid out. */
+  function tileOrder(): string[] {
+    return Array.from(document.querySelectorAll('.routine-tile__name')).map((el) => el.textContent ?? '')
+  }
+
+  beforeEach(() => {
+    // "Winter" was created after the seeded "Default", and was opened last.
+    routines = routines.map((r) =>
+      r.name === 'Default'
+        ? { ...r, createdAt: 100, lastUsedAt: 100 }
+        : { ...r, createdAt: 200, lastUsedAt: 200 },
+    )
+    active = routines.find((r) => r.name === 'Winter')!
+  })
+
+  it('starts on newest first', async () => {
+    renderOverview()
+    expect(screen.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tileOrder()).toEqual(['Winter', 'Default'])
+  })
+
+  it('reorders the tiles when another mode is picked', async () => {
+    renderOverview()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }))
+    expect(tileOrder()).toEqual(['Default', 'Winter'])
+
+    await userEvent.click(screen.getByRole('button', { name: 'Last used' }))
+    expect(tileOrder()).toEqual(['Winter', 'Default'])
+  })
+
+  it('remembers the mode across openings', async () => {
+    const first = renderOverview()
+    await userEvent.click(screen.getByRole('button', { name: 'Name' }))
+    first.unmount()
+
+    renderOverview()
+    expect(screen.getByRole('button', { name: 'Name' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tileOrder()).toEqual(['Default', 'Winter'])
+  })
+
+  it('falls back to newest when the stored mode is one this build does not offer', () => {
+    localStorage.setItem('calendizer:routineSort', 'by-vibes')
+    renderOverview()
+    expect(screen.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tileOrder()).toEqual(['Winter', 'Default'])
   })
 })

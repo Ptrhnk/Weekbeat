@@ -64,6 +64,27 @@ class CalendizerDB extends Dexie {
           }
         })
       })
+
+    // The routine overview can sort by creation and by last use, neither of
+    // which was ever recorded. `updatedAt` is the only timestamp these rows
+    // have, so it seeds both. Deliberately NOT marked dirty: the value is
+    // derived, every device derives the same one, and pushing it would dirty
+    // every routine on first load for nothing. `routineSort.ts` falls back the
+    // same way, which also covers rows synced down from an older device.
+    this.version(5)
+      .stores({
+        templates: 'id, updatedAt',
+        routines: 'id, updatedAt',
+        instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('routines').toCollection().modify((r: {
+          updatedAt?: number; createdAt?: number; lastUsedAt?: number
+        }) => {
+          if (r.createdAt === undefined) r.createdAt = r.updatedAt
+          if (r.lastUsedAt === undefined) r.lastUsedAt = r.updatedAt
+        })
+      })
   }
 }
 

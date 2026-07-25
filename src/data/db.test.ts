@@ -63,4 +63,26 @@ describe('db', () => {
     await db.open()
     expect((await db.routines.get('r1'))?.dayOverrides).toEqual({})
   })
+
+  it('v5 seeds createdAt and lastUsedAt from updatedAt, without dirtying the row', async () => {
+    await db.close()
+    await db.delete()
+    const old = new Dexie('calendizer')
+    old.version(4).stores(STORES)
+    await old.open()
+    await old.table('routines').add({
+      id: 'r1', name: 'X', timezone: 'UTC', dayStart: 480, dayEnd: 1410,
+      dayOverrides: {}, suggesterMode: 'tap-slot', iconStyle: 'color',
+      publicToken: 'tok', isActive: true, updatedAt: 4242, deletedAt: null, dirty: false,
+    })
+    old.close()
+
+    await db.open()
+    const migrated = await db.routines.get('r1')
+    expect(migrated?.createdAt).toBe(4242)
+    expect(migrated?.lastUsedAt).toBe(4242)
+    // A derived backfill must not queue every routine for a sync push.
+    expect(migrated?.dirty).toBe(false)
+    expect(migrated?.updatedAt).toBe(4242)
+  })
 })

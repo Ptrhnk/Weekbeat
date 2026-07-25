@@ -38,6 +38,13 @@ describe('createRoutine', () => {
     expect(second.isActive).toBe(true)
     expect((await db.routines.get(routine.id))?.isActive).toBe(false)
   })
+
+  it('stamps createdAt and lastUsedAt, which the overview sorts on', async () => {
+    const before = Date.now()
+    const { routine } = await fixture()
+    expect(routine.createdAt).toBeGreaterThanOrEqual(before)
+    expect(routine.lastUsedAt).toBeGreaterThanOrEqual(before)
+  })
 })
 
 describe('moveTemplateOrder', () => {
@@ -299,6 +306,14 @@ describe('duplicateRoutine', () => {
     expect(copy.publicToken).not.toBe(routine.publicToken)
     expect(await db.templates.count()).toBe(1)
   })
+
+  it('stamps the copy as new rather than inheriting the source timestamps', async () => {
+    const { routine } = await fixture()
+    await db.routines.update(routine.id, { createdAt: 1, lastUsedAt: 1 })
+    const copy = await repo.duplicateRoutine(routine.id, 'Copy')
+    expect(copy.createdAt).toBeGreaterThan(1)
+    expect(copy.lastUsedAt).toBeGreaterThan(1)
+  })
 })
 
 describe('deleteRoutine', () => {
@@ -342,6 +357,15 @@ describe('setActiveRoutine', () => {
     await repo.setActiveRoutine(routine.id)
     expect((await db.routines.get(routine.id))?.isActive).toBe(true)
     expect((await db.routines.get(other.id))?.isActive).toBe(false)
+  })
+
+  it('stamps lastUsedAt, even when the routine was already active', async () => {
+    const { routine } = await fixture()
+    await db.routines.update(routine.id, { lastUsedAt: 1 })
+
+    await repo.setActiveRoutine(routine.id)
+
+    expect((await db.routines.get(routine.id))?.lastUsedAt).toBeGreaterThan(1)
   })
 
   it('refuses to activate a deleted routine', async () => {
