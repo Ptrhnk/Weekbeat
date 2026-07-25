@@ -101,6 +101,22 @@ class CalendizerDB extends Dexie {
           if (r.season === undefined) r.season = 'winter'
         })
       })
+
+    // Pinning is gone. It last meant "protected from accidental movement", the
+    // guards were dropped when overlaps became legal, and the flag has had no
+    // effect since — so the field goes with it rather than riding along in every
+    // synced row forever.
+    this.version(7)
+      .stores({
+        templates: 'id, updatedAt',
+        routines: 'id, updatedAt',
+        instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('instances').toCollection().modify((i: { pinned?: boolean }) => {
+          delete i.pinned
+        })
+      })
   }
 }
 

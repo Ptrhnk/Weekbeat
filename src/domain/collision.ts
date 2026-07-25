@@ -52,10 +52,9 @@ export function findConflicts(instances: Instance[], placement: Placement): Inst
 /**
  * Whether a placement is legal, and what it would overlap.
  *
- * Overlaps never reject — including overlaps with a pinned instance. `pinned`
- * means "protected from accidental movement", not "reserves its ground": a
- * pinned instance cannot be dragged without first being unpinned, but anything
- * may be placed on top of it. Callers use `overlapping` to warn, not to block.
+ * Overlaps never reject: two activities may share a slot, and the grid lays
+ * them out side by side. Callers use `overlapping` to warn, not to block. Only
+ * the day's bounds, the 30-minute grid and a minimum length can refuse.
  */
 export function canPlace(routine: Routine, instances: Instance[], placement: Placement): PlacementResult {
   // Checked before alignment: 0 and -60 are both multiples of 30, and `overlaps`

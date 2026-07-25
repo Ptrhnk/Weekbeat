@@ -12,6 +12,13 @@ async function brusle() {
   return { template, instance }
 }
 
+/** Placed at its template's own length, so nothing is customised yet. */
+async function serralves() {
+  const template = (await db.templates.toArray()).find((t) => t.name === 'Serralves')!
+  const instance = (await db.instances.toArray()).find((i) => i.templateId === template.id)!
+  return { template, instance }
+}
+
 beforeEach(async () => {
   await db.delete()
   await db.open()
@@ -23,7 +30,7 @@ describe('InstancePopover', () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     expect(screen.getByText('Brusle')).toBeInTheDocument()
-    expect(screen.getByText(/Po 17:00–18:00/)).toBeInTheDocument()
+    expect(screen.getByText(/Ne 18:00–20:00/)).toBeInTheDocument()
   })
 
   it('holds no move or duration controls (that is what dragging is for)', async () => {
@@ -37,7 +44,7 @@ describe('InstancePopover', () => {
   })
 
   it('offers reset only once the duration is customised', async () => {
-    const { instance, template } = await brusle()
+    const { instance, template } = await serralves()
     const { rerender } = render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     expect(screen.queryByRole('button', { name: /reset/i })).not.toBeInTheDocument()
 

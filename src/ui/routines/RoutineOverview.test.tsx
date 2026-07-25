@@ -17,7 +17,7 @@ beforeEach(async () => {
   await db.open()
   await seedIfEmpty()
   await repo.createRoutine({ name: 'Winter' })
-  // The seed makes "Default" active; createRoutine flips that to the new one.
+  // The seed makes "Summer 2026" active; createRoutine flips that to the new one.
   active = (await db.routines.toArray()).find((r) => r.isActive)!
   routines = await db.routines.toArray()
   templates = await db.templates.toArray()
@@ -39,15 +39,15 @@ function renderOverview(props: Partial<Parameters<typeof RoutineOverview>[0]> = 
 describe('RoutineOverview', () => {
   it('shows a tile per routine and marks the active one', async () => {
     renderOverview()
-    expect(await screen.findByRole('button', { name: 'Default' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Summer 2026' })).toBeInTheDocument()
     const winter = screen.getByRole('button', { name: 'Winter' })
     expect(winter).toHaveAttribute('aria-current', 'true')
-    expect(screen.getByRole('button', { name: 'Default' })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('button', { name: 'Summer 2026' })).not.toHaveAttribute('aria-current')
   })
 
   it("draws each routine's own week, so tiles are told apart by shape", async () => {
     const { container } = renderOverview()
-    // The seeded Default routine has instances; the fresh Winter one has none.
+    // The seeded routine has instances; the fresh Winter one has none.
     await waitFor(() => {
       expect(container.querySelectorAll('.routine-thumb__block').length).toBeGreaterThan(0)
     })
@@ -58,8 +58,8 @@ describe('RoutineOverview', () => {
 
   it('counts the activities placed in each routine', async () => {
     renderOverview()
-    const tile = screen.getByRole('button', { name: 'Default' })
-    await waitFor(() => expect(within(tile).getByText(/31 activities/)).toBeInTheDocument())
+    const tile = screen.getByRole('button', { name: 'Summer 2026' })
+    await waitFor(() => expect(within(tile).getByText(/66 activities/)).toBeInTheDocument())
     expect(within(screen.getByRole('button', { name: 'Winter' })).getByText(/0 activities/)).toBeInTheDocument()
   })
 
@@ -78,30 +78,30 @@ describe('RoutineOverview', () => {
     const onClose = vi.fn()
     renderOverview({ onClose })
 
-    await userEvent.click(screen.getByRole('button', { name: 'duplicate Default' }))
+    await userEvent.click(screen.getByRole('button', { name: 'duplicate Summer 2026' }))
 
     await waitFor(async () => {
-      const copy = (await db.routines.toArray()).find((r) => r.name === 'Default copy')
+      const copy = (await db.routines.toArray()).find((r) => r.name === 'Summer 2026 copy')
       expect(copy).toBeDefined()
       // `duplicateRoutine` activates the copy, exactly as the bar's Duplicate
       // button does; the overview just stays open so the new tile is visible.
       expect(copy!.isActive).toBe(true)
       const copied = await db.instances.where('routineId').equals(copy!.id).count()
-      expect(copied).toBe(31)
+      expect(copied).toBe(66)
     })
     expect(onClose).not.toHaveBeenCalled()
   })
 
   it('deletes a routine only after confirmation', async () => {
     renderOverview()
-    const target = routines.find((r) => r.name === 'Default')!
+    const target = routines.find((r) => r.name === 'Summer 2026')!
 
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
-    await userEvent.click(screen.getByRole('button', { name: 'delete Default' }))
+    await userEvent.click(screen.getByRole('button', { name: 'delete Summer 2026' }))
     expect((await db.routines.get(target.id))?.deletedAt).toBeNull()
 
     confirm.mockReturnValue(true)
-    await userEvent.click(screen.getByRole('button', { name: 'delete Default' }))
+    await userEvent.click(screen.getByRole('button', { name: 'delete Summer 2026' }))
     await waitFor(async () => expect((await db.routines.get(target.id))?.deletedAt).not.toBeNull())
   })
 
@@ -148,11 +148,12 @@ describe('RoutineOverview sorting', () => {
   }
 
   beforeEach(() => {
-    // "Winter" was created after the seeded "Default", and was opened last.
+    // Both in one season, so the sort decides the order rather than the season
+    // split. "Winter" was created after the seeded routine, and opened last.
     routines = routines.map((r) =>
-      r.name === 'Default'
-        ? { ...r, createdAt: 100, lastUsedAt: 100 }
-        : { ...r, createdAt: 200, lastUsedAt: 200 },
+      r.name === 'Summer 2026'
+        ? { ...r, season: 'winter' as const, createdAt: 100, lastUsedAt: 100 }
+        : { ...r, season: 'winter' as const, createdAt: 200, lastUsedAt: 200 },
     )
     active = routines.find((r) => r.name === 'Winter')!
   })
@@ -160,17 +161,17 @@ describe('RoutineOverview sorting', () => {
   it('starts on newest first', async () => {
     renderOverview()
     expect(screen.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
-    expect(tileOrder()).toEqual(['Winter', 'Default'])
+    expect(tileOrder()).toEqual(['Winter', 'Summer 2026'])
   })
 
   it('reorders the tiles when another mode is picked', async () => {
     renderOverview()
 
     await userEvent.click(screen.getByRole('button', { name: 'Name' }))
-    expect(tileOrder()).toEqual(['Default', 'Winter'])
+    expect(tileOrder()).toEqual(['Summer 2026', 'Winter'])
 
     await userEvent.click(screen.getByRole('button', { name: 'Last used' }))
-    expect(tileOrder()).toEqual(['Winter', 'Default'])
+    expect(tileOrder()).toEqual(['Winter', 'Summer 2026'])
   })
 
   it('remembers the mode across openings', async () => {
@@ -180,14 +181,14 @@ describe('RoutineOverview sorting', () => {
 
     renderOverview()
     expect(screen.getByRole('button', { name: 'Name' })).toHaveAttribute('aria-pressed', 'true')
-    expect(tileOrder()).toEqual(['Default', 'Winter'])
+    expect(tileOrder()).toEqual(['Summer 2026', 'Winter'])
   })
 
   it('falls back to newest when the stored mode is one this build does not offer', () => {
     localStorage.setItem('calendizer:routineSort', 'by-vibes')
     renderOverview()
     expect(screen.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
-    expect(tileOrder()).toEqual(['Winter', 'Default'])
+    expect(tileOrder()).toEqual(['Winter', 'Summer 2026'])
   })
 
   it('sections the tiles by season, winter first', () => {
@@ -213,7 +214,7 @@ describe('RoutineOverview sorting', () => {
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(headings).toEqual(['Winter', 'Summer'])
     expect(screen.getByText('No summer routines yet.')).toBeInTheDocument()
-    expect(tileOrder()).toEqual(['Winter', 'Default'])
+    expect(tileOrder()).toEqual(['Winter', 'Summer 2026'])
   })
 
   it('files a routine with no season under winter', () => {

@@ -299,7 +299,6 @@ export async function addInstance(input: {
     startMin: input.startMin,
     durationMin,
     customDuration: input.durationMin !== undefined && input.durationMin !== template.defaultDurationMin,
-    pinned: false,
     ...touched({}),
     deletedAt: null,
   }
@@ -388,7 +387,7 @@ export async function repeatDaily(id: string): Promise<{ added: number }> {
 /**
  * Copy a set of instances to a position shifted by the same (weekday, start)
  * delta — the Alt-drag duplicate. The originals are untouched; each copy keeps
- * its template, duration and pinned state. All-or-nothing: if any copy would
+ * its template and duration. All-or-nothing: if any copy would
  * land out of bounds, none are created.
  */
 export async function copyInstances(
@@ -462,13 +461,6 @@ export async function resetInstanceDuration(id: string): Promise<void> {
     durationMin: template.defaultDurationMin,
     customDuration: false,
   }))
-}
-
-export async function setPinned(id: string, pinned: boolean): Promise<void> {
-  // No geometry check: overlapping a pinned instance is legal, so pinning one
-  // that already overlaps a neighbour creates nothing invalid.
-  await requireInstance(id)
-  await db.instances.update(id, touched({ pinned }))
 }
 
 export async function deleteInstance(id: string): Promise<void> {

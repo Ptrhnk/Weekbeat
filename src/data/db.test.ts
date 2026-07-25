@@ -34,7 +34,7 @@ describe('db', () => {
   it('queries instances by routine and weekday through the compound index', async () => {
     const base = {
       routineId: 'r1', templateId: 't1', startMin: 600 as Min, durationMin: 60,
-      customDuration: false, pinned: false,
+      customDuration: false,
       updatedAt: 1, deletedAt: null, dirty: true,
     }
     await db.instances.bulkAdd([

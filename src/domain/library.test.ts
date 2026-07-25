@@ -13,7 +13,7 @@ function instance(id: string, templateId: string): Instance {
   return {
     id, routineId: 'r1', templateId, weekday: 0 as Weekday,
     startMin: 600 as Min, durationMin: 60,
-    customDuration: false, pinned: false,
+    customDuration: false,
     updatedAt: 0, deletedAt: null, dirty: false,
   }
 }

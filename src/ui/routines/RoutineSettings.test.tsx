@@ -25,8 +25,8 @@ function view(props: Partial<Parameters<typeof RoutineSettings>[0]> = {}) {
 describe('RoutineSettings', () => {
   it('shows the current bounds as times', () => {
     view()
-    expect((screen.getByLabelText('Day starts') as HTMLInputElement).value).toBe('08:00')
-    expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('00:00')
+    expect((screen.getByLabelText('Day starts') as HTMLInputElement).value).toBe('09:00')
+    expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('00:30')
   })
 
   it('autosaves the icon style on click', async () => {
@@ -38,15 +38,15 @@ describe('RoutineSettings', () => {
   it('steps the day start down in 30-minute increments and saves', async () => {
     view()
     await userEvent.click(screen.getByRole('button', { name: 'Day starts down' }))
-    await waitFor(async () => expect((await db.routines.get(routine.id))?.dayStart).toBe(450)) // 07:30
-    expect((screen.getByLabelText('Day starts') as HTMLInputElement).value).toBe('07:30')
+    await waitFor(async () => expect((await db.routines.get(routine.id))?.dayStart).toBe(510)) // 08:30
+    expect((screen.getByLabelText('Day starts') as HTMLInputElement).value).toBe('08:30')
   })
 
   it('allows a day end past midnight', async () => {
     view()
-    await userEvent.click(screen.getByRole('button', { name: 'Day ends up' })) // 1440 → 1470
-    await waitFor(async () => expect((await db.routines.get(routine.id))?.dayEnd).toBe(1470))
-    expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('00:30')
+    await userEvent.click(screen.getByRole('button', { name: 'Day ends up' })) // 1470 → 1500
+    await waitFor(async () => expect((await db.routines.get(routine.id))?.dayEnd).toBe(1500))
+    expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('01:00')
   })
 
   it('autosaves the suggester mode', async () => {
@@ -71,12 +71,13 @@ describe('RoutineSettings', () => {
 
   it('moves the routine to the other season, saving immediately', async () => {
     view()
-    expect(screen.getByRole('button', { name: 'Winter' })).toHaveAttribute('aria-pressed', 'true')
-
-    await userEvent.click(screen.getByRole('button', { name: 'Summer' }))
-
-    await waitFor(async () => expect((await db.routines.get(routine.id))?.season).toBe('summer'))
+    // The seeded routine is a summer one.
     expect(screen.getByRole('button', { name: 'Summer' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Winter' }))
+
+    await waitFor(async () => expect((await db.routines.get(routine.id))?.season).toBe('winter'))
+    expect(screen.getByRole('button', { name: 'Winter' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('offers delete only when another routine can take over', () => {

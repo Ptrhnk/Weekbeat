@@ -13,7 +13,7 @@ function inst(over: Partial<Instance> & { id: string }): Instance {
   return {
     routineId: 'r1', templateId: 't1', weekday: 0 as Weekday,
     startMin: 600 as Min, durationMin: 60,
-    customDuration: false, pinned: false,
+    customDuration: false,
     updatedAt: 0, deletedAt: null, dirty: false,
     ...over,
   }
@@ -108,10 +108,10 @@ describe('applyDurationChange clamping edge cases', () => {
 })
 
 describe('applyDurationChange grows across neighbours', () => {
-  it('grows straight over a pinned instance, since overlaps are allowed', () => {
+  it('grows straight over a neighbour, since overlaps are allowed', () => {
     const week = [
       inst({ id: 'a', startMin: 600 as Min, durationMin: 30 }),
-      inst({ id: 'p', templateId: 't9', startMin: 690 as Min, durationMin: 60, pinned: true }),
+      inst({ id: 'p', templateId: 't9', startMin: 690 as Min, durationMin: 60 }),
     ]
     const { updates, clamped } = applyDurationChange(routine, week, 't1', 180, 'all')
     expect(updates).toEqual([{ id: 'a', durationMin: 180, customDuration: false }])

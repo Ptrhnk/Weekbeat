@@ -23,44 +23,44 @@ async function dragTo(page: Page, source: string, target: string) {
 test('Cmd-click builds a group and drags them together', async ({ page }) => {
   const col = page.getByTestId('day-column-0')
   const wake = col.locator('[data-instance-id]', { hasText: 'Wake up' })
-  const kardio = col.locator('[data-instance-id]', { hasText: 'Kardio' })
+  const hygiene = col.locator('[data-instance-id]', { hasText: 'Hygiene' })
 
   // Plain click selects the first; Cmd/Ctrl-click adds the second → both.
   await wake.click()
-  await kardio.click({ modifiers: ['ControlOrMeta'] })
+  await hygiene.click({ modifiers: ['ControlOrMeta'] })
   await expect(wake).toHaveClass(/instance-block--selected/)
-  await expect(kardio).toHaveClass(/instance-block--selected/)
+  await expect(hygiene).toHaveClass(/instance-block--selected/)
   await expect(page.getByText('2 selected')).toBeVisible()
 
-  const kardioTopBefore = (await kardio.boundingBox())!.y
+  const hygieneTopBefore = (await hygiene.boundingBox())!.y
   const wid = await wake.getAttribute('data-instance-id')
-  // Drag the wake block down; the kardio block, selected with it, must follow.
+  // Drag the wake block down; the hygiene block, selected with it, must follow.
   await dragTo(page, `[data-instance-id="${wid}"]`, '[data-testid="day-column-0"] [data-slot-start="780"]')
 
   await expect(async () => {
-    expect((await kardio.boundingBox())!.y).toBeGreaterThan(kardioTopBefore)
+    expect((await hygiene.boundingBox())!.y).toBeGreaterThan(hygieneTopBefore)
   }).toPass()
 
   // The group move survives a reload.
   await page.reload()
   await expect(page.getByRole('columnheader', { name: 'Po' })).toBeVisible()
   await expect(async () => {
-    expect((await page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Kardio' })
-      .boundingBox())!.y).toBeGreaterThan(kardioTopBefore)
+    expect((await page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Hygiene' })
+      .boundingBox())!.y).toBeGreaterThan(hygieneTopBefore)
   }).toPass()
 })
 
 test('Shift-click selects the range between the anchor and the target', async ({ page }) => {
   const col = page.getByTestId('day-column-0')
-  const wake = col.locator('[data-instance-id]', { hasText: 'Wake up' })      // 08:30
-  const breakfast = col.locator('[data-instance-id]', { hasText: 'Breakfast' }) // 09:30
-  const kardio = col.locator('[data-instance-id]', { hasText: 'Kardio' })      // 09:00 (between)
+  const wake = col.locator('[data-instance-id]', { hasText: 'Wake up' })        // 09:00
+  const breakfast = col.locator('[data-instance-id]', { hasText: 'Breakfast' })  // 09:30 (between)
+  const hygiene = col.locator('[data-instance-id]', { hasText: 'Hygiene' })      // 10:00
 
   await wake.click()                                  // anchor
-  await breakfast.click({ modifiers: ['Shift'] })     // range Monday 08:30..09:30
+  await hygiene.click({ modifiers: ['Shift'] })       // range Monday 09:00..10:00
   await expect(wake).toHaveClass(/instance-block--selected/)
-  await expect(kardio).toHaveClass(/instance-block--selected/)      // in between
-  await expect(breakfast).toHaveClass(/instance-block--selected/)
+  await expect(breakfast).toHaveClass(/instance-block--selected/)   // in between
+  await expect(hygiene).toHaveClass(/instance-block--selected/)
   await expect(page.getByText('3 selected')).toBeVisible()
 })
 
@@ -69,11 +69,13 @@ test('Lasso over the grid selects the instances it covers', async ({ page }) => 
   const wake = col.locator('[data-instance-id]', { hasText: 'Wake up' })
   const box = (await col.boundingBox())!
 
-  // Drag a marquee down the Monday morning block of events (top of the column).
-  await page.mouse.move(box.x + box.width / 2, box.y + 4)
+  // The day now opens straight onto the morning stack, so a marquee cannot start
+  // at the top of the column without pressing a block. Start in the empty
+  // afternoon and drag up through the stack instead.
+  await page.mouse.move(box.x + box.width / 2, box.y + 530)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width / 2, box.y + 90, { steps: 4 })
-  await page.mouse.move(box.x + box.width / 2, box.y + 160, { steps: 6 })
+  await page.mouse.move(box.x + box.width / 2, box.y + 300, { steps: 4 })
+  await page.mouse.move(box.x + box.width / 2, box.y + 4, { steps: 6 })
   await page.mouse.up()
 
   await expect(wake).toHaveClass(/instance-block--selected/)
@@ -82,81 +84,81 @@ test('Lasso over the grid selects the instances it covers', async ({ page }) => 
 
 test('Cmd/Ctrl+D duplicates the selected instance to the next day', async ({ page }) => {
   const monday = page.getByTestId('day-column-0')
-  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
-  await brusle.click() // select (opens editor → keyboard target)
+  const workout = monday.locator('[data-instance-id]', { hasText: 'Workout' })
+  await workout.click() // select (opens editor → keyboard target)
   await page.keyboard.press('ControlOrMeta+d')
 
-  await expect(monday.getByText('Brusle')).toHaveCount(1) // original stays
-  await expect(page.getByTestId('day-column-1').getByText('Brusle')).toHaveCount(1) // copy on Tuesday
+  await expect(monday.getByText('Workout')).toHaveCount(1) // original stays
+  await expect(page.getByTestId('day-column-1').getByText('Workout')).toHaveCount(1) // copy on Tuesday
 
   // The copy is now focused, so a second press walks it to Wednesday.
   await page.keyboard.press('ControlOrMeta+d')
-  await expect(page.getByTestId('day-column-2').getByText('Brusle')).toHaveCount(1)
-  await expect(monday.getByText('Brusle')).toHaveCount(1) // still just one on Monday
+  await expect(page.getByTestId('day-column-2').getByText('Workout')).toHaveCount(1)
+  await expect(monday.getByText('Workout')).toHaveCount(1) // still just one on Monday
 })
 
 test('Cmd/Ctrl+Z undoes an edit and Shift+Z redoes it', async ({ page }) => {
   const monday = page.getByTestId('day-column-0')
-  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
-  const topBefore = (await brusle.boundingBox())!.y
+  const workout = monday.locator('[data-instance-id]', { hasText: 'Workout' })
+  const topBefore = (await workout.boundingBox())!.y
 
-  await brusle.click()
+  await workout.click()
   await page.waitForTimeout(400) // let the pre-edit snapshot settle as the baseline
   await page.keyboard.press('ArrowDown') // move +30 min
   await expect(async () => {
-    expect((await brusle.boundingBox())!.y).toBeGreaterThan(topBefore)
+    expect((await workout.boundingBox())!.y).toBeGreaterThan(topBefore)
   }).toPass()
   await page.waitForTimeout(400) // record the edit as an undo step
 
   await page.keyboard.press('ControlOrMeta+z') // undo → back to the start
   await expect(async () => {
-    expect((await brusle.boundingBox())!.y).toBeLessThanOrEqual(topBefore)
+    expect((await workout.boundingBox())!.y).toBeLessThanOrEqual(topBefore)
   }).toPass()
   await page.waitForTimeout(400) // let the restore re-baseline before redo
 
   await page.keyboard.press('ControlOrMeta+Shift+z') // redo → moved again
   await expect(async () => {
-    expect((await brusle.boundingBox())!.y).toBeGreaterThan(topBefore)
+    expect((await workout.boundingBox())!.y).toBeGreaterThan(topBefore)
   }).toPass()
 })
 
 test('Alt-dragging an instance duplicates it, leaving the original', async ({ page }) => {
   const monday = page.getByTestId('day-column-0')
-  await expect(monday.getByText('Brusle')).toHaveCount(1)
+  await expect(monday.getByText('Workout')).toHaveCount(1)
 
-  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
-  const id = await brusle.getAttribute('data-instance-id')
+  const workout = monday.locator('[data-instance-id]', { hasText: 'Workout' })
+  const id = await workout.getAttribute('data-instance-id')
   await page.keyboard.down('Alt')
   await dragTo(page, `[data-instance-id="${id}"]`, '[data-testid="day-column-2"] [data-slot-start="660"]')
   await page.keyboard.up('Alt')
 
   // Original stays on Monday; a copy appears on Wednesday.
-  await expect(monday.getByText('Brusle')).toHaveCount(1)
-  await expect(page.getByTestId('day-column-2').getByText('Brusle')).toHaveCount(1)
+  await expect(monday.getByText('Workout')).toHaveCount(1)
+  await expect(page.getByTestId('day-column-2').getByText('Workout')).toHaveCount(1)
 })
 
 test('arrow keys move the selected instance, Backspace removes it', async ({ page }) => {
   const monday = page.getByTestId('day-column-0')
-  const brusle = monday.locator('[data-instance-id]', { hasText: 'Brusle' })
-  const topBefore = (await brusle.boundingBox())!.y
+  const workout = monday.locator('[data-instance-id]', { hasText: 'Workout' })
+  const topBefore = (await workout.boundingBox())!.y
 
-  await brusle.click() // opens the editor → this instance is the keyboard target
+  await workout.click() // opens the editor → this instance is the keyboard target
   await page.keyboard.press('ArrowDown') // +30 min
   await expect(async () => {
-    expect((await brusle.boundingBox())!.y).toBeGreaterThan(topBefore)
+    expect((await workout.boundingBox())!.y).toBeGreaterThan(topBefore)
   }).toPass()
 
   await page.keyboard.press('ArrowRight') // move to Tuesday
-  await expect(monday.getByText('Brusle')).toHaveCount(0)
-  await expect(page.getByTestId('day-column-1').getByText('Brusle')).toHaveCount(1)
+  await expect(monday.getByText('Workout')).toHaveCount(0)
+  await expect(page.getByTestId('day-column-1').getByText('Workout')).toHaveCount(1)
 
   await page.keyboard.press('Backspace') // remove it
-  await expect(page.getByTestId('day-column-1').getByText('Brusle')).toHaveCount(0)
+  await expect(page.getByTestId('day-column-1').getByText('Workout')).toHaveCount(0)
 })
 
 test('shows a drop indicator while dragging an instance', async ({ page }) => {
-  const brusle = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Brusle' })
-  const a = (await brusle.boundingBox())!
+  const workout = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Workout' })
+  const a = (await workout.boundingBox())!
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
   await page.mouse.down()
   await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2 + 40, { steps: 5 })
@@ -175,7 +177,8 @@ test('template editor autosaves the name and closes on click-away', async ({ pag
   const name = page.getByLabel('Name')
   await name.fill('Pianko')
   // Click away on empty grid space — not another editable — closes the panel.
-  await page.getByTestId('day-column-4').click({ position: { x: 4, y: 4 } })
+  // 17:00 on Friday, an empty slot between Serralves and the evening workout.
+  await page.getByTestId('day-column-4').click({ position: { x: 4, y: 530 } })
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('[data-testid^="template-card-"]', { hasText: 'Pianko' })).toHaveCount(1)

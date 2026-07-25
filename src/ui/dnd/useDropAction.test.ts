@@ -35,13 +35,13 @@ describe('performDrop', () => {
     expect(moved?.startMin).toBe(660)
   })
 
-  it('allows a drop onto a pinned instance', async () => {
+  it('allows a drop onto an occupied slot', async () => {
     const piano = (await db.templates.toArray()).find((t) => t.name === 'Piano')!
-    // 08:30 Monday is the pinned wake-up block; landing on it is legal.
-    const result = await performDrop(await routineId(), `template:${piano.id}`, `slot:0:510`)
+    // 09:00 Monday already holds the wake-up block; overlapping it is legal.
+    const result = await performDrop(await routineId(), `template:${piano.id}`, `slot:0:540`)
     expect(result).toEqual({ ok: true })
     const added = (await db.instances.toArray())
-      .find((i) => i.templateId === piano.id && i.weekday === 0 && i.startMin === 510)
+      .find((i) => i.templateId === piano.id && i.weekday === 0 && i.startMin === 540)
     expect(added).toBeDefined()
   })
 
@@ -58,8 +58,10 @@ describe('performDrop', () => {
     expect(await performDrop(await routineId(), `template:${piano.id}`, 'garbage')).toEqual({ ok: true })
   })
 
-  it('moves a formerly-pinned instance (pinning no longer blocks moves)', async () => {
-    const wake = (await db.instances.toArray()).find((i) => i.pinned)!
+  it('moves an instance out of the morning stack', async () => {
+    const wakeTemplate = (await db.templates.toArray()).find((t) => t.name === 'Wake up / walk')!
+    const wake = (await db.instances.toArray())
+      .find((i) => i.templateId === wakeTemplate.id && i.weekday === 0)!
     const result = await performDrop(await routineId(), `instance:${wake.id}`, `slot:0:1080`)
     expect(result.ok).toBe(true)
     expect((await db.instances.get(wake.id))?.startMin).toBe(1080)

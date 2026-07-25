@@ -29,8 +29,8 @@ describe('TemplatePalette', () => {
 
   it('shows each template duration in hours and minutes', () => {
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
-    expect(screen.getByText('4h')).toBeInTheDocument()      // Work, 240
-    expect(screen.getByText('1h30')).toBeInTheDocument()    // Hrazda, 90
+    expect(screen.getByText('3h')).toBeInTheDocument()      // Movie, 180
+    expect(screen.getByText('1h30')).toBeInTheDocument()    // Workout, 90
     expect(screen.getAllByText('30m').length).toBeGreaterThan(0)
   })
 

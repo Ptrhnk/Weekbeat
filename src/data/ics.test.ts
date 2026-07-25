@@ -23,7 +23,7 @@ function inst(o: {
   return {
     id: o.id, routineId: 'r1', templateId: o.templateId, weekday: o.weekday,
     startMin: o.startMin as Min, durationMin: o.durationMin,
-    customDuration: false, pinned: false, updatedAt: 1, deletedAt: o.deletedAt ?? null, dirty: false,
+    customDuration: false, updatedAt: 1, deletedAt: o.deletedAt ?? null, dirty: false,
   }
 }
 

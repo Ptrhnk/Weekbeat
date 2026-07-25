@@ -7,8 +7,8 @@ import * as repo from '@/data/repo'
 import { COLOR_CATEGORIES, MONO_CATEGORIES, suggestIcon } from '@/ui/icons/icons'
 import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
 
-async function hrazda() {
-  return (await db.templates.toArray()).find((t) => t.name === 'Hrazda')!
+async function workout() {
+  return (await db.templates.toArray()).find((t) => t.name === 'Workout')!
 }
 
 beforeEach(async () => {
@@ -19,7 +19,7 @@ beforeEach(async () => {
 
 describe('TemplateEditor', () => {
   it('saves the name on blur', async () => {
-    const template = await hrazda()
+    const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
 
     const name = screen.getByLabelText('Name')
@@ -32,7 +32,7 @@ describe('TemplateEditor', () => {
   })
 
   it('blurs and saves the name when the panel itself is pressed', async () => {
-    const template = await hrazda()
+    const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     const name = screen.getByLabelText('Name')
     name.focus()
@@ -46,16 +46,16 @@ describe('TemplateEditor', () => {
   })
 
   it('switches category and saves the icon on click, immediately', async () => {
-    const template = await hrazda()
+    const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    // 🎹 lives in the Music/Art category, not the default (Hrazda's 🤸 → Sport).
+    // 🎹 lives in the Music/Art category, not the default (Workout's dumbbell → Sport).
     await userEvent.click(screen.getByRole('tab', { name: /music/i }))
     await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
   })
 
   it('offers the monochrome (Lucide) set and saves a lucide-named icon', async () => {
-    const template = await hrazda()
+    const template = await workout()
     render(<TemplateEditor template={template} iconStyle="mono" onClose={vi.fn()} />)
     // Mono grid shows Lucide names; pick one from the default (Sport) tab.
     await userEvent.click(screen.getByRole('button', { name: 'icon dumbbell' }))
@@ -63,7 +63,7 @@ describe('TemplateEditor', () => {
   })
 
   it('opens on the category holding the current icon and labels it', async () => {
-    const template = await hrazda() // icon 🤸, in Sport
+    const template = await workout() // icon 🤸, in Sport
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     const tab = screen.getByRole('tab', { name: /sport/i })
     expect(tab).toHaveAttribute('aria-selected', 'true')
@@ -72,14 +72,14 @@ describe('TemplateEditor', () => {
   })
 
   it('saves the colour on swatch click, immediately', async () => {
-    const template = await hrazda()
+    const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByLabelText('colour #2563EB'))
     await waitFor(async () => expect((await db.templates.get(template.id))?.color).toBe('#2563EB'))
   })
 
   it('prompts for duration propagation only on close, not on every change', async () => {
-    const template = await hrazda()
+    const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
 
     await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
@@ -88,7 +88,7 @@ describe('TemplateEditor', () => {
 
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
     expect(await screen.findByText(/apply the new duration/i)).toBeInTheDocument()
-    // Hrazda is placed twice in the seed, neither customised.
+    // Workout is placed twice in the seed, neither customised.
     expect(screen.getByRole('button', { name: /all 2 instances/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /2 unmodified/i })).toBeInTheDocument()
   })
@@ -110,7 +110,7 @@ describe('TemplateEditor', () => {
   })
 
   it('closes without prompting when the duration is unchanged', async () => {
-    const template = await hrazda()
+    const template = await workout()
     const onClose = vi.fn()
     render(<TemplateEditor template={template} onClose={onClose} />)
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
@@ -119,7 +119,7 @@ describe('TemplateEditor', () => {
   })
 
   it('applies to unmodified instances only', async () => {
-    const template = await hrazda()
+    const template = await workout()
     const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
     await repo.resizeInstance(placed[0]!.id, 60) // customise one
 
@@ -137,7 +137,7 @@ describe('TemplateEditor', () => {
   })
 
   it('leaves instances alone when choosing template only', async () => {
-    const template = await hrazda()
+    const template = await workout()
     const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
 
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
@@ -151,7 +151,7 @@ describe('TemplateEditor', () => {
   })
 
   it('no longer carries archive or delete buttons (those moved to the card)', async () => {
-    const template = await hrazda()
+    const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     expect(screen.queryByRole('button', { name: /archive/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()

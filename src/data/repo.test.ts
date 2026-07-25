@@ -71,25 +71,9 @@ describe('addInstance', () => {
     })
     expect(instance.durationMin).toBe(60)
     expect(instance.customDuration).toBe(false)
-    expect(instance.pinned).toBe(false)
   })
 
-  it('allows placing onto a pinned instance', async () => {
-    const { routine, template } = await fixture()
-    const first = await repo.addInstance({
-      routineId: routine.id, templateId: template.id,
-      weekday: 0 as Weekday, startMin: 600 as Min,
-    })
-    await repo.setPinned(first.id, true)
-    await expect(
-      repo.addInstance({
-        routineId: routine.id, templateId: template.id,
-        weekday: 0 as Weekday, startMin: 630 as Min,
-      }),
-    ).resolves.toBeDefined()
-  })
-
-  it('allows an overlap with a free instance', async () => {
+  it('allows placing onto an occupied slot', async () => {
     const { routine, template } = await fixture()
     await repo.addInstance({
       routineId: routine.id, templateId: template.id,
@@ -399,10 +383,6 @@ describe('every mutation stamps updatedAt and dirty', () => {
     expect((await db.instances.get(instance.id))?.dirty).toBe(true)
 
     await db.instances.update(instance.id, { dirty: false })
-    await repo.setPinned(instance.id, true)
-    expect((await db.instances.get(instance.id))?.dirty).toBe(true)
-
-    await db.instances.update(instance.id, { dirty: false })
     await repo.deleteInstance(instance.id)
     const final = await db.instances.get(instance.id)
     expect(final?.dirty).toBe(true)
@@ -427,31 +407,6 @@ describe('moveInstance', () => {
       routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
     })
     await expect(repo.moveInstance(instance.id, 0 as Weekday, 630 as Min)).resolves.toBeUndefined()
-  })
-})
-
-describe('setPinned', () => {
-  it('pins an instance that already overlaps another', async () => {
-    const { routine, template } = await fixture()
-    const first = await repo.addInstance({
-      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
-    })
-    await repo.addInstance({
-      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 630 as Min,
-    })
-    await expect(repo.setPinned(first.id, true)).resolves.toBeUndefined()
-    expect((await db.instances.get(first.id))?.pinned).toBe(true)
-  })
-
-  it('round-trips pinning and unpinning', async () => {
-    const { routine, template } = await fixture()
-    const instance = await repo.addInstance({
-      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
-    })
-    await repo.setPinned(instance.id, true)
-    expect((await db.instances.get(instance.id))?.pinned).toBe(true)
-    await repo.setPinned(instance.id, false)
-    expect((await db.instances.get(instance.id))?.pinned).toBe(false)
   })
 })
 
@@ -554,7 +509,6 @@ describe('soft-deleted rows are not live', () => {
     await repo.deleteInstance(instance.id)
     await expect(repo.moveInstance(instance.id, 1 as Weekday, 600 as Min)).rejects.toThrow(/not found/i)
     await expect(repo.resizeInstance(instance.id, 120)).rejects.toThrow(/not found/i)
-    await expect(repo.setPinned(instance.id, true)).rejects.toThrow(/not found/i)
   })
 
   it('refuses to duplicate a deleted routine', async () => {
@@ -569,7 +523,6 @@ describe('soft-deleted rows are not live', () => {
     const first = await repo.addInstance({
       routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
     })
-    await repo.setPinned(first.id, true)
     await repo.deleteInstance(first.id)
     await expect(
       repo.addInstance({
@@ -580,12 +533,8 @@ describe('soft-deleted rows are not live', () => {
 })
 
 describe('duplicateRoutine', () => {
-  it('preserves pinned state and custom durations, and activates the copy', async () => {
+  it('preserves custom durations and activates the copy', async () => {
     const { routine, template } = await fixture()
-    const pinned = await repo.addInstance({
-      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
-    })
-    await repo.setPinned(pinned.id, true)
     const custom = await repo.addInstance({
       routineId: routine.id, templateId: template.id, weekday: 1 as Weekday, startMin: 600 as Min,
     })
@@ -594,7 +543,6 @@ describe('duplicateRoutine', () => {
     const copy = await repo.duplicateRoutine(routine.id, 'Copy')
     const copied = await db.instances.where('routineId').equals(copy.id).toArray()
 
-    expect(copied.filter((i) => i.pinned)).toHaveLength(1)
     expect(copied.find((i) => i.customDuration)?.durationMin).toBe(90)
     expect(copy.isActive).toBe(true)
     expect(copy.deletedAt).toBeNull()

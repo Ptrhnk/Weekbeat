@@ -6,7 +6,7 @@ function inst(id: string, weekday: number, startMin: number, durationMin: number
   return {
     id, routineId: 'r1', templateId: 't1', weekday: weekday as Weekday,
     startMin: startMin as Min, durationMin,
-    customDuration: false, pinned: false,
+    customDuration: false,
     updatedAt: 0, deletedAt: null, dirty: false,
   }
 }

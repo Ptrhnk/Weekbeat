@@ -5,7 +5,7 @@ import type { Instance, Min, Weekday } from './types'
 function inst(id: string, weekday: Weekday, startMin: number): Instance {
   return {
     id, routineId: 'r', templateId: 't', weekday, startMin: startMin as Min,
-    durationMin: 30, customDuration: false, pinned: false, updatedAt: 1, deletedAt: null, dirty: true,
+    durationMin: 30, customDuration: false, updatedAt: 1, deletedAt: null, dirty: true,
   }
 }
 

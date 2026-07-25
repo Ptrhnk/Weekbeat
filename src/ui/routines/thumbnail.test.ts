@@ -46,7 +46,6 @@ function instance(weekday: Weekday, startMin: number, durationMin: number, templ
     startMin: startMin as Min,
     durationMin,
     customDuration: false,
-    pinned: false,
     updatedAt: 0,
     deletedAt: null,
     dirty: false,

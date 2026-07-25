@@ -34,8 +34,8 @@ export function affectedInstances(
  * slot grid, so the result is always a legal duration. May return 0 when there
  * is no room at all.
  *
- * Only the day's end constrains growth. Overlapping a neighbour — pinned or
- * not — is allowed, so nothing else needs consulting.
+ * Only the day's end constrains growth. Overlapping a neighbour is allowed, so
+ * nothing else needs consulting.
  */
 function roomFor(routine: Routine, instance: Instance): number {
   const end = dayBounds(routine, instance.weekday).end

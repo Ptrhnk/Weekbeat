@@ -29,9 +29,9 @@ describe('WeekGrid', () => {
   it('labels the gutter on the hour only, from day start to day end', () => {
     render(<WeekGrid routine={routine} templates={templates} instances={instances} />)
     const gutter = screen.getByTestId('time-gutter')
-    expect(within(gutter).getByText('08:00')).toBeInTheDocument()
+    expect(within(gutter).getByText('09:00')).toBeInTheDocument()
     expect(within(gutter).getByText('23:00')).toBeInTheDocument()
-    expect(within(gutter).queryByText('08:30')).not.toBeInTheDocument()
+    expect(within(gutter).queryByText('09:30')).not.toBeInTheDocument()
     expect(within(gutter).queryByText('23:30')).not.toBeInTheDocument()
   })
 
@@ -71,22 +71,22 @@ describe('WeekGrid', () => {
 
   it('positions a block by its start and sizes it by its duration', () => {
     render(<WeekGrid routine={routine} templates={templates} instances={instances} />)
-    const monday = screen.getByTestId('day-column-0')
-    const brusle = within(monday).getByText('Brusle').closest('[data-instance-id]') as HTMLElement
-    // 17:00 is 18 slots after 08:00; the template lasts 60 minutes.
+    const sunday = screen.getByTestId('day-column-6')
+    const brusle = within(sunday).getByText('Brusle').closest('[data-instance-id]') as HTMLElement
+    // 18:00 is 18 slots after the 09:00 day start; this placement runs 120 minutes.
     expect(brusle.style.top).toBe(`${18 * ROW_HEIGHT}px`)
-    expect(brusle.style.height).toBe(`${2 * ROW_HEIGHT}px`)
+    expect(brusle.style.height).toBe(`${4 * ROW_HEIGHT}px`)
   })
 
   it('splits overlapping free blocks into side-by-side lanes', () => {
     const piano = templates.find((t) => t.name === 'Piano')!
     const extra: Instance[] = [
       { id: 'x1', routineId: routine.id, templateId: piano.id, weekday: 1, startMin: 660 as never,
-        durationMin: 60, customDuration: false, pinned: false, updatedAt: 1, deletedAt: null, dirty: true },
+        durationMin: 60, customDuration: false, updatedAt: 1, deletedAt: null, dirty: true },
       { id: 'x2', routineId: routine.id, templateId: piano.id, weekday: 1, startMin: 690 as never,
-        durationMin: 60, customDuration: false, pinned: false, updatedAt: 1, deletedAt: null, dirty: true },
+        durationMin: 60, customDuration: false, updatedAt: 1, deletedAt: null, dirty: true },
     ]
-    render(<WeekGrid routine={routine} templates={templates} instances={[...instances, ...extra]} />)
+    render(<WeekGrid routine={routine} templates={templates} instances={extra} />)
     const tuesday = screen.getByTestId('day-column-1')
     const first = within(tuesday).getByTestId('instance-x1')
     const second = within(tuesday).getByTestId('instance-x2')
@@ -99,7 +99,7 @@ describe('WeekGrid', () => {
     const inst: Instance = {
       id: 'i1', routineId: routine.id, templateId: template.id,
       weekday: 0, startMin: 540 as never, durationMin: 60,
-      customDuration: false, pinned: false, updatedAt: 1, deletedAt: null, dirty: true,
+      customDuration: false, updatedAt: 1, deletedAt: null, dirty: true,
     }
     render(<WeekGrid routine={routine} templates={templates} instances={[inst]}
       editingInstanceId="i1" selection={['i1']} />)
@@ -115,7 +115,7 @@ describe('WeekGrid', () => {
     const inst: Instance = {
       id: 'arch-1', routineId: routine.id, templateId: template.id,
       weekday: 1, startMin: 780 as never, durationMin: 60,
-      customDuration: false, pinned: false, updatedAt: 1, deletedAt: null, dirty: true,
+      customDuration: false, updatedAt: 1, deletedAt: null, dirty: true,
     }
     render(
       <WeekGrid routine={routine} templates={[archivedTemplate, ...others]} instances={[inst]} />,
@@ -130,8 +130,8 @@ describe('WeekGrid', () => {
         pendingPlacement={{ weekday: 2, startMin: 600, durationMin: 120 }} />,
     )
     const outline = screen.getByTestId('placement-outline-2')
-    // 10:00 is 4 slots after the 08:00 day start; 120 minutes spans 4 slots.
-    expect(outline.style.top).toBe(`${4 * ROW_HEIGHT}px`)
+    // 10:00 is 2 slots after the 09:00 day start; 120 minutes spans 4 slots.
+    expect(outline.style.top).toBe(`${2 * ROW_HEIGHT}px`)
     expect(outline.style.height).toBe(`${4 * ROW_HEIGHT}px`)
     // Only the targeted day carries an outline.
     expect(screen.queryByTestId('placement-outline-0')).not.toBeInTheDocument()

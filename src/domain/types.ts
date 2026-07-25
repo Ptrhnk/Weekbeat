@@ -71,5 +71,4 @@ export type Instance = Synced & {
   startMin: Min
   durationMin: number
   customDuration: boolean
-  pinned: boolean
 }

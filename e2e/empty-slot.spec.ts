@@ -10,8 +10,9 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Po' })).toBeVisible()
 })
 
-/** An empty, in-bounds cell in Monday's column — 13:00, well clear of the seed. */
-const EMPTY_SLOT = '[data-testid="day-column-0"] .day-column__slot[data-slot-start="780"]'
+/** An empty, in-bounds cell in Monday's column — 17:00, between the afternoon
+ *  work block and the evening workout. */
+const EMPTY_SLOT = '[data-testid="day-column-0"] .day-column__slot[data-slot-start="1020"]'
 
 test('a bare click on empty space explains itself instead of opening a modal', async ({ page }) => {
   await page.locator(EMPTY_SLOT).click()
@@ -56,7 +57,7 @@ test('hover lights an empty slot and names it, modifier or not', async ({ page }
 
   await slot.hover()
   await expect(label).toHaveCSS('opacity', '1')
-  await expect(label).toHaveText('Po 13:00')
+  await expect(label).toHaveText('Po 17:00')
 
   // The modifier changes the cursor and what a click does — not the readout.
   await page.keyboard.down('ControlOrMeta')

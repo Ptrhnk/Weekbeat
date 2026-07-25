@@ -53,7 +53,7 @@ describe('RoutineSwitcher', () => {
   })
 
   it('duplicates the active routine along with its instances', async () => {
-    const active = routines.find((r) => r.name === 'Default')!
+    const active = routines.find((r) => r.name === 'Summer 2026')!
     await repo.setActiveRoutine(active.id)
     renderBar((await db.routines.get(active.id))!)
 
@@ -64,7 +64,7 @@ describe('RoutineSwitcher', () => {
       const copy = (await db.routines.toArray()).find((r) => r.name === 'Summer')
       expect(copy).toBeDefined()
       const copied = await db.instances.where('routineId').equals(copy!.id).count()
-      expect(copied).toBe(31)
+      expect(copied).toBe(66)
     })
   })
 })

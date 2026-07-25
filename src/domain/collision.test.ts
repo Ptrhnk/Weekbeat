@@ -14,7 +14,7 @@ function inst(over: Partial<Instance> & { id: string }): Instance {
   return {
     routineId: 'r1', templateId: 't1', weekday: 0 as Weekday,
     startMin: 600 as Min, durationMin: 60,
-    customDuration: false, pinned: false,
+    customDuration: false,
     updatedAt: 0, deletedAt: null, dirty: false,
     ...over,
   }
@@ -94,8 +94,8 @@ describe('canPlace', () => {
     expect(result.ok && result.overlapping.map((i) => i.id)).toEqual(['a'])
   })
 
-  it('allows an overlap with a pinned instance and reports it', () => {
-    const existing = [inst({ id: 'a', pinned: true })]
+  it('allows an overlap with an existing instance and reports it', () => {
+    const existing = [inst({ id: 'a' })]
     const result = canPlace(routine, existing, { weekday: 0 as Weekday, start: 630 as Min, duration: 60 })
     expect(result.ok).toBe(true)
     expect(result.ok && result.overlapping.map((i) => i.id)).toEqual(['a'])
