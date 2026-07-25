@@ -4,28 +4,29 @@ import type { Routine } from '@/domain/types'
 import './routines.css'
 
 export type RoutineSwitcherProps = {
-  routines: Routine[]
   active: Routine
   onOpenSettings: () => void
   onNew: () => void
+  /** Opens the tile overview, which is how a routine is switched. */
+  onOpenOverview: () => void
   /** Extra controls pinned to the trailing end of the bar. */
   children?: ReactNode
 }
 
-export function RoutineSwitcher({ routines, active, onOpenSettings, onNew, children }: RoutineSwitcherProps) {
+export function RoutineSwitcher({ active, onOpenSettings, onNew, onOpenOverview, children }: RoutineSwitcherProps) {
   return (
     <div className="routine-bar">
       <img className="routine-bar__logo" src="/logo.svg" alt="" width={22} height={22} />
-      <label htmlFor="routine-select">Routine</label>
-      <select
-        id="routine-select"
-        value={active.id}
-        onChange={(event) => repo.setActiveRoutine(event.target.value)}
+      {/* Switching happens in the overview, where each routine shows its own
+          week — a dropdown of names could not tell two routines apart. */}
+      <button
+        type="button"
+        className="routine-bar__current"
+        aria-label={`Routine: ${active.name}`}
+        onClick={onOpenOverview}
       >
-        {routines.map((routine) => (
-          <option key={routine.id} value={routine.id}>{routine.name}</option>
-        ))}
-      </select>
+        {active.name}
+      </button>
 
       <button
         type="button"

@@ -48,3 +48,85 @@
   background: var(--surface-2); color: var(--fg); cursor: pointer;
 }
 .time-stepper__arrows button:hover { background: var(--surface-3); }
+
+/* ------------------------------------------------------- routine overview */
+
+/* The routine name in the bar is the way into the overview, so it reads as a
+   title rather than as one more small control. */
+.routine-bar__current {
+  font-size: 13px; font-weight: 600;
+  padding: 4px 8px; display: inline-flex; align-items: center; gap: 6px;
+}
+.routine-bar__current::after { content: '▾'; font-size: 9px; color: var(--muted); }
+
+.routine-overview {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(6, 12, 32, 0.72);
+  backdrop-filter: blur(3px);
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: 24px 16px; overflow-y: auto;
+}
+.routine-overview__panel {
+  width: min(1040px, 100%);
+  padding: 18px; cursor: default;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+}
+.routine-overview__head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.routine-overview__head h2 { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; }
+.routine-overview__head button {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
+}
+.routine-overview__head button:hover { background: var(--surface-3); }
+
+/* Three across is the point of the layout; narrower viewports step down rather
+   than shrink the thumbnails past the point of being readable. */
+.routine-overview__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 900px) { .routine-overview__grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .routine-overview__grid { grid-template-columns: 1fr; } }
+
+.routine-tile {
+  position: relative; overflow: hidden; cursor: pointer; text-align: left;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface-2);
+}
+.routine-tile:hover { border-color: var(--accent); }
+.routine-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.routine-tile--active { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+
+.routine-tile__meta { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px 10px; }
+.routine-tile__name { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; }
+.routine-tile--active .routine-tile__name::before {
+  content: ''; flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent);
+}
+.routine-tile__sub { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+.routine-tile__actions {
+  position: absolute; top: 6px; right: 6px; display: flex; gap: 4px;
+  opacity: 0; transition: opacity 120ms ease;
+}
+.routine-tile:hover .routine-tile__actions,
+.routine-tile:focus-within .routine-tile__actions { opacity: 1; }
+.routine-tile__actions button {
+  display: inline-flex; padding: 4px; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 5px;
+  background: rgba(6, 12, 32, 0.8); color: var(--fg);
+}
+.routine-tile__actions button:hover { background: var(--surface-3); }
+
+/* The week itself, tile-sized: seven columns on the planner's own background so
+   the miniature reads as the same surface. */
+.routine-thumb {
+  position: relative; display: grid; grid-template-columns: repeat(7, 1fr);
+  gap: 2px; height: 116px; padding: 6px; background: var(--bg);
+}
+.routine-thumb__day { position: relative; border-radius: 2px; background: rgba(255, 255, 255, 0.03); }
+.routine-thumb__block { position: absolute; border-radius: 1.5px; min-height: 2px; }
+.routine-thumb__empty {
+  position: absolute; inset: 0; display: grid; place-items: center;
+  color: var(--muted); font-size: 11px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .routine-tile__actions { transition: none; }
+}

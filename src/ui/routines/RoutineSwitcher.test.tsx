@@ -17,37 +17,45 @@ beforeEach(async () => {
   routines = await db.routines.toArray()
 })
 
+function renderBar(active: Routine, props: Partial<Parameters<typeof RoutineSwitcher>[0]> = {}) {
+  return render(
+    <RoutineSwitcher
+      active={active}
+      onOpenSettings={vi.fn()}
+      onNew={vi.fn()}
+      onOpenOverview={vi.fn()}
+      {...props}
+    />,
+  )
+}
+
 describe('RoutineSwitcher', () => {
-  it('lists every routine with the active one selected', () => {
+  it('names the active routine in the bar', () => {
     const active = routines.find((r) => r.isActive)!
-    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} onNew={vi.fn()} />)
-    const select = screen.getByLabelText('Routine') as HTMLSelectElement
-    expect(select.value).toBe(active.id)
-    expect(screen.getByRole('option', { name: 'Default' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: 'Winter' })).toBeInTheDocument()
+    renderBar(active)
+    expect(screen.getByRole('button', { name: `Routine: ${active.name}` })).toHaveTextContent(active.name)
+  })
+
+  it('opens the tile overview from the routine name', async () => {
+    const active = routines.find((r) => r.isActive)!
+    const onOpenOverview = vi.fn()
+    renderBar(active, { onOpenOverview })
+    await userEvent.click(screen.getByRole('button', { name: `Routine: ${active.name}` }))
+    expect(onOpenOverview).toHaveBeenCalled()
   })
 
   it('opens the new-routine modal via onNew', async () => {
     const active = routines.find((r) => r.isActive)!
     const onNew = vi.fn()
-    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} onNew={onNew} />)
+    renderBar(active, { onNew })
     await userEvent.click(screen.getByRole('button', { name: 'New' }))
     expect(onNew).toHaveBeenCalled()
-  })
-
-  it('switches the active routine', async () => {
-    const active = routines.find((r) => r.isActive)!
-    const other = routines.find((r) => !r.isActive)!
-    render(<RoutineSwitcher routines={routines} active={active} onOpenSettings={vi.fn()} onNew={vi.fn()} />)
-    await userEvent.selectOptions(screen.getByLabelText('Routine'), other.id)
-    await waitFor(async () => expect((await db.routines.get(other.id))?.isActive).toBe(true))
   })
 
   it('duplicates the active routine along with its instances', async () => {
     const active = routines.find((r) => r.name === 'Default')!
     await repo.setActiveRoutine(active.id)
-    const refreshed = await db.routines.toArray()
-    render(<RoutineSwitcher routines={refreshed} active={(await db.routines.get(active.id))!} onOpenSettings={vi.fn()} onNew={vi.fn()} />)
+    renderBar((await db.routines.get(active.id))!)
 
     vi.spyOn(window, 'prompt').mockReturnValue('Summer')
     await userEvent.click(screen.getByRole('button', { name: /duplicate/i }))

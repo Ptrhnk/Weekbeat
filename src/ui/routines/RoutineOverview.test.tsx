@@ -1,0 +1,141 @@
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { db } from '@/data/db'
+import * as repo from '@/data/repo'
+import { seedIfEmpty } from '@/data/seed'
+import type { Routine, Template } from '@/domain/types'
+import { RoutineOverview } from './RoutineOverview'
+
+let routines: Routine[]
+let templates: Template[]
+let active: Routine
+
+beforeEach(async () => {
+  await db.delete()
+  await db.open()
+  await seedIfEmpty()
+  await repo.createRoutine({ name: 'Winter' })
+  // The seed makes "Default" active; createRoutine flips that to the new one.
+  active = (await db.routines.toArray()).find((r) => r.isActive)!
+  routines = await db.routines.toArray()
+  templates = await db.templates.toArray()
+})
+
+function renderOverview(props: Partial<Parameters<typeof RoutineOverview>[0]> = {}) {
+  return render(
+    <RoutineOverview
+      routines={routines}
+      activeId={active.id}
+      templates={templates}
+      onClose={vi.fn()}
+      onNew={vi.fn()}
+      {...props}
+    />,
+  )
+}
+
+describe('RoutineOverview', () => {
+  it('shows a tile per routine and marks the active one', async () => {
+    renderOverview()
+    expect(await screen.findByRole('button', { name: 'Default' })).toBeInTheDocument()
+    const winter = screen.getByRole('button', { name: 'Winter' })
+    expect(winter).toHaveAttribute('aria-current', 'true')
+    expect(screen.getByRole('button', { name: 'Default' })).not.toHaveAttribute('aria-current')
+  })
+
+  it("draws each routine's own week, so tiles are told apart by shape", async () => {
+    const { container } = renderOverview()
+    // The seeded Default routine has instances; the fresh Winter one has none.
+    await waitFor(() => {
+      expect(container.querySelectorAll('.routine-thumb__block').length).toBeGreaterThan(0)
+    })
+    const winter = screen.getByRole('button', { name: 'Winter' })
+    expect(within(winter).getByText('Empty week')).toBeInTheDocument()
+    expect(winter.querySelectorAll('.routine-thumb__block')).toHaveLength(0)
+  })
+
+  it('counts the activities placed in each routine', async () => {
+    renderOverview()
+    const tile = screen.getByRole('button', { name: 'Default' })
+    await waitFor(() => expect(within(tile).getByText(/31 activities/)).toBeInTheDocument())
+    expect(within(screen.getByRole('button', { name: 'Winter' })).getByText(/0 activities/)).toBeInTheDocument()
+  })
+
+  it('activates the picked routine and closes', async () => {
+    const onClose = vi.fn()
+    renderOverview({ onClose })
+    const other = routines.find((r) => !r.isActive)!
+
+    await userEvent.click(screen.getByRole('button', { name: other.name }))
+
+    await waitFor(async () => expect((await db.routines.get(other.id))?.isActive).toBe(true))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('duplicates a routine from its tile, leaving the overview open', async () => {
+    const onClose = vi.fn()
+    renderOverview({ onClose })
+
+    await userEvent.click(screen.getByRole('button', { name: 'duplicate Default' }))
+
+    await waitFor(async () => {
+      const copy = (await db.routines.toArray()).find((r) => r.name === 'Default copy')
+      expect(copy).toBeDefined()
+      // `duplicateRoutine` activates the copy, exactly as the bar's Duplicate
+      // button does; the overview just stays open so the new tile is visible.
+      expect(copy!.isActive).toBe(true)
+      const copied = await db.instances.where('routineId').equals(copy!.id).count()
+      expect(copied).toBe(31)
+    })
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('deletes a routine only after confirmation', async () => {
+    renderOverview()
+    const target = routines.find((r) => r.name === 'Default')!
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await userEvent.click(screen.getByRole('button', { name: 'delete Default' }))
+    expect((await db.routines.get(target.id))?.deletedAt).toBeNull()
+
+    confirm.mockReturnValue(true)
+    await userEvent.click(screen.getByRole('button', { name: 'delete Default' }))
+    await waitFor(async () => expect((await db.routines.get(target.id))?.deletedAt).not.toBeNull())
+  })
+
+  it('hides delete on the last remaining routine', () => {
+    const only = routines.find((r) => r.name === 'Winter')!
+    render(
+      <RoutineOverview
+        routines={[only]}
+        activeId={only.id}
+        templates={templates}
+        onClose={vi.fn()}
+        onNew={vi.fn()}
+      />,
+    )
+    expect(screen.queryByRole('button', { name: /^delete / })).not.toBeInTheDocument()
+  })
+
+  it('closes on Escape and on the backdrop, but not on the panel', async () => {
+    const onClose = vi.fn()
+    const { container } = renderOverview({ onClose })
+
+    await userEvent.click(screen.getByRole('dialog', { name: 'Routines' }))
+    expect(onClose).not.toHaveBeenCalled()
+
+    await userEvent.keyboard('{Escape}')
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    await userEvent.click(container.querySelector('.routine-overview')!)
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+
+  it('routes + New to the create dialog', async () => {
+    const onNew = vi.fn()
+    renderOverview({ onNew })
+    await userEvent.click(screen.getByRole('button', { name: '+ New' }))
+    expect(onNew).toHaveBeenCalled()
+  })
+})

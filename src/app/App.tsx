@@ -17,6 +17,7 @@ import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
+import { RoutineOverview } from '@/ui/routines/RoutineOverview'
 import { RoutineSettings } from '@/ui/routines/RoutineSettings'
 import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
 import { SyncControl } from '@/ui/sync/SyncControl'
@@ -86,6 +87,17 @@ function Overlays({
     return <NewTemplateDialog iconStyle={routine.iconStyle} routineId={routine.id} at={editing.at} onClose={close} />
   }
   if (editing.kind === 'new-routine') return <NewRoutineDialog onClose={close} />
+  if (editing.kind === 'routine-overview') {
+    return (
+      <RoutineOverview
+        routines={routines}
+        activeId={routine.id}
+        templates={templates}
+        onClose={close}
+        onNew={() => open({ kind: 'new-routine' })}
+      />
+    )
+  }
   if (editing.kind === 'routine-settings') {
     return (
       <RoutineSettings
@@ -306,10 +318,10 @@ export function App() {
           bottom gutter so the grid runs to the viewport edge. */}
       <main style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '12px 12px 0' }}>
         <RoutineSwitcher
-          routines={routines}
           active={routine}
           onOpenSettings={() => open({ kind: 'routine-settings' })}
           onNew={() => open({ kind: 'new-routine' })}
+          onOpenOverview={() => open({ kind: 'routine-overview' })}
         >
           <SyncControl state={syncState} />
           <div className="routine-bar__toggles">

@@ -49,3 +49,27 @@ export function useRoutineData(): RoutineData {
     loading: routines === undefined || templates === undefined || instances === undefined,
   }
 }
+
+/** Stable identity, so a loading render does not invalidate downstream memos. */
+const NO_INSTANCES: ReadonlyMap<string, Instance[]> = new Map()
+
+/**
+ * Every live instance grouped by routine. Only the routine overview needs rows
+ * belonging to routines other than the active one, so this is a second query
+ * rather than a widening of `useRoutineData` — the planner keeps reading just
+ * the active routine, and this runs only while the overview is mounted.
+ */
+export function useInstancesByRoutine(): ReadonlyMap<string, Instance[]> {
+  const grouped = useLiveQuery(async () => {
+    const map = new Map<string, Instance[]>()
+    for (const row of await db.instances.toArray()) {
+      if (row.deletedAt !== null) continue
+      const forRoutine = map.get(row.routineId)
+      if (forRoutine) forRoutine.push(row)
+      else map.set(row.routineId, [row])
+    }
+    return map
+  }, [])
+
+  return grouped ?? NO_INSTANCES
+}
