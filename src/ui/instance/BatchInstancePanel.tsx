@@ -26,7 +26,7 @@ export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInsta
 
   return (
     <div
-      className="popover"
+      className="popover popover--fit"
       role="dialog"
       aria-label="Edit instances"
       onPointerDown={panelDrag.onPointerDown}

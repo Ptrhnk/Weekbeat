@@ -16,6 +16,14 @@
   cursor: move;
 }
 
+/* Sized by its contents rather than the 240px default: the duration chips are
+   all one width and the panel widens to hold them, instead of the row being
+   squeezed until the longest label bulges out of step with the rest. */
+.popover--fit {
+  width: max-content;
+  max-width: min(440px, 92vw);
+}
+
 .popover__close {
   position: absolute;
   top: 6px;

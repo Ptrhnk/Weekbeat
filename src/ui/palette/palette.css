@@ -1,5 +1,6 @@
 .palette {
-  width: 190px;
+  /* Set by the resizable seam; the fallback matches DEFAULT_PALETTE_WIDTH. */
+  width: var(--palette-width, 190px);
   flex: none;
   display: flex;
   flex-direction: column;
@@ -13,23 +14,49 @@
 /* The rail is too narrow for hover actions; archive/delete stay in the full list. */
 .palette--collapsed .template-card__actions { display: none; }
 
-/* Caret sitting in the seam between the palette and the grid. A thin full-height
-   strip so the hit target is easy, with the chevron optically centred. */
-.palette-divider {
+/* The seam between the palette and the grid. A thin full-height strip holding
+   the resize grip, with the collapse caret optically centred on top of it. */
+.palette-seam {
+  position: relative;
   flex: none;
   align-self: stretch;
   width: 16px;
+}
+
+/* Fills the seam so the whole strip drags; the caret sits above it. */
+.palette-seam__grip {
+  position: absolute;
+  inset: 0;
+  border-radius: 6px;
+  cursor: col-resize;
+}
+.palette-seam__grip:hover,
+.palette-seam--dragging .palette-seam__grip { background: var(--surface-2); }
+.palette-seam__grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+.palette-seam__caret {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 26px;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: 0;
   border: none;
-  background: none;
+  border-radius: 6px;
+  background: var(--bg);
   color: var(--muted);
   cursor: pointer;
-  border-radius: 6px;
 }
-.palette-divider:hover { color: var(--fg); background: var(--surface-2); }
+.palette-seam__caret:hover { color: var(--fg); background: var(--surface-2); }
+
+/* The pointer routinely leaves the 16px seam mid-drag, so the resize cursor has
+   to hold for the whole document rather than only over the grip. */
+body.is-resizing-palette,
+body.is-resizing-palette * { cursor: col-resize !important; }
 
 .template-card {
   position: relative;
@@ -233,9 +260,23 @@
 
 /* Duration switch: preset chips over a fine −/+ row. */
 .duration-picker { margin-bottom: 10px; }
-.duration-presets { display: flex; gap: 4px; margin-bottom: 6px; }
+/* Equal-width chips. Grid rather than flex: equal `1fr` tracks resolve to the
+   widest chip's width when the row is measured for its max-content, so a panel
+   sized to fit (`popover--fit`) grows to hold six equal chips instead of
+   squeezing them. In a fixed-width panel the same tracks just share the row. */
+.duration-presets {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  margin-bottom: 6px;
+}
 .duration-preset {
-  flex: 1; padding: 5px 0; border: 1px solid var(--line); border-radius: 6px;
+  /* The floor is a min-width rather than side padding: padding inflates the
+     chip's intrinsic width, which in the fixed-width editor would push "Custom"
+     past its even share and out of step with the rest. */
+  min-width: 52px;
+  padding: 5px 4px; border: 1px solid var(--line); border-radius: 6px;
   background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer;
   font-size: 12px; font-variant-numeric: tabular-nums;
 }

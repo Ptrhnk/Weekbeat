@@ -18,6 +18,9 @@ import { useLasso } from '@/ui/grid/useLasso'
 import { InstancePopover } from '@/ui/instance/InstancePopover'
 import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
+import {
+  MAX_PALETTE_WIDTH, MIN_PALETTE_WIDTH, usePaletteWidth,
+} from '@/ui/palette/usePaletteWidth'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
 import { RoutineOverview } from '@/ui/routines/RoutineOverview'
@@ -138,6 +141,7 @@ export function App() {
   const [gridLines, setGridLines] = usePersistentToggle('calendizer:gridLines', true)
   const [zebra, setZebra] = usePersistentToggle('calendizer:zebraHours', false)
   const [paletteCollapsed, setPaletteCollapsed] = usePersistentToggle('calendizer:paletteCollapsed', false)
+  const paletteResize = usePaletteWidth()
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
   const editingTemplateId = editing.kind === 'template' ? editing.templateId : undefined
@@ -359,7 +363,14 @@ export function App() {
           </div>
         </RoutineSwitcher>
         {/* The bar stays put; the palette and the grid each scroll on their own. */}
-        <div style={{ display: 'flex', gap: 3, alignItems: 'stretch', flex: 1, minHeight: 0 }}>
+        <div
+          style={{
+            display: 'flex', gap: 3, alignItems: 'stretch', flex: 1, minHeight: 0,
+            // A custom property, not an inline width: `.palette--collapsed` has
+            // to keep winning over it when the rail is showing.
+            ['--palette-width' as string]: `${paletteResize.width}px`,
+          }}
+        >
           <div style={{ flex: 'none', overflowY: 'auto', paddingBottom: 12 }}>
             <TemplatePalette
               templates={templates}
@@ -370,16 +381,35 @@ export function App() {
               onNew={() => open({ kind: 'new-template' })}
             />
           </div>
-          {/* Caret divider: collapses the palette to a rail, vertically centred in
-              the seam between the template list and the grid. */}
-          <button
-            type="button"
-            className="palette-divider"
-            aria-label={paletteCollapsed ? 'expand activity list' : 'collapse activity list'}
-            onClick={() => setPaletteCollapsed(!paletteCollapsed)}
-          >
-            {paletteCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-          </button>
+          {/* The seam between the list and the grid does two jobs: drag it to
+              resize, or press the caret on it to collapse to a rail. The caret
+              stops its own pointerdown so pressing it never starts a drag. */}
+          <div className={`palette-seam${paletteResize.resizing ? ' palette-seam--dragging' : ''}`}>
+            {!paletteCollapsed && (
+              <div
+                className="palette-seam__grip"
+                role="separator"
+                aria-orientation="vertical"
+                aria-label="Resize activity list"
+                aria-valuenow={paletteResize.width}
+                aria-valuemin={MIN_PALETTE_WIDTH}
+                aria-valuemax={MAX_PALETTE_WIDTH}
+                tabIndex={0}
+                onPointerDown={paletteResize.onPointerDown}
+                onKeyDown={paletteResize.onKeyDown}
+                onDoubleClick={paletteResize.reset}
+              />
+            )}
+            <button
+              type="button"
+              className="palette-seam__caret"
+              aria-label={paletteCollapsed ? 'expand activity list' : 'collapse activity list'}
+              onPointerDown={(e) => e.stopPropagation()}
+              onClick={() => setPaletteCollapsed(!paletteCollapsed)}
+            >
+              {paletteCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+            </button>
+          </div>
           <div
             // Bottom gutter lives inside the scroll area, so it only appears once
             // the table is scrolled fully down — matching the 12px page top gutter.
