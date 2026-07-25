@@ -152,8 +152,10 @@ export async function createRoutine(input: {
     id: newId(),
     name: input.name,
     timezone: input.timezone ?? Intl.DateTimeFormat().resolvedOptions().timeZone,
-    dayStart: input.dayStart ?? (480 as Min),
-    dayEnd: input.dayEnd ?? (1410 as Min),
+    // 09:00 → 00:30. Both seasons start the same; a routine that wants a
+    // different shape edits its bounds.
+    dayStart: input.dayStart ?? (540 as Min),
+    dayEnd: input.dayEnd ?? (1470 as Min),
     dayOverrides: {},
     suggesterMode: 'tap-slot',
     iconStyle: input.iconStyle ?? 'mono',

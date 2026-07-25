@@ -1,8 +1,13 @@
 import { SLOT } from '@/domain/time'
 import type { Min } from '@/domain/types'
 
-/** Pixel height of one 30-minute slot. */
-export const ROW_HEIGHT = 28
+/**
+ * Pixel height of one 30-minute slot. `WeekGrid` publishes this as the
+ * `--row-height` custom property and the stylesheet reads it from there — the
+ * slot boxes and the time gutter must be exactly this tall or the absolutely
+ * positioned blocks drift away from the rows they name.
+ */
+export const ROW_HEIGHT = 32
 
 export type Bounds = { start: Min; end: Min }
 

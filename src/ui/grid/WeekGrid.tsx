@@ -5,7 +5,7 @@ import { localNow } from '@/domain/now'
 import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template } from '@/domain/types'
 import { DayColumn } from './DayColumn'
 import { TimeGutter } from './TimeGutter'
-import { topFor } from './geometry'
+import { ROW_HEIGHT, topFor } from './geometry'
 import './grid.css'
 
 export type WeekGridProps = {
@@ -68,7 +68,14 @@ export function WeekGrid({
   ].filter(Boolean).join(' ')
 
   return (
-    <div className={gridClass} role="table">
+    // The row height lives in geometry.ts, where the block positions are
+    // computed from it; the stylesheet reads it back from here so the slot
+    // boxes can never be a different height from the rows blocks are placed on.
+    <div
+      className={gridClass}
+      role="table"
+      style={{ ['--row-height' as string]: `${ROW_HEIGHT}px` }}
+    >
       {/* The gutter header is decorative — role="presentation" keeps
           getAllByRole('columnheader') at exactly seven entries. */}
       <div className="week-grid__header" role="presentation" />

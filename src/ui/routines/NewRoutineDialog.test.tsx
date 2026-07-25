@@ -15,18 +15,23 @@ describe('NewRoutineDialog', () => {
   it('creates a routine with chosen bounds, defaulting to the monochrome icon style', async () => {
     render(<NewRoutineDialog onClose={vi.fn()} />)
     await userEvent.type(screen.getByLabelText('Name'), 'Summer')
-    await userEvent.click(screen.getByRole('button', { name: 'Day starts down' })) // 480 → 450
-    await userEvent.click(screen.getByRole('button', { name: 'Day ends up' }))      // 1410 → 1440
-    await userEvent.click(screen.getByRole('button', { name: 'Day ends up' }))      // 1440 → 1470 (past midnight)
+    await userEvent.click(screen.getByRole('button', { name: 'Day starts down' })) // 540 → 510
+    await userEvent.click(screen.getByRole('button', { name: 'Day ends up' }))      // 1470 → 1500
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(async () => {
       const made = (await db.routines.toArray()).find((r) => r.name === 'Summer')
       expect(made).toBeDefined()
-      expect(made!.dayStart).toBe(450)
-      expect(made!.dayEnd).toBe(1470)
+      expect(made!.dayStart).toBe(510)
+      expect(made!.dayEnd).toBe(1500)
       expect(made!.iconStyle).toBe('mono')
     })
+  })
+
+  it('starts at 09:00–00:30', () => {
+    render(<NewRoutineDialog onClose={vi.fn()} />)
+    expect((screen.getByLabelText('Day starts') as HTMLInputElement).value).toBe('09:00')
+    expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('00:30')
   })
 
   it('starts in the season you are already working in', async () => {

@@ -481,8 +481,10 @@ describe('changeTemplateDuration validates its input', () => {
 
   it('reports clamped instances', async () => {
     const { routine, template } = await fixture()
+    // Butted right up against the default day end (00:30), so growing the
+    // template's duration cannot fit and the instance has to be clamped.
     const late = await repo.addInstance({
-      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 1350 as Min,
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 1410 as Min,
     })
     const { clamped } = await repo.changeTemplateDuration(template.id, 120, 'all')
     expect(clamped).toEqual([late.id])

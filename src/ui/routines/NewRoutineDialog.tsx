@@ -16,8 +16,8 @@ export type NewRoutineDialogProps = {
 /** A centred modal to create a routine, choosing its season and day bounds. */
 export function NewRoutineDialog({ onClose, defaultSeason = 'winter' }: NewRoutineDialogProps) {
   const [name, setName] = useState('')
-  const [dayStart, setDayStart] = useState(480) // 08:00
-  const [dayEnd, setDayEnd] = useState(1410)    // 23:30
+  const [dayStart, setDayStart] = useState(540) // 09:00
+  const [dayEnd, setDayEnd] = useState(1470)    // 00:30, past midnight
   const [season, setSeason] = useState<Season>(defaultSeason)
 
   async function create() {

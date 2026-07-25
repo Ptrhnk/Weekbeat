@@ -51,9 +51,15 @@ export async function seedIfEmpty(): Promise<void> {
     const existing = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
     if (existing.length > 0) return
 
-    // The seed's templates are emoji, so the demo routine starts in colour.
-    const routine = await repo.createRoutine({ name: 'Default', iconStyle: 'color' })
-    await repo.updateRoutine(routine.id, { dayEnd: 1440 as Min })
+    // The seed's templates are emoji, so the demo routine starts in colour. Its
+    // bounds are stated rather than inherited: the seed places activities at
+    // fixed times, so a change to the default day would push them out of range.
+    const routine = await repo.createRoutine({
+      name: 'Default',
+      iconStyle: 'color',
+      dayStart: 480 as Min,  // 08:00
+      dayEnd: 1440 as Min,   // 00:00
+    })
 
     const byName = new Map<string, string>()
     for (const t of TEMPLATES) {
