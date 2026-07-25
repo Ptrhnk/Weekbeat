@@ -87,8 +87,10 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   }
 
   function onDragMove(event: DragMoveEvent) {
-    const data = event.active.data.current as DragData | undefined
-    if (data?.kind === 'instance' && event.over) {
+    // Only over a grid slot: a template dragged onto another card is a palette
+    // reorder, and outlining a duration there would be nonsense.
+    const overSlot = event.over && decodeSlot(String(event.over.id))
+    if (overSlot && event.over) {
       const r = event.over.rect
       setDropRect({ top: r.top, left: r.left, width: r.width })
     } else {
@@ -147,11 +149,11 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       onDragCancel={() => { setActiveDrag(null); setDropRect(null); setDraggingId(null) }}
     >
       {children}
-      {activeDrag?.kind === 'instance' && dropRect && (
-        // Sized to the block being dragged, not to the 30-minute slot it is
-        // aimed at: the indicator marks the space the instance will occupy, and
-        // a 3-hour block landing behind a one-row outline told you nothing about
-        // what it was about to cover.
+      {activeDrag && dropRect && (
+        // Sized to what is being dragged, not to the 30-minute slot it is aimed
+        // at: the indicator marks the space the activity will occupy, and a
+        // 3-hour block landing behind a one-row outline told you nothing about
+        // what it was about to cover. A template outlines its default length.
         <div
           className="drop-indicator"
           style={{

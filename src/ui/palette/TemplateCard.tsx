@@ -4,6 +4,7 @@ import { Archive, Trash2 } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
 import * as repo from '@/data/repo'
 import type { Template } from '@/domain/types'
+import { heightFor } from '@/ui/grid/geometry'
 import { encodeDrag } from '@/ui/dnd/ids'
 import { Icon } from '@/ui/icons/icons'
 
@@ -29,7 +30,16 @@ export function TemplateCard({ template, editing, compact, onEdit }: TemplateCar
   // a reorder target, and drives the make-room animation while dragging.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: encodeDrag({ kind: 'template', templateId: template.id }),
-    data: { label: template.name, icon: template.icon, name: template.name },
+    // `heightPx` lets the grid outline the space this activity would take at its
+    // default length, the same way a dragged instance outlines its own.
+    data: {
+      label: template.name,
+      kind: 'template',
+      icon: template.icon,
+      name: template.name,
+      color: template.color,
+      heightPx: heightFor(template.defaultDurationMin),
+    },
   })
 
   return (

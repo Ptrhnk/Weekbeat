@@ -32,6 +32,42 @@ test('drags a template from the palette into the week', async ({ page }) => {
   await expect(tuesday.getByText('Piano')).toHaveCount(1)
 })
 
+test('a dragged template outlines its own length over the grid', async ({ page }) => {
+  // Movie is a 3-hour activity, so its outline is unmistakably taller than the
+  // 30-minute slot it is aimed at.
+  const movie = page.locator('[data-testid^="template-card-"]', { hasText: 'Movie' })
+  const from = (await movie.boundingBox())!
+  const slot = page.locator('[data-testid="day-column-2"] [data-slot-start="1020"]')
+  const to = (await slot.boundingBox())!
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, { steps: 4 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })
+
+  const indicator = page.locator('.drop-indicator')
+  await expect(indicator).toBeVisible()
+  const slotHeight = to.height
+  expect((await indicator.boundingBox())!.height).toBeCloseTo(slotHeight * 6, 0)
+
+  await page.mouse.up()
+  await expect(indicator).toHaveCount(0)
+})
+
+test('dragging a card onto another card outlines nothing — that is a reorder', async ({ page }) => {
+  const cards = page.locator('[data-testid^="template-card-"]')
+  const from = (await cards.nth(0).boundingBox())!
+  const to = (await cards.nth(2).boundingBox())!
+
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, { steps: 4 })
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 8 })
+
+  await expect(page.locator('.drop-indicator')).toHaveCount(0)
+  await page.mouse.up()
+})
+
 test('reorders the palette by dragging one card onto another', async ({ page }) => {
   const cards = page.locator('[data-testid^="template-card-"]')
   const firstBefore = ((await cards.first().textContent()) ?? '').trim()
