@@ -17,6 +17,11 @@
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); }
 
+/* No accidental text highlighting anywhere in the UI (labels, times, cards);
+   real text fields stay selectable so editing works. */
+body { -webkit-user-select: none; user-select: none; }
+input, textarea, [contenteditable] { -webkit-user-select: text; user-select: text; }
+
 .drag-ghost {
   padding: 4px 8px;
   border-radius: 4px;
