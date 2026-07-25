@@ -92,6 +92,21 @@ describe('TemplateEditor', () => {
     expect(screen.getByRole('button', { name: /2 unmodified/i })).toBeInTheDocument()
   })
 
+  it('applies a duration change without prompting when the template has no instances', async () => {
+    const template = (await db.templates.toArray()).find((t) => t.name === 'Piano')! // unplaced in the seed
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+
+    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
+    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+
+    expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
+    await waitFor(async () => {
+      expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(90) // 60 + 30
+      expect(onClose).toHaveBeenCalled()
+    })
+  })
+
   it('closes without prompting when the duration is unchanged', async () => {
     const template = await hrazda()
     const onClose = vi.fn()

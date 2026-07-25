@@ -153,6 +153,9 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
     // blur handler runs, which would otherwise drop an unsaved rename.
     saveNameIfChanged()
     if (duration !== template.defaultDurationMin) {
+      // With no placed instances there is nothing to propagate to: just apply the
+      // new default and close, no prompt.
+      if (placed.length === 0) { void applyDuration('none'); return }
       setPrompting(true)
       return
     }
