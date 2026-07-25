@@ -250,7 +250,9 @@ export function App() {
 
   return (
     <PlannerDnd routineId={routine.id}>
-      <main style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: 16 }}>
+      {/* Even 12px gutter (matches the routine-bar → table gap) on top/sides; no
+          bottom gutter so the grid runs to the viewport edge. */}
+      <main style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '12px 12px 0' }}>
         <RoutineSwitcher
           routines={routines}
           active={routine}
@@ -268,8 +270,8 @@ export function App() {
           </button>
         </RoutineSwitcher>
         {/* The bar stays put; the palette and the grid each scroll on their own. */}
-        <div style={{ display: 'flex', gap: 6, alignItems: 'stretch', flex: 1, minHeight: 0 }}>
-          <div style={{ flex: 'none', overflowY: 'auto' }}>
+        <div style={{ display: 'flex', gap: 3, alignItems: 'stretch', flex: 1, minHeight: 0 }}>
+          <div style={{ flex: 'none', overflowY: 'auto', paddingBottom: 12 }}>
             <TemplatePalette
               templates={templates}
               instances={instances}
@@ -290,7 +292,9 @@ export function App() {
             {paletteCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
           </button>
           <div
-            style={{ flex: 1, minWidth: 0, overflow: 'auto' }}
+            // Bottom gutter lives inside the scroll area, so it only appears once
+            // the table is scrolled fully down — matching the 12px page top gutter.
+            style={{ flex: 1, minWidth: 0, overflow: 'auto', paddingBottom: 12 }}
             onPointerDownCapture={() => {
               const ui = useUi.getState()
               emptyPress.current = { hadEditor: ui.editing.kind !== 'none', hadSelection: ui.selection.length > 0 }
