@@ -15,12 +15,12 @@ describe('usePanelDrag', () => {
 
   it('offsets the panel by the pointer delta', () => {
     const { result } = renderHook(() => usePanelDrag())
-    expect(result.current.style.transform).toBe('translate(0px, 0px)')
+    expect(result.current.style.transform).toBe('translate(calc(-50% + 0px), calc(-50% + 0px))')
 
     act(() => result.current.onPointerDown(press(document.createElement('div'), 100, 100)))
     act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 130, clientY: 150 })))
 
-    expect(result.current.style.transform).toBe('translate(30px, 50px)')
+    expect(result.current.style.transform).toBe('translate(calc(-50% + 30px), calc(-50% + 50px))')
   })
 
   it('ignores a press that lands on a control', () => {
@@ -29,7 +29,7 @@ describe('usePanelDrag', () => {
     act(() => result.current.onPointerDown(press(document.createElement('button'), 100, 100)))
     act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 130, clientY: 150 })))
 
-    expect(result.current.style.transform).toBe('translate(0px, 0px)')
+    expect(result.current.style.transform).toBe('translate(calc(-50% + 0px), calc(-50% + 0px))')
   })
 
   it('stops moving after release', () => {
@@ -40,7 +40,7 @@ describe('usePanelDrag', () => {
     act(() => window.dispatchEvent(new MouseEvent('pointerup')))
     act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 999, clientY: 999 })))
 
-    expect(result.current.style.transform).toBe('translate(10px, 10px)')
+    expect(result.current.style.transform).toBe('translate(calc(-50% + 10px), calc(-50% + 10px))')
   })
 
   it('keeps the dragged position across a remount (new panel opens where the last was left)', () => {
@@ -51,6 +51,6 @@ describe('usePanelDrag', () => {
     first.unmount()
 
     const second = renderHook(() => usePanelDrag())
-    expect(second.result.current.style.transform).toBe('translate(40px, 60px)')
+    expect(second.result.current.style.transform).toBe('translate(calc(-50% + 40px), calc(-50% + 60px))')
   })
 })

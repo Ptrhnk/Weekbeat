@@ -175,7 +175,8 @@
   padding: 16px;
 }
 .popover--modal {
-  position: relative; right: auto; bottom: auto;
+  position: relative; left: auto; top: auto; right: auto; bottom: auto;
+  transform: none; /* the flex overlay centres it, not the panel transform */
   cursor: default;
   width: min(380px, 94vw);
   max-height: 90vh; overflow-y: auto;

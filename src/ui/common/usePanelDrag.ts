@@ -59,6 +59,11 @@ export function usePanelDrag(): { onPointerDown: (event: PointerEvent<HTMLElemen
 
   return {
     onPointerDown,
-    style: { transform: `translate(${offset.x}px, ${offset.y}px)`, touchAction: 'none', userSelect: 'none' },
+    style: {
+      // The -50%,-50% centres the fixed panel; the offset is the drag on top.
+      transform: `translate(calc(-50% + ${offset.x}px), calc(-50% + ${offset.y}px))`,
+      touchAction: 'none',
+      userSelect: 'none',
+    },
   }
 }

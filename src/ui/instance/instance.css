@@ -1,7 +1,9 @@
 .popover {
   position: fixed;
-  right: 16px;
-  bottom: 16px;
+  /* Centred by default; usePanelDrag's transform keeps the -50%,-50% and adds the
+     drag offset, so a dragged position still sticks. */
+  left: 50%;
+  top: 50%;
   width: 240px;
   background: var(--surface);
   color: var(--fg);
