@@ -65,8 +65,6 @@ import {
   House,
   IceCreamCone,
   Image,
-  Key,
-  KeyRound,
   Keyboard,
   LampDesk,
   Laptop,
@@ -155,9 +153,9 @@ export const MONO_CATEGORIES: IconCategory[] = [
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "banknote", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen", "checklist"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat", "chef-hat", "shopping-cart"] },
-  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "dental", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "vacuum-cleaner", "flower", "hand-heart", "massage", "toilet", "key-round", "house"] },
+  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "dental", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "vacuum-cleaner", "flower", "hand-heart", "massage", "toilet", "house"] },
   { name: "Nature & Travel", tab: "trees", icons: ["sprout", "trees", "tree-pine", "palmtree", "plane", "car", "train-front", "sun", "moon", "cloud", "leaf", "flower-2", "map", "compass", "globe", "bird", "dog", "cat", "fish", "luggage"] },
-  { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "key", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
+  { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
 ]
 
 /** Colourful emoji, the original set. Values are the emoji themselves. */
@@ -168,7 +166,7 @@ export const COLOR_CATEGORIES: IconCategory[] = [
   { name: "Food & Drink", tab: "🍽️", icons: ["🍳", "🍽️", "☕", "🥗", "🛒", "🍎", "🥑", "🍕", "🍜", "🍰", "🍺", "🍷", "🧋", "🥤", "🍫", "🥪", "🥘", "🍲", "🫖", "🥐"] },
   { name: "Home & Care", tab: "🛁", icons: ["😴", "🛁", "🚿", "🧹", "🧺", "🛏️", "🪥", "💊", "🩺", "🧴", "🧼", "🧽", "🪒", "💅", "🧖", "🛋️", "🕯️", "🧵"] },
   { name: "Nature & Travel", tab: "🌱", icons: ["🌱", "🏖️", "✈️", "🐕", "🐈", "🌳", "🌊", "⛰️", "🏕️", "🚗", "🚆", "🚲", "🌸", "☀️", "🌙", "🔥", "🐾", "🗺️", "🧭", "🏔️"] },
-  { name: "Symbols", tab: "⭐", icons: ["📌", "⭐", "❤️", "🔔", "✅", "🎯", "🔑", "💰", "📅", "⏰", "🎁", "🏆", "🔮", "💤", "♻️", "🚩", "⚡", "🌟", "❗", "✔️"] },
+  { name: "Symbols", tab: "⭐", icons: ["📌", "⭐", "❤️", "🔔", "✅", "🎯", "💰", "📅", "⏰", "🎁", "🏆", "🔮", "💤", "♻️", "🚩", "⚡", "🌟", "❗", "✔️"] },
 ]
 
 const ICON_MAP: Record<string, IconComponent> = {
@@ -278,7 +276,6 @@ const ICON_MAP: Record<string, IconComponent> = {
   "hand-heart": HandHeart,
   "brush-cleaning": BrushCleaning,
   "toilet": Toilet,
-  "key-round": KeyRound,
   "house": House,
   "sprout": Sprout,
   "trees": Trees,
@@ -306,7 +303,6 @@ const ICON_MAP: Record<string, IconComponent> = {
   "bell": Bell,
   "check": Check,
   "check-check": CheckCheck,
-  "key": Key,
   "wallet": Wallet,
   "calendar": Calendar,
   "clock": Clock,
