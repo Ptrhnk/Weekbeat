@@ -5,6 +5,8 @@
   margin-bottom: 12px;
   font-size: 13px;
 }
+/* The block mark stands in for "the routine"; sits just before the label. */
+.routine-bar__logo { display: block; border-radius: 5px; flex: none; }
 .routine-bar select {
   padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px;
   background: var(--surface-2); color: var(--fg);

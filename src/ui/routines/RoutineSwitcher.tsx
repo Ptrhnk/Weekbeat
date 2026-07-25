@@ -15,6 +15,7 @@ export type RoutineSwitcherProps = {
 export function RoutineSwitcher({ routines, active, onOpenSettings, onNew, children }: RoutineSwitcherProps) {
   return (
     <div className="routine-bar">
+      <img className="routine-bar__logo" src="/logo.svg" alt="" width={22} height={22} />
       <label htmlFor="routine-select">Routine</label>
       <select
         id="routine-select"

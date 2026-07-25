@@ -49,7 +49,7 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
           Repeat every day
         </button>
         <button type="button" onClick={() => onEditTemplate?.()}>
-          Edit template
+          Edit activity
         </button>
         {instance.customDuration && (
           <button type="button" onClick={() => repo.resetInstanceDuration(instance.id)}>

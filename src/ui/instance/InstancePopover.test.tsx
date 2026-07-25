@@ -64,7 +64,7 @@ describe('InstancePopover', () => {
     const { instance, template } = await brusle()
     const onEditTemplate = vi.fn()
     render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} onEditTemplate={onEditTemplate} />)
-    await userEvent.click(screen.getByRole('button', { name: /edit template/i }))
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
     expect(onEditTemplate).toHaveBeenCalled()
   })
 
