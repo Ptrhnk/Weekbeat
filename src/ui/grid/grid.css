@@ -153,11 +153,11 @@
 }
 .day-column__slot--over::before { background: rgba(147, 180, 255, 0.22); }
 
-/* Idle hover feedback. An empty slot previews a placement cell only while
-   Cmd/Ctrl arms the grid, since that is the only state where clicking it makes
-   something; a placed activity lifts slightly. Instance blocks sit above the
-   slots as siblings, so hovering one never lights the slot beneath. */
-.week-grid--creating .day-column__slot:not(.day-column__slot--out-of-bounds):hover::before {
+/* Idle hover feedback. Every empty slot lights under the pointer and names its
+   day + time; the modifier changes only the cursor and what a click does. A
+   placed activity lifts slightly instead. Instance blocks sit above the slots
+   as siblings, so hovering one never lights the slot beneath. */
+.day-column__slot:not(.day-column__slot--out-of-bounds):hover::before {
   background: rgba(147, 180, 255, 0.14);
 }
 .instance-block:hover { filter: brightness(1.1); }

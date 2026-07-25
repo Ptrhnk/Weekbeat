@@ -47,3 +47,20 @@ test('the create affordance appears only while the modifier is held', async ({ p
   await expect(grid).not.toHaveClass(/week-grid--creating/)
   await expect(page.locator(EMPTY_SLOT)).toHaveCSS('cursor', 'default')
 })
+
+test('hover lights an empty slot and names it, modifier or not', async ({ page }) => {
+  const slot = page.locator(EMPTY_SLOT)
+  const label = slot.locator('.day-column__slot-time')
+
+  await expect(label).toHaveCSS('opacity', '0')
+
+  await slot.hover()
+  await expect(label).toHaveCSS('opacity', '1')
+  await expect(label).toHaveText('Po 13:00')
+
+  // The modifier changes the cursor and what a click does — not the readout.
+  await page.keyboard.down('ControlOrMeta')
+  await expect(label).toHaveCSS('opacity', '1')
+  await page.keyboard.up('ControlOrMeta')
+  await expect(label).toHaveCSS('opacity', '1')
+})

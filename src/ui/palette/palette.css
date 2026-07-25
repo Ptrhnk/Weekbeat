@@ -67,6 +67,10 @@
    peeks through the gap between the two round buttons. */
 .template-card:hover .template-card__duration,
 .template-card:focus-within .template-card__duration { opacity: 0; }
+/* …but the collapsed rail hides those actions entirely, so there is nothing to
+   make room for and the duration stays readable. */
+.palette--collapsed .template-card:hover .template-card__duration,
+.palette--collapsed .template-card:focus-within .template-card__duration { opacity: 1; }
 .template-card__actions button {
   display: inline-flex;
   align-items: center;
