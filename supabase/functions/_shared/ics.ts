@@ -50,7 +50,7 @@ function event(routine: Routine, i: Instance, t: Template): string {
   const dtEnd = icsLocalDateTime(i.weekday + Math.floor(endMin / 1440), endMin % 1440)
   return [
     'BEGIN:VEVENT',
-    foldLine(`UID:${i.id}@calendizer`),
+    foldLine(`UID:${i.id}@weekbeat`),
     `DTSTART;TZID=${routine.timezone}:${dtStart}`,
     `DTEND;TZID=${routine.timezone}:${dtEnd}`,
     'RRULE:FREQ=WEEKLY',
@@ -75,7 +75,7 @@ export function serializeRoutineICS(
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//calendizer//routine//EN',
+    'PRODID:-//weekbeat//routine//EN',
     'CALSCALE:GREGORIAN',
     foldLine(`X-WR-CALNAME:${escapeText(routine.name)}`),
     `X-WR-TIMEZONE:${routine.timezone}`,

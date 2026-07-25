@@ -1,4 +1,4 @@
-# Calendizer — Supabase sync & endpoints
+# Weekbeat — Supabase sync & endpoints
 
 Optional. Without it the app runs entirely local-first on IndexedDB.
 
@@ -46,7 +46,7 @@ URLs (per routine `publicToken`, rotatable in Routine settings):
 
 ## 5. Widget
 
-In `widget/calendizer-widget.js` set `BASE_URL = <url>/functions/v1` and
+In `widget/weekbeat-widget.js` set `BASE_URL = <url>/functions/v1` and
 `TOKEN = <publicToken>`, paste into Scriptable, add the widget.
 
 ## Notes

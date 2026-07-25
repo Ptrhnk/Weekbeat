@@ -79,7 +79,7 @@ function event(routine: Routine, instance: Instance, template: Template): string
   const tz = routine.timezone
   return [
     'BEGIN:VEVENT',
-    foldLine(`UID:${instance.id}@calendizer`),
+    foldLine(`UID:${instance.id}@weekbeat`),
     `DTSTART;TZID=${tz}:${dtStart}`,
     `DTEND;TZID=${tz}:${dtEnd}`,
     'RRULE:FREQ=WEEKLY',
@@ -105,7 +105,7 @@ export function serializeRoutineICS(
   return [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//calendizer//routine//EN',
+    'PRODID:-//weekbeat//routine//EN',
     'CALSCALE:GREGORIAN',
     foldLine(`X-WR-CALNAME:${escapeText(routine.name)}`),
     `X-WR-TIMEZONE:${routine.timezone}`,

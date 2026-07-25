@@ -1,4 +1,4 @@
-// Calendizer — Scriptable home/lock-screen widget.
+// Weekbeat — Scriptable home/lock-screen widget.
 //
 // Shows the current routine block and what's next, with a progress bar for the
 // time remaining. It reads the public `/now/:token` endpoint (spec §9), which
@@ -92,7 +92,7 @@ try {
 } catch (e) {
   widget = new ListWidget()
   widget.backgroundColor = new Color('#0f1830')
-  const err = widget.addText('Calendizer unreachable')
+  const err = widget.addText('Weekbeat unreachable')
   err.font = Font.systemFont(12)
   err.textColor = new Color('#fca5a5')
 }

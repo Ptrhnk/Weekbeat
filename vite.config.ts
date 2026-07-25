@@ -8,10 +8,10 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon-180x180.png'],
+      includeAssets: ['apple-touch-icon-180x180.png', 'logo.svg', 'favicon-32.png'],
       manifest: {
-        name: 'Calendizer',
-        short_name: 'Calendizer',
+        name: 'Weekbeat',
+        short_name: 'Weekbeat',
         description: 'Weekly routine planner',
         theme_color: '#172554',
         background_color: '#0f1a3e',
