@@ -28,4 +28,29 @@ describe('NewRoutineDialog', () => {
       expect(made!.iconStyle).toBe('mono')
     })
   })
+
+  it('starts in the season you are already working in', async () => {
+    render(<NewRoutineDialog onClose={vi.fn()} defaultSeason="summer" />)
+    expect(screen.getByRole('button', { name: 'Summer' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.type(screen.getByLabelText('Name'), 'Beach')
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+    await waitFor(async () => {
+      const made = (await db.routines.toArray()).find((r) => r.name === 'Beach')
+      expect(made?.season).toBe('summer')
+    })
+  })
+
+  it('lets the season be switched before creating', async () => {
+    render(<NewRoutineDialog onClose={vi.fn()} defaultSeason="summer" />)
+    await userEvent.type(screen.getByLabelText('Name'), 'Ski')
+    await userEvent.click(screen.getByRole('button', { name: 'Winter' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Create' }))
+
+    await waitFor(async () => {
+      const made = (await db.routines.toArray()).find((r) => r.name === 'Ski')
+      expect(made?.season).toBe('winter')
+    })
+  })
 })

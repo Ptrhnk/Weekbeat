@@ -1,20 +1,30 @@
 import { useState } from 'react'
 import * as repo from '@/data/repo'
+import { SEASONS, SEASON_LABELS } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
-import type { Min } from '@/domain/types'
+import type { Min, Season } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { TimeStepper } from './TimeStepper'
 import './routines.css'
 
-/** A centred modal to create a routine, choosing the day's start and end. */
-export function NewRoutineDialog({ onClose }: { onClose: () => void }) {
+export type NewRoutineDialogProps = {
+  onClose: () => void
+  /** Seeds the season picker — normally the season you are already working in. */
+  defaultSeason?: Season
+}
+
+/** A centred modal to create a routine, choosing its season and day bounds. */
+export function NewRoutineDialog({ onClose, defaultSeason = 'winter' }: NewRoutineDialogProps) {
   const [name, setName] = useState('')
   const [dayStart, setDayStart] = useState(480) // 08:00
   const [dayEnd, setDayEnd] = useState(1410)    // 23:30
+  const [season, setSeason] = useState<Season>(defaultSeason)
 
   async function create() {
     if (name.trim() === '') return
-    await repo.createRoutine({ name: name.trim(), dayStart: dayStart as Min, dayEnd: dayEnd as Min })
+    await repo.createRoutine({
+      name: name.trim(), dayStart: dayStart as Min, dayEnd: dayEnd as Min, season,
+    })
     onClose()
   }
 
@@ -31,6 +41,23 @@ export function NewRoutineDialog({ onClose }: { onClose: () => void }) {
           <span>Name</span>
           <input aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} autoFocus />
         </label>
+
+        <div className="editor__field">
+          <span>Season</span>
+          <div className="settings__toggle" role="group" aria-label="Season">
+            {SEASONS.map((value) => (
+              <button
+                key={value}
+                type="button"
+                aria-pressed={season === value}
+                className={`settings__toggle-btn${season === value ? ' settings__toggle-btn--on' : ''}`}
+                onClick={() => setSeason(value)}
+              >
+                {SEASON_LABELS[value]}
+              </button>
+            ))}
+          </div>
+        </div>
 
         <div className="settings__grid">
           <label>

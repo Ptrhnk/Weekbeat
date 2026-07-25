@@ -85,6 +85,22 @@ class CalendizerDB extends Dexie {
           if (r.lastUsedAt === undefined) r.lastUsedAt = r.updatedAt
         })
       })
+
+    // Routines are grouped into two seasons. Existing ones land in winter, which
+    // is also what `routineSeason` assumes for a row that has no season yet — so
+    // a routine reads the same whether or not this upgrade has touched it. Not
+    // marked dirty, for the same reason as v5.
+    this.version(6)
+      .stores({
+        templates: 'id, updatedAt',
+        routines: 'id, updatedAt',
+        instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('routines').toCollection().modify((r: { season?: string }) => {
+          if (r.season === undefined) r.season = 'winter'
+        })
+      })
   }
 }
 

@@ -17,6 +17,13 @@ export type SuggesterMode = 'tap-slot' | 'pick-template'
 /** Which icon set the template picker offers and defaults to. */
 export type IconStyle = 'mono' | 'color'
 
+/**
+ * Which half of the year a routine belongs to. Purely a way of grouping
+ * routines — the activity library stays global, so every activity is available
+ * in both.
+ */
+export type Season = 'winter' | 'summer'
+
 type Synced = {
   updatedAt: number
   deletedAt: number | null
@@ -41,6 +48,8 @@ export type Routine = Synced & {
    */
   createdAt?: number
   lastUsedAt?: number
+  /** Optional for the same reason; read it through `routineSeason`. */
+  season?: Season
 }
 
 export type Template = Synced & {

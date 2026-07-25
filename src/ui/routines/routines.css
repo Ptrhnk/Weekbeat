@@ -99,6 +99,12 @@
 }
 .routine-overview__head button:hover { background: var(--surface-3); }
 
+.routine-overview__season + .routine-overview__season { margin-top: 18px; }
+.routine-overview__season h3 {
+  margin: 0 0 8px; font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
+}
+
 /* Three across is the point of the layout; narrower viewports step down rather
    than shrink the thumbnails past the point of being readable. */
 .routine-overview__grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }

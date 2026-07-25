@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import * as repo from '@/data/repo'
+import { SEASONS, SEASON_LABELS, routineSeason } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
-import { type IconStyle, type Min, type Routine, type SuggesterMode } from '@/domain/types'
+import { type IconStyle, type Min, type Routine, type Season, type SuggesterMode } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { TimeStepper } from './TimeStepper'
@@ -23,6 +24,7 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
   const [dayEnd, setDayEnd] = useState<number>(routine.dayEnd)
   const [mode, setMode] = useState<SuggesterMode>(routine.suggesterMode)
   const [iconStyle, setIconStyle] = useState<IconStyle>(routine.iconStyle)
+  const [season, setSeasonState] = useState<Season>(routineSeason(routine))
   const panelDrag = usePanelDrag()
 
   function saveName() {
@@ -32,6 +34,7 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
   function setEnd(value: number) { setDayEnd(value); repo.updateRoutine(routine.id, { dayEnd: value as Min }) }
   function setStyle(value: IconStyle) { setIconStyle(value); repo.updateRoutine(routine.id, { iconStyle: value }) }
   function setSuggester(value: SuggesterMode) { setMode(value); repo.updateRoutine(routine.id, { suggesterMode: value }) }
+  function setSeason(value: Season) { setSeasonState(value); repo.updateRoutine(routine.id, { season: value }) }
 
   // Click away closes the panel; a flush of the name guards against the field
   // unmounting before its own blur runs.
@@ -91,6 +94,23 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
           <span>Day ends</span>
           <TimeStepper label="Day ends" value={dayEnd} min={dayStart + SLOT} max={MAX_DAY_END} onChange={setEnd} />
         </label>
+      </div>
+
+      <div className="editor__field">
+        <span>Season</span>
+        <div className="settings__toggle" role="group" aria-label="Season">
+          {SEASONS.map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={season === value}
+              className={`settings__toggle-btn${season === value ? ' settings__toggle-btn--on' : ''}`}
+              onClick={() => setSeason(value)}
+            >
+              {SEASON_LABELS[value]}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="editor__field">

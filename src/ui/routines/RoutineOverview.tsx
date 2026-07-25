@@ -1,14 +1,14 @@
-import { Copy, Trash2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
 import * as repo from '@/data/repo'
 import {
-  ROUTINE_SORTS, ROUTINE_SORT_LABELS, isRoutineSort, sortRoutines,
+  ROUTINE_SORTS, ROUTINE_SORT_LABELS, isRoutineSort,
 } from '@/domain/routineSort'
-import { format } from '@/domain/time'
+import { SEASON_LABELS, groupRoutinesBySeason } from '@/domain/season'
 import type { Instance, Routine, Template } from '@/domain/types'
-import { RoutineThumbnail } from './RoutineThumbnail'
+import { RoutineTile } from './RoutineTile'
 import './routines.css'
 
 const NONE: Instance[] = []
@@ -30,7 +30,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   const instancesByRoutine = useInstancesByRoutine()
   const templatesById = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates])
   const [sort, setSort] = usePersistentChoice('calendizer:routineSort', 'newest', isRoutineSort)
-  const ordered = useMemo(() => sortRoutines(routines, sort), [routines, sort])
+  const groups = useMemo(() => groupRoutinesBySeason(routines, sort), [routines, sort])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -76,74 +76,26 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
           </button>
         </header>
 
-        <div className="routine-overview__grid">
-          {ordered.map((routine) => {
-            const instances = instancesByRoutine.get(routine.id) ?? NONE
-            const active = routine.id === activeId
-            return (
-              <div
-                key={routine.id}
-                className={`routine-tile${active ? ' routine-tile--active' : ''}`}
-                role="button"
-                tabIndex={0}
-                aria-label={routine.name}
-                aria-current={active || undefined}
-                onClick={() => void activate(routine.id)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter' || event.key === ' ') {
-                    event.preventDefault()
-                    void activate(routine.id)
-                  }
-                }}
-              >
-                <RoutineThumbnail
+        {/* A season heading only appears once both seasons are in use, so a user
+            who never touches summer sees a plain grid of tiles. */}
+        {groups.map((group) => (
+          <section key={group.season} className="routine-overview__season">
+            {groups.length > 1 && <h3>{SEASON_LABELS[group.season]}</h3>}
+            <div className="routine-overview__grid">
+              {group.routines.map((routine) => (
+                <RoutineTile
+                  key={routine.id}
                   routine={routine}
-                  instances={instances}
+                  instances={instancesByRoutine.get(routine.id) ?? NONE}
                   templatesById={templatesById}
+                  active={routine.id === activeId}
+                  canDelete={routines.length > 1}
+                  onPick={(routineId) => void activate(routineId)}
                 />
-
-                <div className="routine-tile__meta">
-                  <span className="routine-tile__name">{routine.name}</span>
-                  <span className="routine-tile__sub">
-                    {instances.length} {instances.length === 1 ? 'activity' : 'activities'}
-                    {' · '}
-                    {format(routine.dayStart)}–{format(routine.dayEnd)}
-                  </span>
-                </div>
-
-                {/* Same hover-action pattern as the activity cards: the row eats
-                    pointerdown so a press never counts as picking the tile. */}
-                <div className="routine-tile__actions" onPointerDown={(e) => e.stopPropagation()}>
-                  <button
-                    type="button"
-                    aria-label={`duplicate ${routine.name}`}
-                    onClick={(event) => {
-                      event.stopPropagation()
-                      void repo.duplicateRoutine(routine.id, `${routine.name} copy`)
-                    }}
-                  >
-                    <Copy size={14} />
-                  </button>
-                  {routines.length > 1 && (
-                    <button
-                      type="button"
-                      aria-label={`delete ${routine.name}`}
-                      onClick={(event) => {
-                        event.stopPropagation()
-                        // Deleting a routine takes its instances with it, and the
-                        // tile is one stray click away from the tile you meant.
-                        if (!window.confirm(`Delete "${routine.name}" and everything in it?`)) return
-                        void repo.deleteRoutine(routine.id)
-                      }}
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          })}
-        </div>
+              ))}
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   )

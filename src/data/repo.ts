@@ -1,7 +1,7 @@
 import { canPlace } from '@/domain/collision'
 import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
-import type { IconStyle, Instance, Min, Routine, Template, Weekday } from '@/domain/types'
+import type { IconStyle, Instance, Min, Routine, Season, Template, Weekday } from '@/domain/types'
 import { db } from './db'
 import { serializeRoutineICS } from './ics'
 
@@ -146,6 +146,7 @@ export async function createRoutine(input: {
   dayStart?: Min
   dayEnd?: Min
   iconStyle?: IconStyle
+  season?: Season
 }): Promise<Routine> {
   const routine: Routine = {
     id: newId(),
@@ -156,6 +157,7 @@ export async function createRoutine(input: {
     dayOverrides: {},
     suggesterMode: 'tap-slot',
     iconStyle: input.iconStyle ?? 'mono',
+    season: input.season ?? 'winter',
     publicToken: newToken(),
     isActive: true,
     createdAt: now(),
@@ -176,7 +178,7 @@ export async function createRoutine(input: {
 
 export async function updateRoutine(
   id: string,
-  patch: Partial<Pick<Routine, 'name' | 'dayStart' | 'dayEnd' | 'dayOverrides' | 'timezone' | 'suggesterMode' | 'iconStyle'>>,
+  patch: Partial<Pick<Routine, 'name' | 'dayStart' | 'dayEnd' | 'dayOverrides' | 'timezone' | 'suggesterMode' | 'iconStyle' | 'season'>>,
 ): Promise<void> {
   await db.routines.update(id, touched(patch))
 }

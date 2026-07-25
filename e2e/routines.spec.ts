@@ -72,6 +72,29 @@ test('the sort choice reorders the tiles and survives a reload', async ({ page }
   await expect(page.locator('.routine-tile__name')).toHaveText(['Default', 'Alpha'])
 })
 
+test('routines split into Winter and Summer sections', async ({ page }) => {
+  // The seeded routine is winter; make a summer one alongside it.
+  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await page.getByLabel('Name').fill('Beach')
+  await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: 'Summer' }).click()
+  await page.getByRole('button', { name: 'Create' }).click()
+  await expect(page.getByRole('button', { name: 'Routine: Beach' })).toBeVisible()
+
+  await page.getByRole('button', { name: 'Routine: Beach' }).click()
+  await expect(page.locator('.routine-overview__season h3')).toHaveText(['Winter', 'Summer'])
+  // Winter's section holds the seeded routine even though Beach is newer.
+  await expect(page.locator('.routine-tile__name')).toHaveText(['Default', 'Beach'])
+
+  // Moving it back collapses the split, and the headings go with it.
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: 'Winter' }).click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'Routine: Beach' }).click()
+  await expect(page.locator('.routine-overview__season h3')).toHaveCount(0)
+  await expect(page.locator('.routine-tile__name')).toHaveCount(2)
+})
+
 test('Escape closes the routine overview without switching', async ({ page }) => {
   await page.getByRole('button', { name: /^Routine: / }).click()
   await expect(page.getByRole('dialog', { name: 'Routines' })).toBeVisible()

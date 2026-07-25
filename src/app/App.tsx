@@ -4,6 +4,7 @@ import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
 import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
+import { routineSeason } from '@/domain/season'
 import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
 import type { Instance, Routine, Template, Weekday } from '@/domain/types'
@@ -86,7 +87,9 @@ function Overlays({
   if (editing.kind === 'new-template') {
     return <NewTemplateDialog iconStyle={routine.iconStyle} routineId={routine.id} at={editing.at} onClose={close} />
   }
-  if (editing.kind === 'new-routine') return <NewRoutineDialog onClose={close} />
+  if (editing.kind === 'new-routine') {
+    return <NewRoutineDialog onClose={close} defaultSeason={routineSeason(routine)} />
+  }
   if (editing.kind === 'routine-overview') {
     return (
       <RoutineOverview

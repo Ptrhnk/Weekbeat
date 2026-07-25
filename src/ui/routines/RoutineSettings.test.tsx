@@ -69,6 +69,16 @@ describe('RoutineSettings', () => {
     click.mockRestore()
   })
 
+  it('moves the routine to the other season, saving immediately', async () => {
+    view()
+    expect(screen.getByRole('button', { name: 'Winter' })).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Summer' }))
+
+    await waitFor(async () => expect((await db.routines.get(routine.id))?.season).toBe('summer'))
+    expect(screen.getByRole('button', { name: 'Summer' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('offers delete only when another routine can take over', () => {
     const onDelete = vi.fn()
     const { rerender } = view({ canDelete: false, onDelete })

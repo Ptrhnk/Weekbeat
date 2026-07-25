@@ -189,4 +189,36 @@ describe('RoutineOverview sorting', () => {
     expect(screen.getByRole('button', { name: 'Newest' })).toHaveAttribute('aria-pressed', 'true')
     expect(tileOrder()).toEqual(['Winter', 'Default'])
   })
+
+  it('sections the tiles by season once both are in use, winter first', () => {
+    routines = [
+      { ...routines[0]!, name: 'Beach', season: 'summer', createdAt: 100 },
+      { ...routines[1]!, name: 'Ski', season: 'winter', createdAt: 200 },
+    ]
+    renderOverview()
+
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
+    expect(headings).toEqual(['Winter', 'Summer'])
+    // Ski is the older routine, so a flat newest-first list would put Beach on
+    // top; the season split has to win over the sort.
+    expect(tileOrder()).toEqual(['Ski', 'Beach'])
+  })
+
+  it('draws no heading while every routine sits in one season', () => {
+    routines = routines.map((r) => ({ ...r, season: 'winter' as const }))
+    renderOverview()
+    expect(screen.queryByRole('heading', { level: 3 })).not.toBeInTheDocument()
+  })
+
+  it('files a routine with no season under winter', () => {
+    routines = [
+      { ...routines[0]!, name: 'Legacy', season: undefined },
+      { ...routines[1]!, name: 'Beach', season: 'summer' },
+    ]
+    renderOverview()
+    const [winter, summer] = screen.getAllByRole('heading', { level: 3 })
+    expect(winter).toHaveTextContent('Winter')
+    expect(summer).toHaveTextContent('Summer')
+    expect(tileOrder()).toEqual(['Legacy', 'Beach'])
+  })
 })

@@ -85,4 +85,23 @@ describe('db', () => {
     expect(migrated?.dirty).toBe(false)
     expect(migrated?.updatedAt).toBe(4242)
   })
+
+  it('v6 files existing routines under winter without dirtying them', async () => {
+    await db.close()
+    await db.delete()
+    const old = new Dexie('calendizer')
+    old.version(5).stores(STORES)
+    await old.open()
+    await old.table('routines').add({
+      id: 'r1', name: 'X', timezone: 'UTC', dayStart: 480, dayEnd: 1410,
+      dayOverrides: {}, suggesterMode: 'tap-slot', iconStyle: 'color',
+      publicToken: 'tok', isActive: true, updatedAt: 7, deletedAt: null, dirty: false,
+    })
+    old.close()
+
+    await db.open()
+    const migrated = await db.routines.get('r1')
+    expect(migrated?.season).toBe('winter')
+    expect(migrated?.dirty).toBe(false)
+  })
 })
