@@ -149,7 +149,7 @@ export type IconCategory = { name: string; tab: string; icons: string[] }
 
 /** Monochrome Lucide icons, grouped into the picker's tabs. Values are Lucide names. */
 export const MONO_CATEGORIES: IconCategory[] = [
-  { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "walk", "run", "yoga", "swimming", "stretching", "bike", "waves", "medal", "trophy", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat"] },
+  { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "walk", "run", "yoga", "swimming", "stretching", "bike", "waves", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat"] },
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "banknote", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen", "checklist"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat", "chef-hat", "shopping-cart"] },

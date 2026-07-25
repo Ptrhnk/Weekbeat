@@ -45,16 +45,18 @@ describe('TemplatePalette', () => {
   it('calls onNew from the new-template button', async () => {
     const onNew = vi.fn()
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={onNew} />)
-    await userEvent.click(screen.getByRole('button', { name: /new template/i }))
+    await userEvent.click(screen.getByRole('button', { name: /new activity/i }))
     expect(onNew).toHaveBeenCalled()
   })
 
-  it('collapses to show only icon and duration', async () => {
-    localStorage.clear()
-    const { container } = render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+  it('collapses to show only icon and duration', () => {
+    const { container, rerender } = render(
+      <TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />,
+    )
     expect(screen.getByText('Piano')).toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: /collapse template list/i }))
+    // Collapse is controlled by the parent (the caret lives in the App divider).
+    rerender(<TemplatePalette templates={templates} instances={instances} collapsed onEdit={vi.fn()} onNew={vi.fn()} />)
     expect(container.querySelector('.palette--collapsed')).toBeTruthy()
     expect(screen.queryByText('Piano')).not.toBeInTheDocument()
     expect(screen.getAllByText('1h').length).toBeGreaterThan(0) // durations still shown

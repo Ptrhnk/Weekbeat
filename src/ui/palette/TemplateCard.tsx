@@ -47,7 +47,7 @@ export function TemplateCard({ template, editing, compact, onEdit }: TemplateCar
       {...listeners}
       {...attributes}
     >
-      <span className="template-card__icon"><Icon name={template.icon} /></span>
+      <span className="template-card__icon"><Icon name={template.icon} size={16} /></span>
       {!compact && <span className="template-card__name">{template.name}</span>}
       <span className="template-card__duration">{formatDuration(template.defaultDurationMin)}</span>
 

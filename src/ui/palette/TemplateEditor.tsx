@@ -4,7 +4,7 @@ import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
-import type { IconStyle, Template } from '@/domain/types'
+import type { IconStyle, Min, Template, Weekday } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { Icon, defaultIcon, iconCategories, suggestIcon } from '@/ui/icons/icons'
@@ -39,6 +39,11 @@ function Swatches({ value, onPick }: { value: string; onPick: (color: string) =>
 }
 
 export function DurationPicker({ value, onChange }: { value: number; onChange: (min: number) => void }) {
+  const isPreset = DURATION_PRESETS.includes(value)
+  const [showFine, setShowFine] = useState(false)
+  // A non-preset value is inherently custom, so its ±30m stepper is always shown.
+  const fineVisible = showFine || !isPreset
+
   return (
     <div className="duration-picker">
       <div className="duration-presets" role="group" aria-label="Duration">
@@ -53,12 +58,23 @@ export function DurationPicker({ value, onChange }: { value: number; onChange: (
             {formatDuration(min)}
           </button>
         ))}
+        {/* Reveals the fine ±30m stepper for a bespoke length; stays lit while active. */}
+        <button
+          type="button"
+          aria-pressed={fineVisible}
+          className={`duration-preset${fineVisible ? ' duration-preset--on' : ''}`}
+          onClick={() => setShowFine((v) => !v)}
+        >
+          Custom
+        </button>
       </div>
-      <div className="duration-fine">
-        <button type="button" onClick={() => onChange(Math.max(SLOT, value - SLOT))}>−30m</button>
-        <span>{formatDuration(value)}</span>
-        <button type="button" onClick={() => onChange(value + SLOT)}>+30m</button>
-      </div>
+      {fineVisible && (
+        <div className="duration-fine">
+          <button type="button" aria-label="decrease duration" onClick={() => onChange(Math.max(SLOT, value - SLOT))}>−</button>
+          <span>{formatDuration(value)}</span>
+          <button type="button" aria-label="increase duration" onClick={() => onChange(value + SLOT)}>+</button>
+        </div>
+      )}
     </div>
   )
 }
@@ -235,8 +251,6 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
       style={panelDrag.style}
       data-editable="panel"
     >
-      <button type="button" className="popover__close" aria-label="close" onClick={requestClose}>×</button>
-
       <div className="editor__identity">
         <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
         <input
@@ -246,6 +260,8 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
           onBlur={saveNameIfChanged}
         />
       </div>
+
+      <DurationPicker value={duration} onChange={setDuration} />
 
       <IconChoices
         style={iconStyle}
@@ -257,13 +273,19 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
         value={color}
         onPick={(next) => { setColor(next); repo.updateTemplate(template.id, { color: next }) }}
       />
-
-      <DurationPicker value={duration} onChange={setDuration} />
     </div>
   )
 }
 
-export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?: IconStyle; onClose: () => void }) {
+export function NewTemplateDialog({
+  iconStyle = 'color', routineId, at, onClose,
+}: {
+  iconStyle?: IconStyle
+  /** When opened from an empty grid slot, place the new activity there on create. */
+  routineId?: string
+  at?: { weekday: number; startMin: number }
+  onClose: () => void
+}) {
   const [name, setName] = useState('')
   const [icon, setIcon] = useState('') // no icon until the name suggests one
   const [iconChosen, setIconChosen] = useState(false)
@@ -278,12 +300,26 @@ export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?
 
   async function create() {
     if (name.trim() === '') return
-    await repo.createTemplate({
+    const template = await repo.createTemplate({
       name: name.trim(),
       icon: icon || defaultIcon(iconStyle),
       color,
       defaultDurationMin: duration,
     })
+    // Opened from an empty slot: drop the freshly-made activity onto it. A slot
+    // that can't hold it (day bounds) just leaves the activity in the palette.
+    if (at && routineId) {
+      try {
+        await repo.addInstance({
+          routineId,
+          templateId: template.id,
+          weekday: at.weekday as Weekday,
+          startMin: at.startMin as Min,
+        })
+      } catch {
+        // out of bounds — activity created, nothing placed
+      }
+    }
     onClose()
   }
 
@@ -294,7 +330,7 @@ export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?
       <div
         className="popover popover--modal"
         role="dialog"
-        aria-label="New template"
+        aria-label="New activity"
         onPointerDown={(e) => e.stopPropagation()}
         onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); void create() } }}
       >
@@ -303,9 +339,9 @@ export function NewTemplateDialog({ iconStyle = 'color', onClose }: { iconStyle?
           <input aria-label="Name" placeholder="Name" value={name} onChange={(e) => onName(e.target.value)} autoFocus />
         </div>
 
+        <DurationPicker value={duration} onChange={setDuration} />
         <IconChoices style={iconStyle} value={icon} onPick={(next) => { setIcon(next); setIconChosen(true) }} />
         <Swatches value={color} onPick={setColor} />
-        <DurationPicker value={duration} onChange={setDuration} />
 
         <div className="popover__actions">
           <button type="button" onClick={onClose}>Cancel</button>

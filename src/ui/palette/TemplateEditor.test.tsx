@@ -82,10 +82,11 @@ describe('TemplateEditor', () => {
     const template = await hrazda()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
 
-    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
     expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
     expect(await screen.findByText(/apply the new duration/i)).toBeInTheDocument()
     // Hrazda is placed twice in the seed, neither customised.
     expect(screen.getByRole('button', { name: /all 2 instances/i })).toBeInTheDocument()
@@ -97,8 +98,9 @@ describe('TemplateEditor', () => {
     const onClose = vi.fn()
     render(<TemplateEditor template={template} onClose={onClose} />)
 
-    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
 
     expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
     await waitFor(async () => {
@@ -111,7 +113,7 @@ describe('TemplateEditor', () => {
     const template = await hrazda()
     const onClose = vi.fn()
     render(<TemplateEditor template={template} onClose={onClose} />)
-    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
     expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
     expect(onClose).toHaveBeenCalled()
   })
@@ -122,8 +124,9 @@ describe('TemplateEditor', () => {
     await repo.resizeInstance(placed[0]!.id, 60) // customise one
 
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
     await userEvent.click(await screen.findByRole('button', { name: /1 unmodified/i }))
 
     await waitFor(async () => {
@@ -138,8 +141,9 @@ describe('TemplateEditor', () => {
     const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
 
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    await userEvent.click(screen.getByRole('button', { name: '+30m' }))
-    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
     await userEvent.click(await screen.findByRole('button', { name: /template only/i }))
 
     await waitFor(async () => expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120))

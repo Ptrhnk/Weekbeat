@@ -10,21 +10,26 @@
 .palette--collapsed { width: 74px; }
 .palette--collapsed .template-card { justify-content: space-between; gap: 4px; padding: 6px; }
 .palette--collapsed .template-card__duration { margin-left: 0; }
+/* The rail is too narrow for hover actions; archive/delete stay in the full list. */
+.palette--collapsed .template-card__actions { display: none; }
 
-.palette__collapse {
-  align-self: flex-end;
-  display: inline-flex;
+/* Caret sitting in the seam between the palette and the grid. A thin full-height
+   strip so the hit target is easy, with the chevron optically centred. */
+.palette-divider {
+  flex: none;
+  align-self: stretch;
+  width: 18px;
+  display: flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: 1px solid var(--line);
-  border-radius: 6px;
-  background: var(--surface-2);
-  color: var(--fg);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--muted);
   cursor: pointer;
+  border-radius: 6px;
 }
-.palette--collapsed .palette__collapse { align-self: center; }
+.palette-divider:hover { color: var(--fg); background: var(--surface-2); }
 
 .template-card {
   position: relative;
@@ -179,12 +184,19 @@
   padding: 3px 0; border: 1px solid var(--line); border-radius: 4px;
   background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer; font-size: 15px; line-height: 1;
 }
+.icon-grid__icon:hover { border-color: var(--accent); }
 .icon-grid__icon--on { border-color: var(--accent); background: var(--surface-3); }
 
 .template-card--archived { background: var(--surface-2); color: var(--muted); text-shadow: none; cursor: pointer; }
 
-/* Icon slots centre the Lucide glyph (or emoji fallback) within cards/picker. */
-.template-card__icon { display: inline-flex; align-items: center; }
+/* Icon slots centre the Lucide glyph (or emoji fallback) within cards/picker. A
+   fixed square for the card icon so it optically centres against the label
+   instead of riding high on its taller line-box. */
+.template-card__icon {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 16px; height: 16px; flex: none;
+}
+.template-card__name { line-height: 1; }
 .icon-grid__icon, .icon-tab { display: inline-flex; align-items: center; justify-content: center; }
 
 /* Centred modal for creating a template (desktop + phone). */
