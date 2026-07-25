@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react'
+import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
 import { localNow } from '@/domain/now'
@@ -80,7 +81,9 @@ function Overlays({
     return <BatchInstancePanel instanceIds={selection} onClose={close} onClear={clearSelection} />
   }
 
-  if (editing.kind === 'new-template') return <NewTemplateDialog iconStyle={routine.iconStyle} onClose={close} />
+  if (editing.kind === 'new-template') {
+    return <NewTemplateDialog iconStyle={routine.iconStyle} routineId={routine.id} at={editing.at} onClose={close} />
+  }
   if (editing.kind === 'new-routine') return <NewRoutineDialog onClose={close} />
   if (editing.kind === 'routine-settings') {
     return (
@@ -110,6 +113,7 @@ export function App() {
   const close = useUi((s) => s.close)
   const phone = usePhoneLayout()
   const [halfHourLines, setHalfHourLines] = usePersistentToggle('calendizer:halfHourLines', true)
+  const [paletteCollapsed, setPaletteCollapsed] = usePersistentToggle('calendizer:paletteCollapsed', false)
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
   const editingTemplateId = editing.kind === 'template' ? editing.templateId : undefined
@@ -137,7 +141,20 @@ export function App() {
     if (anchor) setAnchor(anchor)
     close()
   }
-  const lasso = useLasso((ids) => { setSelection(ids); setAnchor(null) })
+  // Empty-slot click: the first click just dismisses whatever's open/selected;
+  // a clean click on a placeable slot opens the New Activity modal aimed at it.
+  // State is snapshotted at press time (below) because the instance panel's own
+  // click-away fires on the same press and would otherwise clear it before pointerup.
+  const emptyPress = useRef<{ hadEditor: boolean; hadSelection: boolean }>({ hadEditor: false, hadSelection: false })
+  const lasso = useLasso(
+    (ids) => { setSelection(ids); setAnchor(null) },
+    (slot) => {
+      const { hadEditor, hadSelection } = emptyPress.current
+      if (hadSelection) { clearSelection(); return }
+      if (hadEditor) { close(); return }
+      if (slot) open({ kind: 'new-template', at: slot })
+    },
+  )
 
   useEffect(() => {
     seedIfEmpty().then(() => setReady(true))
@@ -251,23 +268,42 @@ export function App() {
           </button>
         </RoutineSwitcher>
         {/* The bar stays put; the palette and the grid each scroll on their own. */}
-        <div style={{ display: 'flex', gap: 16, alignItems: 'stretch', flex: 1, minHeight: 0 }}>
+        <div style={{ display: 'flex', gap: 6, alignItems: 'stretch', flex: 1, minHeight: 0 }}>
           <div style={{ flex: 'none', overflowY: 'auto' }}>
             <TemplatePalette
               templates={templates}
               instances={instances}
+              collapsed={paletteCollapsed}
               editingTemplateId={editingTemplateId}
               onEdit={(templateId) => open({ kind: 'template', templateId })}
               onNew={() => open({ kind: 'new-template' })}
             />
           </div>
-          <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }} onPointerDown={lasso.onPointerDown}>
+          {/* Caret divider: collapses the palette to a rail, vertically centred in
+              the seam between the template list and the grid. */}
+          <button
+            type="button"
+            className="palette-divider"
+            aria-label={paletteCollapsed ? 'expand activity list' : 'collapse activity list'}
+            onClick={() => setPaletteCollapsed(!paletteCollapsed)}
+          >
+            {paletteCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
+          </button>
+          <div
+            style={{ flex: 1, minWidth: 0, overflow: 'auto' }}
+            onPointerDownCapture={() => {
+              const ui = useUi.getState()
+              emptyPress.current = { hadEditor: ui.editing.kind !== 'none', hadSelection: ui.selection.length > 0 }
+            }}
+            onPointerDown={lasso.onPointerDown}
+          >
             <WeekGrid
               routine={routine}
               templates={templates}
               instances={instances}
               showHalfHourLines={halfHourLines}
               editingInstanceId={editingInstanceId}
+              pulseTemplateId={editingTemplateId}
               selection={selection}
               movingIds={movingIds}
               onSelectInstance={selectInstance}
