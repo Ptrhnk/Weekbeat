@@ -6,6 +6,26 @@
   gap: 6px;
 }
 
+/* Collapsed: a narrow rail of icon + duration only, so the grid gets the space. */
+.palette--collapsed { width: 74px; }
+.palette--collapsed .template-card { justify-content: space-between; gap: 4px; padding: 6px; }
+.palette--collapsed .template-card__duration { margin-left: 0; }
+
+.palette__collapse {
+  align-self: flex-end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--fg);
+  cursor: pointer;
+}
+.palette--collapsed .palette__collapse { align-self: center; }
+
 .template-card {
   position: relative;
   display: flex;

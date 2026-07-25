@@ -19,10 +19,12 @@ export function formatDuration(minutes: number): string {
 export type TemplateCardProps = {
   template: Template
   editing?: boolean
+  /** Collapsed palette: show only the icon and duration, hide the name. */
+  compact?: boolean
   onEdit: (templateId: string) => void
 }
 
-export function TemplateCard({ template, editing, onEdit }: TemplateCardProps) {
+export function TemplateCard({ template, editing, compact, onEdit }: TemplateCardProps) {
   // useSortable makes the card both draggable (onto the grid, or to reorder) and
   // a reorder target, and drives the make-room animation while dragging.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -36,6 +38,7 @@ export function TemplateCard({ template, editing, onEdit }: TemplateCardProps) {
       className={`template-card${isDragging ? ' template-card--dragging' : ''}${editing ? ' template-card--editing' : ''}`}
       data-editable="template"
       data-testid={`template-card-${template.id}`}
+      title={compact ? template.name : undefined}
       style={{ background: template.color, transform: CSS.Transform.toString(transform), transition }}
       onClick={() => onEdit(template.id)}
       onKeyDown={(event: KeyboardEvent) => {
@@ -45,7 +48,7 @@ export function TemplateCard({ template, editing, onEdit }: TemplateCardProps) {
       {...attributes}
     >
       <span className="template-card__icon"><Icon name={template.icon} /></span>
-      <span>{template.name}</span>
+      {!compact && <span className="template-card__name">{template.name}</span>}
       <span className="template-card__duration">{formatDuration(template.defaultDurationMin)}</span>
 
       {/* Hover actions. The container stops pointerdown so pressing an icon never

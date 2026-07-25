@@ -1,6 +1,8 @@
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useLiveQuery } from 'dexie-react-hooks'
+import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import { useMemo, useState } from 'react'
+import { usePersistentToggle } from '@/app/usePersistentToggle'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { byOrder } from '@/domain/library'
@@ -21,6 +23,7 @@ export type TemplatePaletteProps = {
 
 export function TemplatePalette({ templates, editingTemplateId, onEdit, onNew }: TemplatePaletteProps) {
   const [showArchived, setShowArchived] = useState(false)
+  const [collapsed, setCollapsed] = usePersistentToggle('calendizer:paletteCollapsed', false)
   const ordered = useMemo(() => byOrder(templates.filter((t) => !t.archived)), [templates])
   const ids = useMemo(
     () => ordered.map((t) => encodeDrag({ kind: 'template', templateId: t.id })),
@@ -33,28 +36,38 @@ export function TemplatePalette({ templates, editingTemplateId, onEdit, onNew }:
   ) ?? []
 
   return (
-    <aside className="palette">
+    <aside className={`palette${collapsed ? ' palette--collapsed' : ''}`}>
+      <button
+        type="button"
+        className="palette__collapse"
+        aria-label={collapsed ? 'expand template list' : 'collapse template list'}
+        onClick={() => setCollapsed(!collapsed)}
+      >
+        {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+      </button>
+
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         {ordered.map((template) => (
           <TemplateCard
             key={template.id}
             template={template}
             editing={editingTemplateId === template.id}
+            compact={collapsed}
             onEdit={onEdit}
           />
         ))}
       </SortableContext>
       <button type="button" className="palette__new" onClick={onNew}>
-        + New template
+        {collapsed ? '+' : '+ New template'}
       </button>
 
-      {archived.length > 0 && (
+      {!collapsed && archived.length > 0 && (
         <button type="button" className="palette__new" onClick={() => setShowArchived(!showArchived)}>
           {showArchived ? 'Hide' : 'Show'} archived ({archived.length})
         </button>
       )}
 
-      {showArchived &&
+      {!collapsed && showArchived &&
         archived.map((template) => (
           <button
             key={template.id}

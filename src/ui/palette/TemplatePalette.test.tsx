@@ -11,6 +11,7 @@ let templates: Template[]
 let instances: Instance[]
 
 beforeEach(async () => {
+  localStorage.clear() // reset the persisted palette-collapsed flag between tests
   await db.delete()
   await db.open()
   await seedIfEmpty()
@@ -46,6 +47,17 @@ describe('TemplatePalette', () => {
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={onNew} />)
     await userEvent.click(screen.getByRole('button', { name: /new template/i }))
     expect(onNew).toHaveBeenCalled()
+  })
+
+  it('collapses to show only icon and duration', async () => {
+    localStorage.clear()
+    const { container } = render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+    expect(screen.getByText('Piano')).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: /collapse template list/i }))
+    expect(container.querySelector('.palette--collapsed')).toBeTruthy()
+    expect(screen.queryByText('Piano')).not.toBeInTheDocument()
+    expect(screen.getAllByText('1h').length).toBeGreaterThan(0) // durations still shown
   })
 
   it('archives and deletes from the card hover actions', async () => {
