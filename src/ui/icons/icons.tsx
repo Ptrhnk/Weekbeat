@@ -136,8 +136,8 @@ import {
   Zap,
 } from 'lucide-react'
 import {
-  IconBucketDroplet, IconChecklist, IconChefHat, IconDental, IconMassage, IconRun, IconSpray,
-  IconShoppingCart, IconStretching, IconSwimming, IconVacuumCleaner, IconWalk, IconYoga,
+  IconBucketDroplet, IconChecklist, IconChefHat, IconDental, IconMassage, IconRun,
+  IconShoppingCart, IconStretching, IconSwimming, IconWalk, IconYoga,
 } from '@tabler/icons-react'
 import type { ComponentType } from 'react'
 import type { IconStyle } from '@/domain/types'
@@ -153,7 +153,7 @@ export const MONO_CATEGORIES: IconCategory[] = [
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "banknote", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen", "checklist"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "disc-3", "radio", "speaker", "ticket"] },
   { name: "Food & Drink", tab: "utensils", icons: ["utensils", "utensils-crossed", "coffee", "egg-fried", "salad", "apple", "carrot", "pizza", "beef", "cake", "beer", "wine", "cup-soda", "soup", "sandwich", "croissant", "ice-cream-cone", "cookie", "milk", "wheat", "chef-hat", "shopping-cart"] },
-  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "dental", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "vacuum-cleaner", "bucket-droplet", "spray", "flower", "hand-heart", "massage", "toilet", "house"] },
+  { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "dental", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "bucket-droplet", "flower", "hand-heart", "massage", "toilet", "house"] },
   { name: "Nature & Travel", tab: "trees", icons: ["sprout", "trees", "tree-pine", "palmtree", "plane", "car", "train-front", "sun", "moon", "cloud", "leaf", "flower-2", "map", "compass", "globe", "bird", "dog", "cat", "fish", "luggage"] },
   { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
 ]
@@ -179,11 +179,9 @@ const ICON_MAP: Record<string, IconComponent> = {
   'dental': IconDental,
   'chef-hat': IconChefHat,
   'shopping-cart': IconShoppingCart,
-  'vacuum-cleaner': IconVacuumCleaner,
   'massage': IconMassage,
   'checklist': IconChecklist,
   'bucket-droplet': IconBucketDroplet,
-  'spray': IconSpray,
   "dumbbell": Dumbbell,
   "bike": Bike,
   "waves": Waves,
