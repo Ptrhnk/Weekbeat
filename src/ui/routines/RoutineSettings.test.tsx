@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
+import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
 import type { Routine } from '@/domain/types'
 import { RoutineSettings } from './RoutineSettings'
@@ -52,6 +53,20 @@ describe('RoutineSettings', () => {
     view()
     await userEvent.selectOptions(screen.getByLabelText('Phone suggester'), 'pick-template')
     await waitFor(async () => expect((await db.routines.get(routine.id))?.suggesterMode).toBe('pick-template'))
+  })
+
+  it('exports the routine as an .ics download', async () => {
+    const spy = vi.spyOn(repo, 'routineIcs').mockResolvedValue('BEGIN:VCALENDAR')
+    ;(URL as unknown as { createObjectURL: () => string }).createObjectURL = () => 'blob:x'
+    ;(URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = () => {}
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    view()
+    await userEvent.click(screen.getByRole('button', { name: /export \.ics/i }))
+    expect(spy).toHaveBeenCalledWith(routine.id)
+
+    spy.mockRestore()
+    click.mockRestore()
   })
 
   it('offers delete only when another routine can take over', () => {

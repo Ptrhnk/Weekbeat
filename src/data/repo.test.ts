@@ -273,6 +273,18 @@ describe('deleteTemplate', () => {
   })
 })
 
+describe('routineIcs', () => {
+  it('serialises the routine to an iCalendar string', async () => {
+    const { routine, template } = await fixture()
+    await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 2 as Weekday, startMin: 540 as Min })
+    const ics = await repo.routineIcs(routine.id)
+    expect(ics).toContain('BEGIN:VCALENDAR')
+    expect(ics).toContain('BEGIN:VEVENT')
+    expect(ics).toContain('DTSTART;TZID=Europe/Prague:20240103T090000') // Wed 09:00
+    expect(ics).toContain('RRULE:FREQ=WEEKLY')
+  })
+})
+
 describe('duplicateRoutine', () => {
   it('copies instances but shares the template library', async () => {
     const { routine, template } = await fixture()

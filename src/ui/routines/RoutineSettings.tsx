@@ -48,6 +48,16 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name])
 
+  async function exportIcs() {
+    const ics = await repo.routineIcs(routine.id)
+    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `${routine.name || 'routine'}.ics`
+    a.click()
+    URL.revokeObjectURL(url)
+  }
+
   function onPanelPointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (!(event.target as HTMLElement).closest('input, textarea, select')) {
       (document.activeElement as HTMLElement | null)?.blur()
@@ -113,13 +123,14 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
         </select>
       </label>
 
-      {canDelete && (
-        <div className="popover__actions">
+      <div className="popover__actions">
+        <button type="button" onClick={exportIcs}>Export .ics</button>
+        {canDelete && (
           <button type="button" className="popover__danger" onClick={onDelete}>
             Delete routine
           </button>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   )
 }

@@ -3,6 +3,7 @@ import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
 import type { IconStyle, Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 import { db } from './db'
+import { serializeRoutineICS } from './ics'
 
 const now = () => Date.now()
 const newId = () => crypto.randomUUID()
@@ -212,6 +213,15 @@ export async function duplicateRoutine(id: string, name: string): Promise<Routin
     )
   })
   return copy
+}
+
+/** The routine's live schedule as an iCalendar (`.ics`) string, for export. */
+export async function routineIcs(id: string): Promise<string> {
+  const routine = await requireRoutine(id)
+  const templates = await db.templates.toArray()
+  const templatesById = new Map(templates.map((t) => [t.id, t]))
+  const instances = await liveInstances(id)
+  return serializeRoutineICS(routine, instances, templatesById)
 }
 
 export async function deleteRoutine(id: string): Promise<void> {
