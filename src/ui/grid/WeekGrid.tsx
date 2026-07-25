@@ -14,6 +14,8 @@ export type WeekGridProps = {
   /** When false, the :30 divisions are dimmed to leave an hourly grid. */
   showHalfHourLines?: boolean
   editingInstanceId?: string
+  /** While a template's editor is open, its instances pulse to show what it drives. */
+  pulseTemplateId?: string
   selection?: string[]
   /** Selected instances that follow the current group drag, dimmed in place. */
   movingIds?: string[]
@@ -24,7 +26,7 @@ export type WeekGridProps = {
 
 export function WeekGrid({
   routine, templates, instances, showHalfHourLines = true,
-  editingInstanceId, selection, movingIds,
+  editingInstanceId, pulseTemplateId, selection, movingIds,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: WeekGridProps) {
   const templatesById = useMemo(
@@ -72,6 +74,7 @@ export function WeekGrid({
           templatesById={templatesById}
           gridBounds={gridBounds}
           editingInstanceId={editingInstanceId}
+          pulseTemplateId={pulseTemplateId}
           selection={selection}
           movingIds={movingIds}
           nowTop={nowTop}

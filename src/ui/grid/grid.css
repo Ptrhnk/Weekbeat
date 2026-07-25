@@ -5,6 +5,9 @@
   background: var(--line);
   border: 1px solid var(--line);
   font-size: 12px;
+  /* Soften the frame; overflow clips the corner cells to the rounded outline. */
+  border-radius: 10px;
+  overflow: hidden;
 }
 
 .week-grid__header {
@@ -90,6 +93,18 @@
 
 .instance-block--dragging { opacity: 0.35; }
 .instance-block--moving { opacity: 0.45; }
+
+/* Clicking a template pulses every instance it drives: an expanding ring in the
+   template's own colour, layered over the standing left-rail shadow. */
+@keyframes instance-pulse {
+  0%   { box-shadow: inset 4px 0 0 var(--c), 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); }
+  70%  { box-shadow: inset 4px 0 0 var(--c), 0 0 0 7px color-mix(in srgb, var(--c) 0%, transparent); }
+  100% { box-shadow: inset 4px 0 0 var(--c), 0 0 0 0 color-mix(in srgb, var(--c) 0%, transparent); }
+}
+.instance-block--pulsing { animation: instance-pulse 1.4s ease-out infinite; z-index: 4; }
+@media (prefers-reduced-motion: reduce) {
+  .instance-block--pulsing { animation: none; outline: 2px solid var(--c); outline-offset: 1px; }
+}
 .instance-block--editing { outline: 3px solid #ffffff; outline-offset: -2px; z-index: 3; }
 .instance-block--selected { outline: 3px dashed #facc15; outline-offset: -2px; z-index: 2; }
 .day-column__slot--over { background: rgba(147, 180, 255, 0.22); }

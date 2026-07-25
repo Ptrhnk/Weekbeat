@@ -17,6 +17,7 @@ export type BlockProps = {
   lane: number
   lanes: number
   editing?: boolean
+  pulsing?: boolean
   selected?: boolean
   moving?: boolean
   onSelect?: (instanceId: string) => void
@@ -26,7 +27,7 @@ export type BlockProps = {
 
 export function InstanceBlock({
   instance, template, bounds, lane, lanes,
-  editing, selected, moving, onSelect, onAdditiveSelect, onRangeSelect,
+  editing, pulsing, selected, moving, onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
 
@@ -100,6 +101,7 @@ export function InstanceBlock({
     lanes > 1 ? 'instance-block--overlapping' : '',
     isDragging ? 'instance-block--dragging' : '',
     editing ? 'instance-block--editing' : '',
+    pulsing ? 'instance-block--pulsing' : '',
     selected ? 'instance-block--selected' : '',
     moving ? 'instance-block--moving' : '',
   ].filter(Boolean).join(' ')

@@ -14,6 +14,7 @@ export type DayColumnProps = {
   /** Union bounds across the week, so all seven columns share one row grid. */
   gridBounds: Bounds
   editingInstanceId?: string
+  pulseTemplateId?: string
   selection?: string[]
   movingIds?: string[]
   /** Pixel offset of the current-time line, or null when now is outside the grid. */
@@ -44,14 +45,14 @@ function SlotCell({
 
 export function DayColumn({
   routine, weekday, instances, templatesById, gridBounds,
-  editingInstanceId, selection, movingIds, nowTop, isToday,
+  editingInstanceId, pulseTemplateId, selection, movingIds, nowTop, isToday,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: DayColumnProps) {
   const own = dayBounds(routine, weekday)
   const forDay = instances.filter((i) => i.weekday === weekday)
 
   return (
-    <div className="day-column" data-testid={`day-column-${weekday}`}>
+    <div className="day-column" data-weekday={weekday} data-testid={`day-column-${weekday}`}>
       {slotStarts(gridBounds).map((start) => (
         <SlotCell
           key={start}
@@ -81,6 +82,7 @@ export function DayColumn({
             lane={lane}
             lanes={lanes}
             editing={editingInstanceId === instance.id}
+            pulsing={pulseTemplateId != null && instance.templateId === pulseTemplateId}
             selected={selection?.includes(instance.id)}
             moving={movingIds?.includes(instance.id)}
             onSelect={onSelectInstance}

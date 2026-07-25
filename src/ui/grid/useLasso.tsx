@@ -7,7 +7,22 @@ type Rect = { x0: number; y0: number; x1: number; y1: number }
  * instance block whose box the marquee touches is selected on release. A press
  * that barely moves is treated as a click on empty space and clears the selection.
  */
-export function useLasso(onSelect: (ids: string[]) => void): {
+/** The empty grid slot a click landed on, or null when it wasn't a placeable cell. */
+type SlotHit = { weekday: number; startMin: number } | null
+
+function slotOf(target: HTMLElement): SlotHit {
+  const cell = target.closest<HTMLElement>('.day-column__slot')
+  if (!cell || cell.classList.contains('day-column__slot--out-of-bounds')) return null
+  const startMin = Number(cell.dataset.slotStart)
+  const weekday = Number(cell.closest<HTMLElement>('.day-column')?.dataset.weekday)
+  return Number.isFinite(weekday) && Number.isFinite(startMin) ? { weekday, startMin } : null
+}
+
+export function useLasso(
+  onSelect: (ids: string[]) => void,
+  /** A click (not a drag) on empty grid space; carries the slot if one was hit. */
+  onEmptyClick?: (slot: SlotHit) => void,
+): {
   onPointerDown: (event: ReactPointerEvent<HTMLElement>) => void
   marquee: ReactNode
 } {
@@ -35,8 +50,13 @@ export function useLasso(onSelect: (ids: string[]) => void): {
       const minY = Math.min(start.y0, e.clientY)
       const maxY = Math.max(start.y0, e.clientY)
 
-      // A tiny drag is a click on empty space: clear the selection.
-      if (maxX - minX < 4 && maxY - minY < 4) { onSelect([]); return }
+      // A tiny drag is a click on empty space. Hand the caller the slot it landed
+      // on (if any) so it can open the create flow there; falls back to clearing.
+      if (maxX - minX < 4 && maxY - minY < 4) {
+        if (onEmptyClick) onEmptyClick(slotOf(target))
+        else onSelect([])
+        return
+      }
 
       const ids: string[] = []
       const blocks = container.current?.querySelectorAll<HTMLElement>('[data-instance-id]') ?? []

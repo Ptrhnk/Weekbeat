@@ -3,7 +3,8 @@ import { create } from 'zustand'
 type Editing =
   | { kind: 'none' }
   | { kind: 'template'; templateId: string }
-  | { kind: 'new-template' }
+  /** `at` targets an empty grid slot: on create, the activity is also placed there. */
+  | { kind: 'new-template'; at?: { weekday: number; startMin: number } }
   | { kind: 'instance'; instanceId: string }
   | { kind: 'batch' }
   | { kind: 'slot'; weekday: number; startMin: number }
