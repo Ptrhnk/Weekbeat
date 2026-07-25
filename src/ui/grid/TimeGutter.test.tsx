@@ -19,4 +19,12 @@ describe('TimeGutter', () => {
     expect(container.querySelectorAll('.time-gutter__label')).toHaveLength(4)
     expect(container.querySelectorAll('.time-gutter__label--half')).toHaveLength(2)
   })
+
+  it('bands the same rows the day columns do, so the zebra runs through the label', () => {
+    const { container } = render(<TimeGutter bounds={bounds} />)
+    const banded = [...container.querySelectorAll('.time-gutter__label')]
+      .map((el) => el.classList.contains('time-gutter__label--odd-slot'))
+    // 08:00, 08:30, 09:00, 09:30 → the :30 rows are the banded ones.
+    expect(banded).toEqual([false, true, false, true])
+  })
 })

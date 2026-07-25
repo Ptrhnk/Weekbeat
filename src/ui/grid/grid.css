@@ -53,8 +53,12 @@
 .week-grid--hour-lines .day-column__slot--half,
 .week-grid--hour-lines .time-gutter__label--half { border-top-color: transparent; }
 
-/* "Zebra" on: shade every other 30-min slot into soft bands instead of ruling lines. */
-.week-grid--zebra .day-column__slot--odd-slot:not(.day-column__slot--out-of-bounds) {
+/* "Zebra" on: shade every other 30-min slot into soft bands instead of ruling
+   lines. The band carries through the time gutter as well — the grid has no
+   column gaps, so a row reads as one continuous stripe from its hour label all
+   the way across Sunday. Out-of-bounds day cells keep their hatch instead. */
+.week-grid--zebra .day-column__slot--odd-slot:not(.day-column__slot--out-of-bounds),
+.week-grid--zebra .time-gutter__label--odd-slot {
   background: rgba(255, 255, 255, 0.035);
 }
 

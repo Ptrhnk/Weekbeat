@@ -6,7 +6,7 @@ import { format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
 import { encodeSlot } from '@/ui/dnd/ids'
 import { InstanceBlock } from './InstanceBlock'
-import { heightFor, slotStarts, topFor, type Bounds } from './geometry'
+import { heightFor, isOddSlot, slotStarts, topFor, type Bounds } from './geometry'
 
 export type DayColumnProps = {
   routine: Routine
@@ -38,7 +38,7 @@ function SlotCell({
       className={[
         'day-column__slot',
         start % 60 !== 0 ? 'day-column__slot--half' : '',
-        Math.floor(start / 30) % 2 === 1 ? 'day-column__slot--odd-slot' : '',
+        isOddSlot(start) ? 'day-column__slot--odd-slot' : '',
         outOfBounds ? 'day-column__slot--out-of-bounds' : '',
         isOver ? 'day-column__slot--over' : '',
       ].filter(Boolean).join(' ')}

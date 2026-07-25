@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROW_HEIGHT, durationFromDelta, heightFor, slotStarts, startFromOffset, topFor } from './geometry'
+import { ROW_HEIGHT, durationFromDelta, heightFor, isOddSlot, slotStarts, startFromOffset, topFor } from './geometry'
 import type { Min } from '@/domain/types'
 
 const bounds = { start: 480 as Min, end: 600 as Min } // 08:00–10:00, four slots
@@ -11,6 +11,22 @@ describe('slotStarts', () => {
 
   it('returns nothing for inverted bounds', () => {
     expect(slotStarts({ start: 600 as Min, end: 480 as Min })).toEqual([])
+  })
+})
+
+describe('isOddSlot', () => {
+  it('alternates every 30 minutes', () => {
+    expect(isOddSlot(480)).toBe(false) // 08:00
+    expect(isOddSlot(510)).toBe(true)  // 08:30
+    expect(isOddSlot(540)).toBe(false) // 09:00
+  })
+
+  it('bands from midnight, not from the start of the day', () => {
+    // The gutter and the columns both call this with absolute minutes, so the
+    // phase must not depend on where a routine's day happens to begin.
+    expect(isOddSlot(0)).toBe(false)
+    expect(isOddSlot(30)).toBe(true)
+    expect(isOddSlot(1410)).toBe(true) // 23:30
   })
 })
 

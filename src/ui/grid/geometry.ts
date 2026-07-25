@@ -16,6 +16,15 @@ export function slotStarts(bounds: Bounds): Min[] {
   return starts
 }
 
+/**
+ * Which half of the alternating zebra band a slot falls in. The time gutter and
+ * the day columns both ask this: computing it twice is how the stripes end up a
+ * row out of phase across the seam.
+ */
+export function isOddSlot(startMin: number): boolean {
+  return Math.floor(startMin / SLOT) % 2 === 1
+}
+
 export function topFor(bounds: Bounds, startMin: Min): number {
   return ((startMin - bounds.start) / SLOT) * ROW_HEIGHT
 }
