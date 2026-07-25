@@ -1,0 +1,93 @@
+import { db } from '@/data/db'
+import type { Instance, Routine, Template } from '@/domain/types'
+
+/**
+ * Local-first sync (spec §9). IndexedDB is the source of truth; this engine
+ * mirrors it to a backend. Deliberately simple because there is exactly one
+ * writer: push every dirty row, then pull everything changed since the last
+ * watermark and apply it last-write-wins on `updatedAt`.
+ *
+ * The backend is a port so tests run against an in-memory fake — no network.
+ */
+export type Snapshot = { templates: Template[]; routines: Routine[]; instances: Instance[] }
+
+export interface SyncBackend {
+  /** Upsert dirty rows. The server records its own receive time. */
+  push(rows: Snapshot): Promise<void>
+  /** Rows changed on the server strictly after `since`, and the new watermark. */
+  pull(since: number): Promise<{ rows: Snapshot; watermark: number }>
+}
+
+const WATERMARK_KEY = 'calendizer:syncWatermark'
+
+function getWatermark(): number {
+  return Number(localStorage.getItem(WATERMARK_KEY) ?? 0)
+}
+
+function setWatermark(value: number): void {
+  localStorage.setItem(WATERMARK_KEY, String(value))
+}
+
+async function dirtyRows(): Promise<Snapshot> {
+  return {
+    templates: (await db.templates.toArray()).filter((r) => r.dirty),
+    routines: (await db.routines.toArray()).filter((r) => r.dirty),
+    instances: (await db.instances.toArray()).filter((r) => r.dirty),
+  }
+}
+
+function isEmpty(snapshot: Snapshot): boolean {
+  return snapshot.templates.length === 0 && snapshot.routines.length === 0 && snapshot.instances.length === 0
+}
+
+/**
+ * Clear the dirty flag only where the row is unchanged since it was pushed. A
+ * write that lands during the push keeps its newer `updatedAt`, stays dirty, and
+ * drains on the next sync. Clearing the flag must not bump `updatedAt`.
+ */
+async function clearDirty(pushed: Snapshot): Promise<void> {
+  await db.transaction('rw', db.templates, db.routines, db.instances, async () => {
+    for (const row of pushed.templates) {
+      const current = await db.templates.get(row.id)
+      if (current && current.updatedAt === row.updatedAt) await db.templates.update(row.id, { dirty: false })
+    }
+    for (const row of pushed.routines) {
+      const current = await db.routines.get(row.id)
+      if (current && current.updatedAt === row.updatedAt) await db.routines.update(row.id, { dirty: false })
+    }
+    for (const row of pushed.instances) {
+      const current = await db.instances.get(row.id)
+      if (current && current.updatedAt === row.updatedAt) await db.instances.update(row.id, { dirty: false })
+    }
+  })
+}
+
+/** Apply pulled rows last-write-wins: a newer `updatedAt` wins, otherwise skip. */
+async function applyPulled(pulled: Snapshot): Promise<void> {
+  await db.transaction('rw', db.templates, db.routines, db.instances, async () => {
+    for (const row of pulled.templates) {
+      const current = await db.templates.get(row.id)
+      if (!current || row.updatedAt > current.updatedAt) await db.templates.put({ ...row, dirty: false })
+    }
+    for (const row of pulled.routines) {
+      const current = await db.routines.get(row.id)
+      if (!current || row.updatedAt > current.updatedAt) await db.routines.put({ ...row, dirty: false })
+    }
+    for (const row of pulled.instances) {
+      const current = await db.instances.get(row.id)
+      if (!current || row.updatedAt > current.updatedAt) await db.instances.put({ ...row, dirty: false })
+    }
+  })
+}
+
+export async function sync(backend: SyncBackend): Promise<void> {
+  const outgoing = await dirtyRows()
+  if (!isEmpty(outgoing)) {
+    await backend.push(outgoing)
+    await clearDirty(outgoing)
+  }
+
+  const { rows, watermark } = await backend.pull(getWatermark())
+  await applyPulled(rows)
+  setWatermark(watermark)
+}
