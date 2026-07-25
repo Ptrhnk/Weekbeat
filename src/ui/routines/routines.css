@@ -23,8 +23,8 @@
 }
 .settings__error { color: var(--danger); font-size: 12px; margin: 0 0 8px; }
 
-/* Pin the grid-lines toggle to the trailing end of the routine bar. */
-.routine-bar__toggle { margin-left: auto; }
+/* Pin the view toggles (grid lines, zebra) to the trailing end of the routine bar. */
+.routine-bar__toggles { margin-left: auto; display: flex; gap: 6px; }
 .routine-bar__toggle[aria-pressed='true'] { background: var(--surface-3); border-color: var(--accent); color: var(--fg); }
 
 .settings__toggle { display: flex; gap: 6px; }

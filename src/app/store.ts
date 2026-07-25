@@ -11,8 +11,13 @@ type Editing =
   | { kind: 'routine-settings' }
   | { kind: 'new-routine' }
 
+/** The empty-slot target while the New Activity modal is open, so the grid can
+ *  outline it and grow the outline as the modal's duration changes. */
+export type PendingPlacement = { weekday: number; startMin: number; durationMin: number }
+
 type UiState = {
   editing: Editing
+  pendingPlacement: PendingPlacement | null
   selection: string[]
   /** The last individually-clicked instance, the anchor for a shift range-select. */
   anchorId: string | null
@@ -22,6 +27,7 @@ type UiState = {
   panelOffset: { x: number; y: number }
   open: (editing: Editing) => void
   close: () => void
+  setPendingPlacement: (placement: PendingPlacement | null) => void
   setSelection: (ids: string[]) => void
   setAnchor: (id: string | null) => void
   clearSelection: () => void
@@ -31,6 +37,7 @@ type UiState = {
 
 export const useUi = create<UiState>((set) => ({
   editing: { kind: 'none' },
+  pendingPlacement: null,
   selection: [],
   anchorId: null,
   draggingId: null,
@@ -41,8 +48,10 @@ export const useUi = create<UiState>((set) => ({
     editing,
     selection: editing.kind === 'batch' ? s.selection : [],
     anchorId: editing.kind === 'batch' ? s.anchorId : null,
+    pendingPlacement: null,
   })),
-  close: () => set({ editing: { kind: 'none' } }),
+  close: () => set({ editing: { kind: 'none' }, pendingPlacement: null }),
+  setPendingPlacement: (pendingPlacement) => set({ pendingPlacement }),
   setSelection: (ids) => set({ selection: ids }),
   setAnchor: (id) => set({ anchorId: id }),
   // Clearing the selection also closes the batch panel, which has nothing left to edit.

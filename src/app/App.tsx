@@ -2,10 +2,11 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
+import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
 import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
-import type { Instance, Routine, Template } from '@/domain/types'
+import type { Instance, Routine, Template, Weekday } from '@/domain/types'
 import { BatchInstancePanel } from '@/ui/instance/BatchInstancePanel'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { SelectionBadge } from '@/ui/grid/SelectionBadge'
@@ -111,8 +112,11 @@ export function App() {
   const setAnchor = useUi((s) => s.setAnchor)
   const clearSelection = useUi((s) => s.clearSelection)
   const close = useUi((s) => s.close)
+  const pendingPlacement = useUi((s) => s.pendingPlacement)
+  const setPendingPlacement = useUi((s) => s.setPendingPlacement)
   const phone = usePhoneLayout()
-  const [halfHourLines, setHalfHourLines] = usePersistentToggle('calendizer:halfHourLines', true)
+  const [gridLines, setGridLines] = usePersistentToggle('calendizer:gridLines', true)
+  const [zebra, setZebra] = usePersistentToggle('calendizer:zebraHours', false)
   const [paletteCollapsed, setPaletteCollapsed] = usePersistentToggle('calendizer:paletteCollapsed', false)
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
@@ -152,7 +156,10 @@ export function App() {
       const { hadEditor, hadSelection } = emptyPress.current
       if (hadSelection) { clearSelection(); return }
       if (hadEditor) { close(); return }
-      if (slot) open({ kind: 'new-template', at: slot })
+      if (slot) {
+        open({ kind: 'new-template', at: slot })
+        setPendingPlacement({ ...slot, durationMin: 60 }) // 60 = the modal's default
+      }
     },
   )
 
@@ -231,6 +238,29 @@ export function App() {
     return () => document.removeEventListener('keydown', onKey)
   }, [])
 
+  // While the New Activity sketch is up, arrows reposition it — even with the name
+  // field focused (we preventDefault): up/down ±30m, left/right ±1 day, kept inside
+  // the target day's bounds. Create places at wherever the sketch ended up.
+  useEffect(() => {
+    if (!routine) return
+    const ARROWS: Record<string, [number, number]> = {
+      ArrowUp: [0, -SLOT], ArrowDown: [0, SLOT], ArrowLeft: [-1, 0], ArrowRight: [1, 0],
+    }
+    function onKey(event: KeyboardEvent) {
+      const ui = useUi.getState()
+      const pending = ui.pendingPlacement
+      const delta = ARROWS[event.key]
+      if (!pending || !delta) return
+      event.preventDefault()
+      const weekday = Math.min(Math.max(pending.weekday + delta[0], 0), 6) as Weekday
+      const b = dayBounds(routine!, weekday)
+      const startMin = Math.min(Math.max(pending.startMin + delta[1], b.start), b.end - SLOT)
+      ui.setPendingPlacement({ weekday, startMin, durationMin: pending.durationMin })
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [routine])
+
   if (!ready || loading || !routine) return <p style={{ padding: 16 }}>Loading…</p>
 
   if (phone) {
@@ -260,14 +290,24 @@ export function App() {
           onNew={() => open({ kind: 'new-routine' })}
         >
           <SyncControl state={syncState} />
-          <button
-            type="button"
-            className="routine-bar__toggle"
-            aria-pressed={halfHourLines}
-            onClick={() => setHalfHourLines(!halfHourLines)}
-          >
-            30-min lines
-          </button>
+          <div className="routine-bar__toggles">
+            <button
+              type="button"
+              className="routine-bar__toggle"
+              aria-pressed={gridLines}
+              onClick={() => setGridLines(!gridLines)}
+            >
+              Grid lines
+            </button>
+            <button
+              type="button"
+              className="routine-bar__toggle"
+              aria-pressed={zebra}
+              onClick={() => setZebra(!zebra)}
+            >
+              Zebra
+            </button>
+          </div>
         </RoutineSwitcher>
         {/* The bar stays put; the palette and the grid each scroll on their own. */}
         <div style={{ display: 'flex', gap: 3, alignItems: 'stretch', flex: 1, minHeight: 0 }}>
@@ -305,9 +345,11 @@ export function App() {
               routine={routine}
               templates={templates}
               instances={instances}
-              showHalfHourLines={halfHourLines}
+              showLines={gridLines}
+              zebra={zebra}
               editingInstanceId={editingInstanceId}
               pulseTemplateId={editingTemplateId}
+              pendingPlacement={pendingPlacement}
               selection={selection}
               movingIds={movingIds}
               onSelectInstance={selectInstance}

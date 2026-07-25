@@ -1,10 +1,12 @@
 import { useDroppable } from '@dnd-kit/core'
+import type { PendingPlacement } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { assignLanes } from '@/domain/layout'
-import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
+import { format } from '@/domain/time'
+import { WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
 import { encodeSlot } from '@/ui/dnd/ids'
 import { InstanceBlock } from './InstanceBlock'
-import { slotStarts, type Bounds } from './geometry'
+import { heightFor, slotStarts, topFor, type Bounds } from './geometry'
 
 export type DayColumnProps = {
   routine: Routine
@@ -15,6 +17,7 @@ export type DayColumnProps = {
   gridBounds: Bounds
   editingInstanceId?: string
   pulseTemplateId?: string
+  pendingPlacement?: PendingPlacement | null
   selection?: string[]
   movingIds?: string[]
   /** Pixel offset of the current-time line, or null when now is outside the grid. */
@@ -35,17 +38,23 @@ function SlotCell({
       className={[
         'day-column__slot',
         start % 60 !== 0 ? 'day-column__slot--half' : '',
+        Math.floor(start / 30) % 2 === 1 ? 'day-column__slot--odd-slot' : '',
         outOfBounds ? 'day-column__slot--out-of-bounds' : '',
         isOver ? 'day-column__slot--over' : '',
       ].filter(Boolean).join(' ')}
       data-slot-start={start}
-    />
+    >
+      {/* Day + time, revealed on hover of an empty cell for orientation. */}
+      {!outOfBounds && (
+        <span className="day-column__slot-time">{WEEKDAY_LABELS[weekday]} {format(start)}</span>
+      )}
+    </div>
   )
 }
 
 export function DayColumn({
   routine, weekday, instances, templatesById, gridBounds,
-  editingInstanceId, pulseTemplateId, selection, movingIds, nowTop, isToday,
+  editingInstanceId, pulseTemplateId, pendingPlacement, selection, movingIds, nowTop, isToday,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: DayColumnProps) {
   const own = dayBounds(routine, weekday)
@@ -67,6 +76,17 @@ export function DayColumn({
           className={`now-line${isToday ? ' now-line--today' : ''}`}
           style={{ top: `${nowTop}px` }}
           data-testid={isToday ? 'now-line-today' : undefined}
+        />
+      )}
+
+      {pendingPlacement?.weekday === weekday && (
+        <div
+          className="placement-outline"
+          data-testid={`placement-outline-${weekday}`}
+          style={{
+            top: `${topFor(gridBounds, pendingPlacement.startMin as Min)}px`,
+            height: `${heightFor(pendingPlacement.durationMin)}px`,
+          }}
         />
       )}
 

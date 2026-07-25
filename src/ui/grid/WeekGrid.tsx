@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import type { PendingPlacement } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
 import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template } from '@/domain/types'
@@ -11,11 +12,15 @@ export type WeekGridProps = {
   routine: Routine
   templates: Template[]
   instances: Instance[]
-  /** When false, the :30 divisions are dimmed to leave an hourly grid. */
-  showHalfHourLines?: boolean
+  /** Draw the hourly rows (never :30, never day separators). Off = clean surface. */
+  showLines?: boolean
+  /** Shade alternating hours into soft bands instead of ruling lines. */
+  zebra?: boolean
   editingInstanceId?: string
   /** While a template's editor is open, its instances pulse to show what it drives. */
   pulseTemplateId?: string
+  /** Empty-slot target while the New Activity modal is open; drawn as a growing outline. */
+  pendingPlacement?: PendingPlacement | null
   selection?: string[]
   /** Selected instances that follow the current group drag, dimmed in place. */
   movingIds?: string[]
@@ -25,8 +30,8 @@ export type WeekGridProps = {
 }
 
 export function WeekGrid({
-  routine, templates, instances, showHalfHourLines = true,
-  editingInstanceId, pulseTemplateId, selection, movingIds,
+  routine, templates, instances, showLines = true, zebra = false,
+  editingInstanceId, pulseTemplateId, pendingPlacement, selection, movingIds,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: WeekGridProps) {
   const templatesById = useMemo(
@@ -53,8 +58,14 @@ export function WeekGrid({
   const nowVisible = now.nowMin >= gridBounds.start && now.nowMin < gridBounds.end
   const nowTop = nowVisible ? topFor(gridBounds, now.nowMin as Min) : null
 
+  const gridClass = [
+    'week-grid',
+    showLines ? 'week-grid--hour-lines' : '',
+    zebra ? 'week-grid--zebra' : '',
+  ].filter(Boolean).join(' ')
+
   return (
-    <div className={`week-grid${showHalfHourLines ? '' : ' week-grid--flat'}`} role="table">
+    <div className={gridClass} role="table">
       {/* The gutter header is decorative — role="presentation" keeps
           getAllByRole('columnheader') at exactly seven entries. */}
       <div className="week-grid__header" role="presentation" />
@@ -75,6 +86,7 @@ export function WeekGrid({
           gridBounds={gridBounds}
           editingInstanceId={editingInstanceId}
           pulseTemplateId={pulseTemplateId}
+          pendingPlacement={pendingPlacement}
           selection={selection}
           movingIds={movingIds}
           nowTop={nowTop}

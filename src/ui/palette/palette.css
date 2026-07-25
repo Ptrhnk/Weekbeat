@@ -206,7 +206,8 @@
 /* Centred modal for creating a template (desktop + phone). */
 .modal-overlay {
   position: fixed; inset: 0; z-index: 40;
-  background: rgba(0, 0, 0, 0.55);
+  /* Light dim so the grid's placement outline stays visible behind the dialog. */
+  background: rgba(0, 0, 0, 0.3);
   display: flex; align-items: center; justify-content: center;
   padding: 16px;
 }

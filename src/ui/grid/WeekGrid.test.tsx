@@ -35,20 +35,28 @@ describe('WeekGrid', () => {
     expect(within(gutter).queryByText('23:30')).not.toBeInTheDocument()
   })
 
-  it('keeps half-hour grid lines by default', () => {
+  it('draws hourly lines by default, no zebra', () => {
     const { container } = render(
       <WeekGrid routine={routine} templates={templates} instances={instances} />,
     )
-    expect(container.querySelector('.week-grid')).not.toHaveClass('week-grid--flat')
+    expect(container.querySelector('.week-grid')).toHaveClass('week-grid--hour-lines')
+    expect(container.querySelector('.week-grid')).not.toHaveClass('week-grid--zebra')
   })
 
-  it('flattens to hourly lines when half-hour lines are switched off', () => {
+  it('drops the hour lines when grid lines are switched off', () => {
     const { container } = render(
-      <WeekGrid routine={routine} templates={templates} instances={instances} showHalfHourLines={false} />,
+      <WeekGrid routine={routine} templates={templates} instances={instances} showLines={false} />,
     )
-    expect(container.querySelector('.week-grid')).toHaveClass('week-grid--flat')
-    // The half-hour rows are the ones whose border the flat rule dims.
-    expect(container.querySelectorAll('.day-column__slot--half').length).toBeGreaterThan(0)
+    expect(container.querySelector('.week-grid')).not.toHaveClass('week-grid--hour-lines')
+  })
+
+  it('adds zebra hour bands when enabled', () => {
+    const { container } = render(
+      <WeekGrid routine={routine} templates={templates} instances={instances} zebra />,
+    )
+    expect(container.querySelector('.week-grid')).toHaveClass('week-grid--zebra')
+    // Alternating 30-min slots carry the band class the zebra rule targets.
+    expect(container.querySelectorAll('.day-column__slot--odd-slot').length).toBeGreaterThan(0)
   })
 
   it('positions a block by its start and sizes it by its duration', () => {
@@ -104,5 +112,18 @@ describe('WeekGrid', () => {
     )
     const block = screen.getByTestId('instance-arch-1')
     expect(block.style.width).toBe('100%')
+  })
+
+  it('outlines the pending placement in its day, sized to the chosen duration', () => {
+    render(
+      <WeekGrid routine={routine} templates={templates} instances={instances}
+        pendingPlacement={{ weekday: 2, startMin: 600, durationMin: 120 }} />,
+    )
+    const outline = screen.getByTestId('placement-outline-2')
+    // 10:00 is 4 slots after the 08:00 day start; 120 minutes spans 4 slots.
+    expect(outline.style.top).toBe(`${4 * ROW_HEIGHT}px`)
+    expect(outline.style.height).toBe(`${4 * ROW_HEIGHT}px`)
+    // Only the targeted day carries an outline.
+    expect(screen.queryByTestId('placement-outline-0')).not.toBeInTheDocument()
   })
 })

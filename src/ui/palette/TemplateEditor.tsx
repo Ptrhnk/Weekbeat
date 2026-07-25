@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
@@ -292,6 +293,22 @@ export function NewTemplateDialog({
   const [color, setColor] = useState(SWATCHES[0]!)
   const [duration, setDuration] = useState(60)
 
+  // Grow the grid's placement outline to match the chosen duration (slot flow only),
+  // and clear it whenever this dialog goes away by any path.
+  const setPendingPlacement = useUi((s) => s.setPendingPlacement)
+  useEffect(() => {
+    if (!at) return
+    // Update the outline's height on a duration change while keeping wherever the
+    // arrows have since moved it (fall back to the clicked slot on first run).
+    const cur = useUi.getState().pendingPlacement
+    setPendingPlacement({
+      weekday: cur?.weekday ?? at.weekday,
+      startMin: cur?.startMin ?? at.startMin,
+      durationMin: duration,
+    })
+  }, [duration, at, setPendingPlacement])
+  useEffect(() => () => setPendingPlacement(null), [setPendingPlacement])
+
   // Until the user picks an icon themselves, every keystroke re-suggests one.
   function onName(value: string) {
     setName(value)
@@ -306,15 +323,17 @@ export function NewTemplateDialog({
       color,
       defaultDurationMin: duration,
     })
-    // Opened from an empty slot: drop the freshly-made activity onto it. A slot
-    // that can't hold it (day bounds) just leaves the activity in the palette.
-    if (at && routineId) {
+    // Opened from an empty slot: drop the freshly-made activity onto it — at
+    // wherever the sketch ended up, since arrows may have moved it since the click.
+    // A slot that can't hold it (day bounds) just leaves the activity in the palette.
+    const target = useUi.getState().pendingPlacement
+    if (target && routineId) {
       try {
         await repo.addInstance({
           routineId,
           templateId: template.id,
-          weekday: at.weekday as Weekday,
-          startMin: at.startMin as Min,
+          weekday: target.weekday as Weekday,
+          startMin: target.startMin as Min,
         })
       } catch {
         // out of bounds — activity created, nothing placed

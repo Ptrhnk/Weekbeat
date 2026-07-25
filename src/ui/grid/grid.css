@@ -1,7 +1,9 @@
 .week-grid {
   display: grid;
   grid-template-columns: 56px repeat(7, minmax(0, 1fr));
-  gap: 1px;
+  /* No cell gaps: day columns run seamlessly (no vertical "spreadsheet" walls).
+     Orientation comes from the header labels, opt-in hour lines, and hover time. */
+  gap: 0;
   background: var(--line);
   border: 1px solid var(--line);
   font-size: 12px;
@@ -30,20 +32,45 @@
   text-align: right;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  border-top: 1px solid var(--line-faint);
+  /* Reserve the line's 1px so nothing reflows when it toggles on. */
+  border-top: 1px solid transparent;
 }
 
 .day-column__slot {
   height: 28px;
-  border-top: 1px solid var(--line-faint);
+  position: relative;
+  border-top: 1px solid transparent;
+}
+/* Plus cursor on empty cells: reads as "add here", and hints the lasso too. */
+.day-column__slot:not(.day-column__slot--out-of-bounds) { cursor: crosshair; }
+
+/* "Grid lines" on: draw the hourly rows only — never the :30 divisions. */
+.week-grid--hour-lines .day-column__slot,
+.week-grid--hour-lines .time-gutter__label { border-top-color: var(--line-faint); }
+.week-grid--hour-lines .day-column__slot--half,
+.week-grid--hour-lines .time-gutter__label--half { border-top-color: transparent; }
+
+/* "Zebra" on: shade every other 30-min slot into soft bands instead of ruling lines. */
+.week-grid--zebra .day-column__slot--odd-slot:not(.day-column__slot--out-of-bounds) {
+  background: rgba(255, 255, 255, 0.035);
 }
 
-/* Toggle off the :30 divisions: dim the half-hour rows' borders to transparent,
-   leaving the hourly lines. The 1px border stays, so nothing reflows. */
-.week-grid--flat .day-column__slot--half,
-.week-grid--flat .time-gutter__label--half {
-  border-top-color: transparent;
+/* Hover a placeable empty cell: reveal its day + time, centred in the cell. */
+.day-column__slot-time {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  line-height: 1;
+  color: var(--fg);
+  opacity: 0;
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
 }
+.day-column__slot:not(.day-column__slot--out-of-bounds):hover .day-column__slot-time { opacity: 1; }
 
 .day-column__slot--out-of-bounds {
   background: repeating-linear-gradient(
@@ -108,6 +135,29 @@
 .instance-block--editing { outline: 3px solid #ffffff; outline-offset: -2px; z-index: 3; }
 .instance-block--selected { outline: 3px dashed #facc15; outline-offset: -2px; z-index: 2; }
 .day-column__slot--over { background: rgba(147, 180, 255, 0.22); }
+
+/* Idle hover feedback. Empty slots preview a placement cell (the sketch's fill,
+   no outline); a placed activity lifts slightly. Instance blocks sit above the
+   slots as siblings, so hovering one never lights the slot beneath. */
+.day-column__slot:not(.day-column__slot--out-of-bounds):hover {
+  background: rgba(147, 180, 255, 0.14);
+  border-radius: 6px;
+}
+.instance-block:hover { filter: brightness(1.1); }
+
+/* Ghost of the activity about to be created at a clicked slot; its height tracks
+   the New Activity modal's duration so the outline grows as you adjust it. */
+.placement-outline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  box-sizing: border-box;
+  border: 2px dashed var(--accent);
+  border-radius: 8px;
+  background: rgba(147, 180, 255, 0.14);
+  pointer-events: none;
+  z-index: 3;
+}
 
 .lasso {
   z-index: 9000;
