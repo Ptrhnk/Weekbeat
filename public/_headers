@@ -1,0 +1,19 @@
+# Cloudflare Pages response headers.
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: DENY
+
+# Vite fingerprints everything under /assets, so those URLs never change meaning.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The shell and the service worker are how a new deploy reaches an installed PWA.
+# Cache either one and users sit on a stale build until the CDN edge expires.
+/index.html
+  Cache-Control: no-cache
+/sw.js
+  Cache-Control: no-cache
+/manifest.webmanifest
+  Cache-Control: no-cache
