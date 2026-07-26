@@ -7,20 +7,28 @@ import './routines.css'
 
 export type SharingRowProps = { routine: Routine }
 
-type Link = { key: string; label: string; hint: string; url: string }
+type Hint = { on: string; text: string }
+type Link = { key: string; label: string; hints: Hint[]; url: string }
 
 function linksFor(base: string, token: string): Link[] {
   return [
     {
       key: 'ics',
       label: 'Calendar feed',
-      hint: 'Subscribe in iOS Settings → Calendar → Add Subscribed Calendar.',
+      hints: [
+        { on: 'iOS', text: 'Settings → Calendar → Accounts → Add Subscribed Calendar.' },
+        // Google Calendar only accepts a feed URL on the web — the Android app
+        // has no way to add one — and then refreshes it on its own schedule,
+        // which routinely runs many hours behind. ICSx⁵ subscribes directly and
+        // lets you set the interval.
+        { on: 'Android', text: 'Google Calendar on the web → Other calendars + → From URL. It then syncs to the phone, but refreshes on Google’s own schedule (often many hours). ICSx⁵ subscribes directly and refreshes as often as you tell it.' },
+      ],
       url: `${base}/ics/${token}`,
     },
     {
       key: 'now',
       label: 'Now feed',
-      hint: 'What the Scriptable widget reads.',
+      hints: [{ on: '', text: 'What the Scriptable widget reads.' }],
       url: `${base}/now/${token}`,
     },
   ]
@@ -88,7 +96,12 @@ export function SharingRow({ routine }: SharingRowProps) {
                 {copied === link.key ? <Check size={14} /> : <Copy size={14} />}
               </button>
             </div>
-            <p className="sharing__note">{link.hint}</p>
+            {link.hints.map((hint) => (
+              <p className="sharing__note" key={hint.on || 'plain'}>
+                {hint.on && <strong className="sharing__os">{hint.on}</strong>}
+                {hint.text}
+              </p>
+            ))}
           </div>
         ))
       )}

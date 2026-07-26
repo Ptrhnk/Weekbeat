@@ -49,6 +49,26 @@
 }
 .time-stepper__arrows button:hover { background: var(--surface-3); }
 
+/* --------------------------------------------------------------- first run */
+
+.first-run {
+  min-height: 100vh; display: flex; align-items: center; justify-content: center;
+  padding: 24px;
+}
+.first-run__card {
+  width: min(420px, 100%); padding: 28px; text-align: center;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface);
+}
+.first-run__logo { display: block; margin: 0 auto 14px; border-radius: 12px; }
+.first-run__card h1 { margin: 0 0 8px; font-size: 20px; font-weight: 600; }
+.first-run__card p { margin: 0 0 18px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.first-run__cta {
+  padding: 8px 16px; cursor: pointer; font-size: 13px; font-weight: 600;
+  border: 1px solid var(--accent); border-radius: 8px;
+  background: var(--surface-3); color: var(--fg);
+}
+.first-run__cta:hover { background: var(--surface-2); }
+
 /* ---------------------------------------------------------------- sharing */
 
 .sharing__link + .sharing__link { margin-top: 8px; }
@@ -70,7 +90,14 @@
   background: var(--surface-2); color: var(--fg);
 }
 .sharing__row button:hover { background: var(--surface-3); }
-.sharing__note { margin: 3px 0 0; font-size: 10px; line-height: 1.35; color: var(--muted); }
+.sharing__note { margin: 3px 0 0; font-size: 10px; line-height: 1.4; color: var(--muted); }
+/* Platform tag inline with its instruction, so two of them stay scannable. */
+.sharing__os {
+  display: inline-block; margin-right: 5px; padding: 0 4px;
+  border: 1px solid var(--line); border-radius: 3px;
+  color: var(--fg); font-size: 9px; font-weight: 600;
+  letter-spacing: 0.03em; text-transform: uppercase;
+}
 .sharing__note code {
   padding: 0 3px; border-radius: 3px; background: rgba(0, 0, 0, 0.3);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;

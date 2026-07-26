@@ -79,6 +79,17 @@ const PLACEMENTS: SeedPlacement[] = [
 ]
 
 /**
+ * Whether to plant the fixture at startup.
+ *
+ * Seeding is a development and test convenience, not a product behaviour: a real
+ * new user opens an empty app and makes their own first routine, rather than
+ * inheriting somebody else's week. Dev servers seed; the e2e build opts in with
+ * `VITE_SEED=1` because it runs a production bundle against these fixtures.
+ */
+export const seedEnabled: boolean =
+  import.meta.env.DEV || import.meta.env.VITE_SEED === '1'
+
+/**
  * Populate the database on first run with a real week — the routine this app was
  * built to replace, exported from it. No-op when any routine already exists.
  */

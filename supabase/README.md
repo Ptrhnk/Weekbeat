@@ -39,9 +39,14 @@ supabase functions deploy now --no-verify-jwt
 
 URLs (per routine `publicToken`, rotatable in Routine settings):
 
-- Calendar feed: `<url>/functions/v1/ics/<publicToken>` — subscribe in
-  iOS Settings → Calendar → Add Subscribed Calendar for Apple's Calendar widget,
-  lock-screen entries, and alerts.
+- Calendar feed: `<url>/functions/v1/ics/<publicToken>`
+  - **iOS** — Settings → Calendar → Accounts → Add Subscribed Calendar. Feeds
+    Apple's Calendar widget, lock-screen entries and alerts.
+  - **Android** — Google Calendar has no way to add a feed from the phone app:
+    add it at calendar.google.com → Other calendars **+** → From URL, and it
+    syncs down to the app. Google then refreshes on its own schedule, routinely
+    many hours behind. [ICSx⁵](https://icsx5.bitfire.at/) subscribes to the URL
+    directly and refreshes on an interval you choose.
 - Now feed: `<url>/functions/v1/now/<publicToken>` → `{ current, next, remainingMin }`.
 
 ## 5. Widget

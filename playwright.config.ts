@@ -12,7 +12,9 @@ export default defineConfig({
     viewport: { width: 1280, height: 1320 },
   },
   webServer: {
-    command: 'pnpm build && pnpm preview --port 4173',
+    // These specs assert against the seed fixture, but a production bundle does
+    // not plant it — a real new account starts empty. The build opts in.
+    command: 'VITE_SEED=1 pnpm build && pnpm preview --port 4173',
     url: 'http://localhost:4173',
     reuseExistingServer: !process.env['CI'],
     timeout: 120_000,

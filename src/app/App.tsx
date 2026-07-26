@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
-import { seedIfEmpty } from '@/data/seed'
+import { seedEnabled, seedIfEmpty } from '@/data/seed'
 import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
 import { routineSeason } from '@/domain/season'
@@ -22,6 +22,7 @@ import {
   MAX_PALETTE_WIDTH, MIN_PALETTE_WIDTH, usePaletteWidth,
 } from '@/ui/palette/usePaletteWidth'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
+import { FirstRoutine } from '@/ui/routines/FirstRoutine'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
 import { RoutineOverview } from '@/ui/routines/RoutineOverview'
 import { RoutineSettings } from '@/ui/routines/RoutineSettings'
@@ -194,6 +195,9 @@ export function App() {
   )
 
   useEffect(() => {
+    // Production starts empty: the fixture is a dev/test convenience, not
+    // something to hand a new account.
+    if (!seedEnabled) { setReady(true); return }
     seedIfEmpty().then(() => setReady(true))
   }, [])
 
@@ -313,7 +317,9 @@ export function App() {
     return () => document.removeEventListener('keydown', onKey)
   }, [routine])
 
-  if (!ready || loading || !routine) return <p style={{ padding: 16 }}>Loading…</p>
+  if (!ready || loading) return <p style={{ padding: 16 }}>Loading…</p>
+  // Nothing to plan against yet — a fresh account, or every routine deleted.
+  if (!routine) return <FirstRoutine />
 
   if (phone) {
     return (
