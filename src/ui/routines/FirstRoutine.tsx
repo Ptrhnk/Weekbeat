@@ -37,7 +37,7 @@ export function FirstRoutine() {
         <img className="first-run__logo" src="/logo.svg" alt="" width={56} height={56} />
         <h1>Weekbeat</h1>
         <p>
-          Find a rhythm of your week — start with a routine. The hours it
+          Set the rhythm of your week. Start with a routine — the hours it
           resonates with, and the activities you drop into it.
         </p>
         <button

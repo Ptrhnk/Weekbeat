@@ -16,7 +16,7 @@ export default defineConfig({
       manifest: {
         name: 'Weekbeat',
         short_name: 'Weekbeat',
-        description: 'Weekly routine planner',
+        description: 'Build a week worth repeating',
         theme_color: '#172554',
         background_color: '#0f1a3e',
         display: 'standalone',
