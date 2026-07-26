@@ -126,11 +126,15 @@
   position: fixed; inset: 0; z-index: 50;
   background: rgba(6, 12, 32, 0.72);
   backdrop-filter: blur(3px);
-  display: flex; align-items: flex-start; justify-content: center;
+  display: flex; justify-content: center;
   padding: 24px 16px; overflow-y: auto;
 }
 .routine-overview__panel {
   width: min(1040px, 100%);
+  /* Centres vertically while there is room, and stops centring once the panel
+     is taller than the overlay. `align-items: center` would keep centring past
+     that point and push the top of the panel out of reach above the scroll. */
+  margin: auto;
   padding: 18px; cursor: default;
   background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
 }
