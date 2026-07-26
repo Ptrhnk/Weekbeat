@@ -11,11 +11,15 @@ person who signs in gets their own library. Nothing is shared between accounts.
 
 | File | Why |
 | --- | --- |
-| `public/_redirects` | Serves the app shell for stray paths instead of a 404. |
 | `public/_headers` | Long-cache the fingerprinted assets; never cache the shell or service worker. |
 | `.node-version` | Pages otherwise picks an older Node than Vite 6 wants. |
 
-All three are copied into `dist/` by the build, which is what Pages uploads.
+Both are copied into `dist/` by the build, which is what Pages uploads.
+
+There is deliberately no `_redirects`: the app has no client-side router, and
+Cloudflare rejects the usual `/*  /index.html  200` SPA rule because it
+auto-strips `/index` and `.html`, so the rule re-matches itself and it refuses
+the deploy as an infinite loop.
 
 ## 0. Before you start
 

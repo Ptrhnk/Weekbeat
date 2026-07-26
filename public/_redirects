@@ -1,5 +1,0 @@
-# Cloudflare Pages. Static files win first; anything left over serves the app
-# shell rather than a 404. There is no client-side router today, so this only
-# catches stray or bookmarked paths — but it costs nothing and stops a typo in
-# the URL from looking like the site is down.
-/*  /index.html  200
