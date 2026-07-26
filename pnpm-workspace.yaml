@@ -1,0 +1,9 @@
+# pnpm 10+ will not run a dependency's install scripts unless it is approved
+# here, and treats an unapproved one as a hard install failure — which is how
+# this surfaced: green locally, where node_modules predated the stricter
+# default, and a failed build on Cloudflare's clean checkout.
+#
+# esbuild's postinstall links the platform binary Vite shells out to, so the
+# build genuinely cannot proceed without it.
+allowBuilds:
+  esbuild: true
