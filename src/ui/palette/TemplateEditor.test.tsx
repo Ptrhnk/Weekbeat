@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
-import { COLOR_CATEGORIES, MONO_CATEGORIES, suggestIcon } from '@/ui/icons/icons'
+import { ICON_CATEGORIES, suggestIcon } from '@/ui/icons/icons'
 import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
 
 async function workout() {
@@ -48,16 +48,17 @@ describe('TemplateEditor', () => {
   it('switches category and saves the icon on click, immediately', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    // 🎹 lives in the Music/Art category, not the default (Workout's dumbbell → Sport).
+    // piano lives in the Music & Art category, not the default (Workout's
+    // dumbbell → Sport), so this also proves the tab switch.
     await userEvent.click(screen.getByRole('tab', { name: /music/i }))
-    await userEvent.click(screen.getByRole('button', { name: 'icon 🎹' }))
-    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('🎹'))
+    await userEvent.click(screen.getByRole('button', { name: 'icon piano' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('piano'))
   })
 
-  it('offers the monochrome (Lucide) set and saves a lucide-named icon', async () => {
+  it('saves an icon picked from the set', async () => {
     const template = await workout()
-    render(<TemplateEditor template={template} iconStyle="mono" onClose={vi.fn()} />)
-    // Mono grid shows Lucide names; pick one from the default (Sport) tab.
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    // The grid shows icon names; pick one from the default (Sport) tab.
     await userEvent.click(screen.getByRole('button', { name: 'icon dumbbell' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('dumbbell'))
   })
@@ -158,20 +159,26 @@ describe('TemplateEditor', () => {
   })
 })
 
-describe('icon category sets', () => {
-  for (const [label, cats] of [['color', COLOR_CATEGORIES], ['mono', MONO_CATEGORIES]] as const) {
-    it(`${label} has several non-empty categories and a large de-duplicated set`, () => {
-      expect(cats.length).toBeGreaterThanOrEqual(5)
-      for (const cat of cats) {
-        expect(cat.name).toBeTruthy()
-        expect(cat.tab).toBeTruthy()
-        expect(cat.icons.length).toBeGreaterThan(0)
-      }
-      const flat = cats.flatMap((c) => c.icons)
-      expect(flat.length).toBeGreaterThanOrEqual(100)
-      expect(new Set(flat).size).toBe(flat.length) // no icon in two categories
-    })
-  }
+describe('ICON_CATEGORIES', () => {
+  it('has several non-empty categories and a large de-duplicated set', () => {
+    expect(ICON_CATEGORIES.length).toBeGreaterThanOrEqual(5)
+    for (const cat of ICON_CATEGORIES) {
+      expect(cat.name).toBeTruthy()
+      expect(cat.tab).toBeTruthy()
+      expect(cat.icons.length).toBeGreaterThan(0)
+    }
+    const flat = ICON_CATEGORIES.flatMap((c) => c.icons)
+    expect(flat.length).toBeGreaterThanOrEqual(100)
+    expect(new Set(flat).size).toBe(flat.length) // no icon in two categories
+  })
+
+  it('carries no emoji \u2014 the set is glyph names only', () => {
+    const emoji = /\p{Extended_Pictographic}/u
+    for (const cat of ICON_CATEGORIES) {
+      expect(emoji.test(cat.tab), `tab ${cat.tab}`).toBe(false)
+      for (const name of cat.icons) expect(emoji.test(name), name).toBe(false)
+    }
+  })
 })
 
 describe('SWATCHES', () => {
@@ -190,43 +197,42 @@ describe('SWATCHES', () => {
 })
 
 describe('suggestIcon', () => {
-  it('maps common routine words to an icon in the active set', () => {
-    expect(suggestIcon('lunch', 'mono')).toBe('utensils')
-    expect(suggestIcon('lunch', 'color')).toBe('🍽️')
-    expect(suggestIcon('coffee', 'mono')).toBe('coffee')
-    expect(suggestIcon('money', 'mono')).toBe('banknote')
+  it('maps common routine words to an icon', () => {
+    expect(suggestIcon('lunch')).toBe('utensils')
+    expect(suggestIcon('coffee')).toBe('coffee')
+    expect(suggestIcon('money')).toBe('banknote')
   })
 
-  it('matches a Lucide name by prefix as a fallback', () => {
-    expect(suggestIcon('pian', 'mono')).toBe('piano')
+  it('matches an icon name by prefix as a fallback', () => {
+    expect(suggestIcon('pian')).toBe('piano')
   })
 
   it('returns null for empty or unmatched text', () => {
-    expect(suggestIcon('', 'mono')).toBeNull()
-    expect(suggestIcon('qwzx', 'color')).toBeNull()
+    expect(suggestIcon('')).toBeNull()
+    expect(suggestIcon('qwzx')).toBeNull()
   })
 })
 
 describe('NewTemplateDialog', () => {
   it('suggests an icon as the name is typed, and lets the user override it', async () => {
-    render(<NewTemplateDialog onClose={vi.fn()} />) // default colour style
+    render(<NewTemplateDialog onClose={vi.fn()} />)
     await userEvent.type(screen.getByLabelText('Name'), 'coffee')
-    expect(screen.getByRole('button', { name: 'icon ☕' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'icon coffee' })).toHaveAttribute('aria-pressed', 'true')
 
     // Picking one pins it: further typing no longer changes the icon.
-    await userEvent.click(screen.getByRole('button', { name: 'icon 🍽️' }))
+    await userEvent.click(screen.getByRole('button', { name: 'icon utensils' }))
     await userEvent.type(screen.getByLabelText('Name'), ' break')
-    expect(screen.getByRole('button', { name: 'icon 🍽️' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'icon utensils' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('creates a template with the chosen icon', async () => {
     render(<NewTemplateDialog onClose={vi.fn()} />)
     await userEvent.type(screen.getByLabelText('Name'), 'Yoga')
-    await userEvent.click(screen.getByRole('button', { name: 'icon 🧘' }))
+    await userEvent.click(screen.getByRole('button', { name: 'icon yoga' }))
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
     await waitFor(async () => {
       const created = (await db.templates.toArray()).find((t) => t.name === 'Yoga')
-      expect(created?.icon).toBe('🧘')
+      expect(created?.icon).toBe('yoga')
     })
   })
 

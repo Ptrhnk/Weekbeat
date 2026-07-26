@@ -22,15 +22,15 @@ const TEMPLATES: SeedTemplate[] = [
   { name: 'Dinner',          icon: 'beef',            color: '#B388FF', duration: 30 },
   { name: 'Work',            icon: 'laptop',          color: '#2563EB', duration: 120 },
   { name: 'Brusle',          icon: 'bike',            color: '#D946EF', duration: 60 },
-  { name: 'Chess study',     icon: '♟️',              color: '#E879F9', duration: 60, archived: true },
+  { name: 'Chess study',     icon: 'puzzle',              color: '#E879F9', duration: 60, archived: true },
   { name: 'FUHA prod',       icon: 'speaker',         color: '#EC4899', duration: 120 },
   { name: 'Workout',         icon: 'dumbbell',        color: '#F43F5E', duration: 90 },
   { name: 'Meditace',        icon: 'sprout',          color: '#34D399', duration: 30 },
   { name: 'Piano',           icon: 'piano',           color: '#EC4899', duration: 60 },
-  { name: 'PT lesson',       icon: '🏋️',              color: '#38BDF8', duration: 60, archived: true },
+  { name: 'PT lesson',       icon: 'dumbbell',              color: '#38BDF8', duration: 60, archived: true },
   { name: 'Serralves',       icon: 'trees',           color: '#16A34A', duration: 60 },
   { name: 'YNAB',            icon: 'wallet',          color: '#7C3AED', duration: 60 },
-  { name: 'Kardio / sprcha', icon: '🚿',              color: '#F43F5E', duration: 30, archived: true },
+  { name: 'Kardio / sprcha', icon: 'shower-head',              color: '#F43F5E', duration: 30, archived: true },
   { name: 'Cook',            icon: 'chef-hat',        color: '#F87171', duration: 60 },
   { name: 'Shopping',        icon: 'shopping-cart',   color: '#0EA5E9', duration: 60 },
   { name: 'Movie',           icon: 'film',            color: '#6366F1', duration: 180 },
@@ -104,7 +104,6 @@ export async function seedIfEmpty(): Promise<void> {
     // times, so a change to the default day would push them out of range.
     const routine = await repo.createRoutine({
       name: 'Summer 2026',
-      iconStyle: 'mono',
       season: 'summer',
       dayStart: 540 as Min,  // 09:00
       dayEnd: 1470 as Min,   // 00:30

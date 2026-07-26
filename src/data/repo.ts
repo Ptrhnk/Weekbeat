@@ -1,7 +1,7 @@
 import { canPlace } from '@/domain/collision'
 import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
-import type { IconStyle, Instance, Min, Routine, Season, Template, Weekday } from '@/domain/types'
+import type { Instance, Min, Routine, Season, Template, Weekday } from '@/domain/types'
 import { db } from './db'
 import { serializeRoutineICS } from './ics'
 
@@ -57,6 +57,33 @@ export async function createTemplate(input: {
   }
   await db.templates.add(template)
   return template
+}
+
+/**
+ * What a brand-new library opens with. Enough to place a first day without
+ * inventing a whole week for someone — the meals that anchor most routines,
+ * plus work.
+ */
+const STARTER_ACTIVITIES = [
+  { name: 'Breakfast', icon: 'egg-fried', color: '#F97316', defaultDurationMin: 30 },
+  { name: 'Lunch',     icon: 'utensils',  color: '#F59E0B', defaultDurationMin: 60 },
+  { name: 'Dinner',    icon: 'beef',      color: '#EC4899', defaultDurationMin: 60 },
+  { name: 'Work',      icon: 'briefcase', color: '#2563EB', defaultDurationMin: 120 },
+] as const
+
+/**
+ * Create the starter activities, but only into a library that has never held
+ * anything. The guard counts tombstones too: a user who deletes all four is
+ * saying they do not want them, and should not meet them again on their next
+ * routine.
+ */
+export async function createStarterActivities(): Promise<Template[]> {
+  const created: Template[] = []
+  await db.transaction('rw', db.templates, async () => {
+    if (await db.templates.count() > 0) return
+    for (const activity of STARTER_ACTIVITIES) created.push(await createTemplate({ ...activity }))
+  })
+  return created
 }
 
 /**
@@ -145,7 +172,6 @@ export async function createRoutine(input: {
   timezone?: string
   dayStart?: Min
   dayEnd?: Min
-  iconStyle?: IconStyle
   season?: Season
 }): Promise<Routine> {
   const routine: Routine = {
@@ -158,7 +184,6 @@ export async function createRoutine(input: {
     dayEnd: input.dayEnd ?? (1470 as Min),
     dayOverrides: {},
     suggesterMode: 'tap-slot',
-    iconStyle: input.iconStyle ?? 'mono',
     season: input.season ?? 'winter',
     publicToken: newToken(),
     isActive: true,
@@ -180,7 +205,7 @@ export async function createRoutine(input: {
 
 export async function updateRoutine(
   id: string,
-  patch: Partial<Pick<Routine, 'name' | 'dayStart' | 'dayEnd' | 'dayOverrides' | 'timezone' | 'suggesterMode' | 'iconStyle' | 'season'>>,
+  patch: Partial<Pick<Routine, 'name' | 'dayStart' | 'dayEnd' | 'dayOverrides' | 'timezone' | 'suggesterMode' | 'season'>>,
 ): Promise<void> {
   await db.routines.update(id, touched(patch))
 }

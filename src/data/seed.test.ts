@@ -16,7 +16,6 @@ describe('seedIfEmpty', () => {
     expect(routine.isActive).toBe(true)
     expect(routine.name).toBe('Summer 2026')
     expect(routine.season).toBe('summer')
-    expect(routine.iconStyle).toBe('mono')
     expect(routine.dayStart).toBe(540)  // 09:00
     expect(routine.dayEnd).toBe(1470)   // 00:30
   })

@@ -4,7 +4,6 @@ import * as repo from '@/data/repo'
 import { seedEnabled, seedIfEmpty } from '@/data/seed'
 import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
-import { routineSeason } from '@/domain/season'
 import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
 import type { Instance, Routine, Template, Weekday } from '@/domain/types'
@@ -81,7 +80,7 @@ function Overlays({
     // Keyed on the id so switching template→template remounts with fresh local
     // state instead of keeping the previous template's name/icon/colour/duration.
     return template
-      ? <TemplateEditor key={template.id} template={template} iconStyle={routine.iconStyle} onClose={close} />
+      ? <TemplateEditor key={template.id} template={template} onClose={close} />
       : null
   }
 
@@ -91,10 +90,10 @@ function Overlays({
   }
 
   if (editing.kind === 'new-template') {
-    return <NewTemplateDialog iconStyle={routine.iconStyle} routineId={routine.id} at={editing.at} onClose={close} />
+    return <NewTemplateDialog routineId={routine.id} at={editing.at} onClose={close} />
   }
   if (editing.kind === 'new-routine') {
-    return <NewRoutineDialog onClose={close} defaultSeason={routineSeason(routine)} />
+    return <NewRoutineDialog onClose={close} />
   }
   if (editing.kind === 'routine-overview') {
     return (

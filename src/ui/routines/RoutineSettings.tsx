@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import * as repo from '@/data/repo'
-import { SEASONS, SEASON_LABELS, routineSeason } from '@/domain/season'
+import { SEASON_LABELS, routineSeason, seasonOrder } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
-import { type IconStyle, type Min, type Routine, type Season, type SuggesterMode } from '@/domain/types'
+import { type Min, type Routine, type Season, type SuggesterMode } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { SharingRow } from './SharingRow'
@@ -24,7 +24,6 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
   const [dayStart, setDayStart] = useState<number>(routine.dayStart)
   const [dayEnd, setDayEnd] = useState<number>(routine.dayEnd)
   const [mode, setMode] = useState<SuggesterMode>(routine.suggesterMode)
-  const [iconStyle, setIconStyle] = useState<IconStyle>(routine.iconStyle)
   const [season, setSeasonState] = useState<Season>(routineSeason(routine))
   const panelDrag = usePanelDrag()
 
@@ -33,7 +32,6 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
   }
   function setStart(value: number) { setDayStart(value); repo.updateRoutine(routine.id, { dayStart: value as Min }) }
   function setEnd(value: number) { setDayEnd(value); repo.updateRoutine(routine.id, { dayEnd: value as Min }) }
-  function setStyle(value: IconStyle) { setIconStyle(value); repo.updateRoutine(routine.id, { iconStyle: value }) }
   function setSuggester(value: SuggesterMode) { setMode(value); repo.updateRoutine(routine.id, { suggesterMode: value }) }
   function setSeason(value: Season) { setSeasonState(value); repo.updateRoutine(routine.id, { season: value }) }
 
@@ -100,7 +98,7 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
       <div className="editor__field">
         <span>Season</span>
         <div className="settings__toggle" role="group" aria-label="Season">
-          {SEASONS.map((value) => (
+          {seasonOrder().map((value) => (
             <button
               key={value}
               type="button"
@@ -111,28 +109,6 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
               {SEASON_LABELS[value]}
             </button>
           ))}
-        </div>
-      </div>
-
-      <div className="editor__field">
-        <span>Icon style</span>
-        <div className="settings__toggle" role="group" aria-label="Icon style">
-          <button
-            type="button"
-            aria-pressed={iconStyle === 'mono'}
-            className={`settings__toggle-btn${iconStyle === 'mono' ? ' settings__toggle-btn--on' : ''}`}
-            onClick={() => setStyle('mono')}
-          >
-            Monochrome
-          </button>
-          <button
-            type="button"
-            aria-pressed={iconStyle === 'color'}
-            className={`settings__toggle-btn${iconStyle === 'color' ? ' settings__toggle-btn--on' : ''}`}
-            onClick={() => setStyle('color')}
-          >
-            Colorful
-          </button>
         </div>
       </div>
 

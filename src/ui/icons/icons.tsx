@@ -140,15 +140,14 @@ import {
   IconShoppingCart, IconStretching, IconSwimming, IconWalk, IconYoga,
 } from '@tabler/icons-react'
 import type { ComponentType } from 'react'
-import type { IconStyle } from '@/domain/types'
 
 /** A renderable icon: Lucide and Tabler components both satisfy it. */
 type IconComponent = ComponentType<{ size?: number; strokeWidth?: number }>
 
 export type IconCategory = { name: string; tab: string; icons: string[] }
 
-/** Monochrome Lucide icons, grouped into the picker's tabs. Values are Lucide names. */
-export const MONO_CATEGORIES: IconCategory[] = [
+/** The icon set, grouped into the picker's tabs. Values are Lucide/Tabler names. */
+export const ICON_CATEGORIES: IconCategory[] = [
   { name: "Sport", tab: "dumbbell", icons: ["dumbbell", "walk", "run", "yoga", "swimming", "stretching", "bike", "waves", "volleyball", "target", "flag-triangle-right", "mountain", "mountain-snow", "snowflake", "flame", "heart-pulse", "activity", "wind", "tent-tree", "sailboat"] },
   { name: "Mind & Work", tab: "laptop", icons: ["laptop", "monitor", "keyboard", "smartphone", "brain", "book", "banknote", "book-open", "pen-line", "pencil", "graduation-cap", "microscope", "flask-conical", "briefcase", "chart-bar", "chart-line", "folder", "file-text", "lightbulb", "puzzle", "notebook-pen", "checklist"] },
   { name: "Music & Art", tab: "palette", icons: ["piano", "guitar", "hand-metal", "palette", "headphones", "mic", "clapperboard", "drama", "music", "music-2", "drum", "paintbrush", "camera", "gamepad-2", "film", "image", "disc-3", "radio", "speaker", "ticket"] },
@@ -156,17 +155,6 @@ export const MONO_CATEGORIES: IconCategory[] = [
   { name: "Home & Care", tab: "bath", icons: ["bed", "bath", "shower-head", "dental", "washing-machine", "shirt", "pill", "stethoscope", "droplet", "spray-can", "scissors", "sofa", "lamp-desk", "trash-2", "bucket-droplet", "flower", "hand-heart", "massage", "toilet", "house"] },
   { name: "Nature & Travel", tab: "trees", icons: ["sprout", "trees", "tree-pine", "palmtree", "plane", "car", "train-front", "sun", "moon", "cloud", "leaf", "flower-2", "map", "compass", "globe", "bird", "dog", "cat", "fish", "luggage"] },
   { name: "Symbols", tab: "star", icons: ["pin", "star", "heart", "bell", "check", "check-check", "wallet", "calendar", "clock", "gift", "sparkles", "recycle", "zap", "bookmark", "tag", "circle-check", "flag", "rocket", "crown"] },
-]
-
-/** Colourful emoji, the original set. Values are the emoji themselves. */
-export const COLOR_CATEGORIES: IconCategory[] = [
-  { name: "Sport", tab: "🏃", icons: ["🏃", "🚶", "🧘", "🏋️", "🚴", "🏊", "⚽", "🎾", "🎿", "⛸️", "🛼", "🧗", "🤸", "🥊", "🏀", "⚾", "🏐", "🏓", "🏸", "🥋", "🏄", "🚣", "🏇", "🤾", "⛳"] },
-  { name: "Mind & Work", tab: "💻", icons: ["💻", "🧠", "🪷", "📚", "✍️", "📖", "📝", "🎓", "🔬", "🧪", "💼", "📊", "📈", "🖥️", "⌨️", "📱", "♟️", "🧩", "💡", "🗒️", "🗂️"] },
-  { name: "Music & Art", tab: "🎨", icons: ["🎹", "🎸", "🎨", "🎧", "🎤", "🎬", "🎭", "🎻", "🥁", "🎺", "🎷", "🪕", "🎼", "🖌️", "📷", "🎮", "🕹️", "🪘"] },
-  { name: "Food & Drink", tab: "🍽️", icons: ["🍳", "🍽️", "☕", "🥗", "🛒", "🍎", "🥑", "🍕", "🍜", "🍰", "🍺", "🍷", "🧋", "🥤", "🍫", "🥪", "🥘", "🍲", "🫖", "🥐"] },
-  { name: "Home & Care", tab: "🛁", icons: ["😴", "🛁", "🚿", "🧹", "🧺", "🛏️", "🪥", "💊", "🩺", "🧴", "🧼", "🧽", "🪒", "💅", "🧖", "🛋️", "🕯️", "🧵"] },
-  { name: "Nature & Travel", tab: "🌱", icons: ["🌱", "🏖️", "✈️", "🐕", "🐈", "🌳", "🌊", "⛰️", "🏕️", "🚗", "🚆", "🚲", "🌸", "☀️", "🌙", "🔥", "🐾", "🗺️", "🧭", "🏔️"] },
-  { name: "Symbols", tab: "⭐", icons: ["📌", "⭐", "❤️", "🔔", "✅", "🎯", "💰", "📅", "⏰", "🎁", "🏆", "🔮", "💤", "♻️", "🚩", "⚡", "🌟", "❗", "✔️"] },
 ]
 
 const ICON_MAP: Record<string, IconComponent> = {
@@ -319,85 +307,77 @@ const ICON_MAP: Record<string, IconComponent> = {
   "crown": Crown,
 }
 
-/** The category set for a given style. */
-export function iconCategories(style: IconStyle): IconCategory[] {
-  return style === 'mono' ? MONO_CATEGORIES : COLOR_CATEGORIES
-}
-
-/** The default icon a new template gets under a given style. */
-export function defaultIcon(style: IconStyle): string {
-  return iconCategories(style)[0]!.icons[0]!
+/** The icon a new activity gets when nothing has been picked or suggested. */
+export function defaultIcon(): string {
+  return ICON_CATEGORIES[0]!.icons[0]!
 }
 
 /**
- * Keyword → icon, so typing a template's name can suggest a matching glyph. Each
- * concept carries a monochrome (Lucide) name and a colour (emoji), picked by the
- * active style. `mono: ''` means no monochrome match for that concept.
+ * Keyword → icon, so typing an activity's name can suggest a matching glyph.
  */
-const KEYWORDS: { words: string[]; mono: string; color: string }[] = [
-  { words: ['wake', 'morning', 'sunrise'], mono: 'sun', color: '☀️' },
-  { words: ["walk", "stroll"], mono: "walk", color: "🚶" },
-  { words: ["run", "jog", "running", "sprint"], mono: "run", color: "🏃" },
-  { words: ['gym', 'workout', 'exercise', 'lift', 'strength', 'training'], mono: 'dumbbell', color: '🏋️' },
-  { words: ['yoga', 'stretch', 'meditate', 'meditation', 'mindful'], mono: 'yoga', color: '🧘' },
-  { words: ['bike', 'cycle', 'cycling'], mono: 'bike', color: '🚴' },
-  { words: ['swim', 'swimming', 'pool'], mono: 'swimming', color: '🏊' },
-  { words: ['climb', 'climbing', 'bouldering'], mono: 'mountain', color: '🧗' },
-  { words: ['ski', 'skiing'], mono: 'snowflake', color: '🎿' },
-  { words: ['breakfast'], mono: 'egg-fried', color: '🍳' },
-  { words: ['lunch', 'dinner', 'meal', 'eat', 'food', 'dining', 'supper'], mono: 'utensils', color: '🍽️' },
-  { words: ['cook', 'cooking', 'kitchen'], mono: 'chef-hat', color: '🍳' },
-  { words: ['coffee', 'espresso', 'latte'], mono: 'coffee', color: '☕' },
-  { words: ['tea'], mono: 'coffee', color: '🫖' },
-  { words: ['water', 'drink', 'hydrate'], mono: 'cup-soda', color: '🥤' },
-  { words: ['snack'], mono: 'cookie', color: '🍪' },
-  { words: ['shop', 'shopping', 'groceries', 'store'], mono: 'shopping-cart', color: '🛒' },
-  { words: ['work', 'office', 'job'], mono: 'briefcase', color: '💼' },
-  { words: ['meeting', 'call', 'phone'], mono: 'smartphone', color: '📱' },
-  { words: ['email', 'inbox'], mono: 'laptop', color: '💻' },
-  { words: ['code', 'coding', 'program', 'dev', 'develop'], mono: 'laptop', color: '💻' },
-  { words: ['study', 'school', 'class', 'learn', 'homework', 'lesson'], mono: 'graduation-cap', color: '🎓' },
-  { words: ['read', 'reading', 'book'], mono: 'book', color: '📚' },
-  { words: ['write', 'writing', 'journal', 'notes', 'note'], mono: 'notebook-pen', color: '✍️' },
-  { words: ['piano'], mono: 'piano', color: '🎹' },
-  { words: ['guitar'], mono: 'guitar', color: '🎸' },
-  { words: ['music', 'song', 'listen'], mono: 'music', color: '🎧' },
-  { words: ['art', 'paint', 'draw', 'drawing', 'painting'], mono: 'palette', color: '🎨' },
-  { words: ['game', 'gaming', 'play', 'games'], mono: 'gamepad-2', color: '🎮' },
-  { words: ['chess'], mono: 'puzzle', color: '♟️' },
-  { words: ['tv', 'movie', 'film', 'watch', 'cinema'], mono: 'film', color: '🎬' },
-  { words: ['sleep', 'nap', 'rest', 'bedtime'], mono: 'bed', color: '😴' },
-  { words: ['shower'], mono: 'shower-head', color: '🚿' },
-  { words: ['bath', 'bathe'], mono: 'bath', color: '🛁' },
-  { words: ["teeth", "dental", "toothbrush", "brush teeth"], mono: "dental", color: "🪥" },
-  { words: ['clean', 'cleaning', 'tidy', 'mop', 'sweep', 'chores'], mono: 'bucket-droplet', color: '🧹' },
-  { words: ['task', 'todo', 'chores', 'errand', 'checklist'], mono: 'checklist', color: '✅' },
-  { words: ['spa', 'massage'], mono: 'massage', color: '💆' },
-  { words: ['laundry', 'wash', 'washing'], mono: 'washing-machine', color: '🧺' },
-  { words: ['medicine', 'pill', 'meds', 'vitamins'], mono: 'pill', color: '💊' },
-  { words: ['doctor', 'health', 'appointment', 'dentist'], mono: 'stethoscope', color: '🩺' },
-  { words: ['pet', 'dog', 'walk dog'], mono: 'dog', color: '🐕' },
-  { words: ['cat'], mono: 'cat', color: '🐈' },
-  { words: ['garden', 'plant', 'plants', 'water plants'], mono: 'sprout', color: '🌱' },
-  { words: ['money', 'budget', 'finance', 'ynab', 'bank', 'pay', 'bills'], mono: 'banknote', color: '💰' },
-  { words: ['relax', 'chill', 'beach', 'vacation', 'holiday'], mono: 'palmtree', color: '🏖️' },
-  { words: ['travel', 'trip', 'flight', 'fly', 'plane'], mono: 'plane', color: '✈️' },
-  { words: ['drive', 'car', 'commute'], mono: 'car', color: '🚗' },
-  { words: ['train'], mono: 'train-front', color: '🚆' },
-  { words: ['soccer', 'football', 'ball'], mono: 'volleyball', color: '⚽' },
-  { words: ['gift', 'birthday', 'present'], mono: 'gift', color: '🎁' },
-  { words: ['plan', 'schedule', 'calendar'], mono: 'calendar', color: '📅' },
-  { words: ['star', 'favorite', 'favourite', 'important'], mono: 'star', color: '⭐' },
-  { words: ['fire', 'streak'], mono: 'flame', color: '🔥' },
+const KEYWORDS: { words: string[]; icon: string }[] = [
+  { words: ['wake', 'morning', 'sunrise'], icon: 'sun' },
+  { words: ["walk", "stroll"], icon: "walk" },
+  { words: ["run", "jog", "running", "sprint"], icon: "run" },
+  { words: ['gym', 'workout', 'exercise', 'lift', 'strength', 'training'], icon: 'dumbbell' },
+  { words: ['yoga', 'stretch', 'meditate', 'meditation', 'mindful'], icon: 'yoga' },
+  { words: ['bike', 'cycle', 'cycling'], icon: 'bike' },
+  { words: ['swim', 'swimming', 'pool'], icon: 'swimming' },
+  { words: ['climb', 'climbing', 'bouldering'], icon: 'mountain' },
+  { words: ['ski', 'skiing'], icon: 'snowflake' },
+  { words: ['breakfast'], icon: 'egg-fried' },
+  { words: ['lunch', 'dinner', 'meal', 'eat', 'food', 'dining', 'supper'], icon: 'utensils' },
+  { words: ['cook', 'cooking', 'kitchen'], icon: 'chef-hat' },
+  { words: ['coffee', 'espresso', 'latte'], icon: 'coffee' },
+  { words: ['tea'], icon: 'coffee' },
+  { words: ['water', 'drink', 'hydrate'], icon: 'cup-soda' },
+  { words: ['snack'], icon: 'cookie' },
+  { words: ['shop', 'shopping', 'groceries', 'store'], icon: 'shopping-cart' },
+  { words: ['work', 'office', 'job'], icon: 'briefcase' },
+  { words: ['meeting', 'call', 'phone'], icon: 'smartphone' },
+  { words: ['email', 'inbox'], icon: 'laptop' },
+  { words: ['code', 'coding', 'program', 'dev', 'develop'], icon: 'laptop' },
+  { words: ['study', 'school', 'class', 'learn', 'homework', 'lesson'], icon: 'graduation-cap' },
+  { words: ['read', 'reading', 'book'], icon: 'book' },
+  { words: ['write', 'writing', 'journal', 'notes', 'note'], icon: 'notebook-pen' },
+  { words: ['piano'], icon: 'piano' },
+  { words: ['guitar'], icon: 'guitar' },
+  { words: ['music', 'song', 'listen'], icon: 'music' },
+  { words: ['art', 'paint', 'draw', 'drawing', 'painting'], icon: 'palette' },
+  { words: ['game', 'gaming', 'play', 'games'], icon: 'gamepad-2' },
+  { words: ['chess'], icon: 'puzzle' },
+  { words: ['tv', 'movie', 'film', 'watch', 'cinema'], icon: 'film' },
+  { words: ['sleep', 'nap', 'rest', 'bedtime'], icon: 'bed' },
+  { words: ['shower'], icon: 'shower-head' },
+  { words: ['bath', 'bathe'], icon: 'bath' },
+  { words: ["teeth", "dental", "toothbrush", "brush teeth"], icon: "dental" },
+  { words: ['clean', 'cleaning', 'tidy', 'mop', 'sweep', 'chores'], icon: 'bucket-droplet' },
+  { words: ['task', 'todo', 'chores', 'errand', 'checklist'], icon: 'checklist' },
+  { words: ['spa', 'massage'], icon: 'massage' },
+  { words: ['laundry', 'wash', 'washing'], icon: 'washing-machine' },
+  { words: ['medicine', 'pill', 'meds', 'vitamins'], icon: 'pill' },
+  { words: ['doctor', 'health', 'appointment', 'dentist'], icon: 'stethoscope' },
+  { words: ['pet', 'dog', 'walk dog'], icon: 'dog' },
+  { words: ['cat'], icon: 'cat' },
+  { words: ['garden', 'plant', 'plants', 'water plants'], icon: 'sprout' },
+  { words: ['money', 'budget', 'finance', 'ynab', 'bank', 'pay', 'bills'], icon: 'banknote' },
+  { words: ['relax', 'chill', 'beach', 'vacation', 'holiday'], icon: 'palmtree' },
+  { words: ['travel', 'trip', 'flight', 'fly', 'plane'], icon: 'plane' },
+  { words: ['drive', 'car', 'commute'], icon: 'car' },
+  { words: ['train'], icon: 'train-front' },
+  { words: ['soccer', 'football', 'ball'], icon: 'volleyball' },
+  { words: ['gift', 'birthday', 'present'], icon: 'gift' },
+  { words: ['plan', 'schedule', 'calendar'], icon: 'calendar' },
+  { words: ['star', 'favorite', 'favourite', 'important'], icon: 'star' },
+  { words: ['fire', 'streak'], icon: 'flame' },
 ]
 
 /**
- * Suggest an icon from the active set for a typed template name. Matches whole
- * text then the last word against the keyword list (either as a prefix of the
- * other), and for the monochrome set falls back to an icon whose Lucide name the
- * text prefixes. Returns null when nothing fits.
+ * Suggest an icon for a typed activity name. Matches the whole text then the
+ * last word against the keyword list (either as a prefix of the other), then
+ * falls back to an icon whose own name the text prefixes. Null when nothing fits.
  */
-export function suggestIcon(text: string, style: IconStyle): string | null {
+export function suggestIcon(text: string): string | null {
   const q = text.trim().toLowerCase()
   if (!q) return null
   const tokens = q.split(/\s+/)
@@ -407,31 +387,28 @@ export function suggestIcon(text: string, style: IconStyle): string | null {
     if (!cand) continue
     for (const entry of KEYWORDS) {
       for (const w of entry.words) {
-        if (w.startsWith(cand) || cand.startsWith(w)) {
-          const pick = style === 'mono' ? entry.mono : entry.color
-          if (pick) return pick
-        }
+        if (w.startsWith(cand) || cand.startsWith(w)) return entry.icon
       }
     }
   }
 
-  if (style === 'mono') {
-    for (const cat of MONO_CATEGORIES) {
-      for (const name of cat.icons) {
-        if (name.startsWith(last) || name.replace(/-/g, '').startsWith(last)) return name
-      }
+  for (const cat of ICON_CATEGORIES) {
+    for (const name of cat.icons) {
+      if (name.startsWith(last) || name.replace(/-/g, '').startsWith(last)) return name
     }
   }
   return null
 }
 
 /**
- * Renders a template's icon. A known Lucide name renders the line glyph in
- * currentColor; anything else (an emoji) renders as text. So a template shows
- * its stored icon regardless of the current style toggle.
+ * Renders an activity's icon in currentColor.
+ *
+ * An unknown name falls back to rendering the string itself. That is not a
+ * feature — it is what keeps emoji saved before the icon set went monochrome
+ * still showing something instead of vanishing.
  */
 export function Icon({ name, size = 18 }: { name: string; size?: number }) {
   const Glyph = ICON_MAP[name]
-  if (!Glyph) return <span className="icon-emoji">{name}</span>
+  if (!Glyph) return <span style={{ fontSize: size * 0.85, lineHeight: 1 }}>{name}</span>
   return <Glyph size={size} strokeWidth={2} />
 }

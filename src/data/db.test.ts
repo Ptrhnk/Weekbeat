@@ -86,6 +86,31 @@ describe('db', () => {
     expect(migrated?.updatedAt).toBe(4242)
   })
 
+  it('v8 drops iconStyle, now that there is only one icon set', async () => {
+    await db.close()
+    await db.delete()
+    const old = new Dexie('calendizer')
+    old.version(7).stores(STORES)
+    await old.open()
+    await old.table('routines').add({
+      id: 'r1', name: 'X', timezone: 'UTC', dayStart: 480, dayEnd: 1410,
+      dayOverrides: {}, suggesterMode: 'tap-slot', iconStyle: 'color', season: 'winter',
+      publicToken: 'tok', isActive: true, updatedAt: 9, deletedAt: null, dirty: false,
+    })
+    // An emoji chosen under the old set: the field goes, the icon stays.
+    await old.table('templates').add({
+      id: 't1', name: 'Piano', icon: '🎹', color: '#EC4899', defaultDurationMin: 60,
+      archived: false, sortIndex: 0, updatedAt: 9, deletedAt: null, dirty: false,
+    })
+    old.close()
+
+    await db.open()
+    const migrated = await db.routines.get('r1')
+    expect(migrated).not.toHaveProperty('iconStyle')
+    expect(migrated?.dirty).toBe(false)
+    expect((await db.templates.get('t1'))?.icon).toBe('🎹')
+  })
+
   it('v6 files existing routines under winter without dirtying them', async () => {
     await db.close()
     await db.delete()

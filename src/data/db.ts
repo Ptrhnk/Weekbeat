@@ -117,6 +117,22 @@ class CalendizerDB extends Dexie {
           delete i.pinned
         })
       })
+
+    // The icon set is monochrome only; there is no longer a second set to pick
+    // between, so the per-routine style goes the way of the toggle. Icons the
+    // user actually saved are untouched — `Icon` still renders an unknown name
+    // as text, so any emoji chosen under the old set keeps showing.
+    this.version(8)
+      .stores({
+        templates: 'id, updatedAt',
+        routines: 'id, updatedAt',
+        instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+      })
+      .upgrade(async (tx) => {
+        await tx.table('routines').toCollection().modify((r: { iconStyle?: string }) => {
+          delete r.iconStyle
+        })
+      })
   }
 }
 

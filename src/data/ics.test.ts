@@ -5,7 +5,7 @@ import { serializeRoutineICS } from './ics'
 function routine(over: Partial<Routine> = {}): Routine {
   return {
     id: 'r1', name: 'Default', timezone: 'Europe/Prague', dayStart: 480 as Min, dayEnd: 1440 as Min,
-    dayOverrides: {}, suggesterMode: 'tap-slot', iconStyle: 'color', publicToken: 'tok',
+    dayOverrides: {}, suggesterMode: 'tap-slot', publicToken: 'tok',
     isActive: true, updatedAt: 1, deletedAt: null, dirty: false, ...over,
   }
 }

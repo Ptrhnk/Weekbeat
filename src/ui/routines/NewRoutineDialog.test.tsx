@@ -24,7 +24,6 @@ describe('NewRoutineDialog', () => {
       expect(made).toBeDefined()
       expect(made!.dayStart).toBe(510)
       expect(made!.dayEnd).toBe(1500)
-      expect(made!.iconStyle).toBe('mono')
     })
   })
 

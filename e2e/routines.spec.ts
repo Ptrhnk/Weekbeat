@@ -1,4 +1,9 @@
 import { expect, test } from '@playwright/test'
+import { SEASON_LABELS, currentSeason, seasonOrder } from '../src/domain/season'
+
+/** Section order follows the calendar, so expectations are derived, not fixed. */
+const SEASON_HEADINGS = seasonOrder().map((s) => SEASON_LABELS[s])
+const OTHER_SEASON = currentSeason() === 'summer' ? 'winter' : 'summer'
 
 /** Each test starts from a fresh seed — and a fresh sort choice, which lives in
  *  localStorage and would otherwise carry over between tests. */
@@ -72,28 +77,35 @@ test('the sort choice reorders the tiles and survives a reload', async ({ page }
   await expect(page.locator('.routine-tile__name')).toHaveText(['Summer 2026', 'Alpha'])
 })
 
-test('routines split into Winter and Summer sections', async ({ page }) => {
-  // The seeded routine is a summer one; make a winter one alongside it. The
-  // dialog starts in the active routine's season, so this has to be switched.
+test('routines split into seasonal sections, the current season leading', async ({ page }) => {
+  // The seeded routine is a summer one. Make one in the *other* season so both
+  // shelves are in use; the dialog starts in the season the calendar is in, so
+  // this has to be switched.
+  const otherLabel = SEASON_LABELS[OTHER_SEASON]
   await page.getByRole('button', { name: 'New', exact: true }).click()
-  await page.getByLabel('Name').fill('Ski')
-  await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: 'Winter' }).click()
+  await page.getByLabel('Name').fill('Across')
+  await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: otherLabel }).click()
   await page.getByRole('button', { name: 'Create' }).click()
-  await expect(page.getByRole('button', { name: 'Routine: Ski' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Routine: Across' })).toBeVisible()
 
-  await page.getByRole('button', { name: 'Routine: Ski' }).click()
-  await expect(page.locator('.routine-overview__season h3')).toHaveText(['Winter', 'Summer'])
-  // Winter leads regardless of the sort, which only orders within a section.
-  await expect(page.locator('.routine-tile__name')).toHaveText(['Ski', 'Summer 2026'])
+  await page.getByRole('button', { name: 'Routine: Across' }).click()
+  await expect(page.locator('.routine-overview__season h3')).toHaveText(SEASON_HEADINGS)
+  // The current season leads regardless of the sort, which only orders within a
+  // section — and the seeded routine is the summer one.
+  const expectedTiles = currentSeason() === 'summer'
+    ? ['Summer 2026', 'Across']
+    : ['Across', 'Summer 2026']
+  await expect(page.locator('.routine-tile__name')).toHaveText(expectedTiles)
 
-  // Moving Ski across empties the winter shelf, but the shelf stays put.
+  // Moving it across empties that shelf, but the shelf stays put.
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Settings' }).click()
-  await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: 'Summer' }).click()
+  await page.getByRole('group', { name: 'Season' })
+    .getByRole('button', { name: SEASON_LABELS[currentSeason()] }).click()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Routine: Ski' }).click()
-  await expect(page.locator('.routine-overview__season h3')).toHaveText(['Winter', 'Summer'])
-  await expect(page.getByText('No winter routines yet.')).toBeVisible()
+  await page.getByRole('button', { name: 'Routine: Across' }).click()
+  await expect(page.locator('.routine-overview__season h3')).toHaveText(SEASON_HEADINGS)
+  await expect(page.getByText(`No ${OTHER_SEASON} routines yet.`)).toBeVisible()
   await expect(page.locator('.routine-tile__name')).toHaveCount(2)
 })
 

@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
@@ -142,6 +142,14 @@ describe('RoutineOverview', () => {
 })
 
 describe('RoutineOverview sorting', () => {
+  // Section order follows the calendar, so the clock is pinned to a summer date
+  // rather than letting these assertions flip in October.
+  beforeEach(() => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    vi.setSystemTime(new Date('2026-07-26T12:00:00'))
+  })
+  afterEach(() => vi.useRealTimers())
+
   /** Tile names in the order they are laid out. */
   function tileOrder(): string[] {
     return Array.from(document.querySelectorAll('.routine-tile__name')).map((el) => el.textContent ?? '')
@@ -191,7 +199,7 @@ describe('RoutineOverview sorting', () => {
     expect(tileOrder()).toEqual(['Winter', 'Summer 2026'])
   })
 
-  it('sections the tiles by season, winter first', () => {
+  it('sections the tiles by season, summer first', () => {
     routines = [
       { ...routines[0]!, name: 'Beach', season: 'summer', createdAt: 100 },
       { ...routines[1]!, name: 'Ski', season: 'winter', createdAt: 200 },
@@ -199,10 +207,10 @@ describe('RoutineOverview sorting', () => {
     renderOverview()
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(headings).toEqual(['Winter', 'Summer'])
-    // Ski is the older routine, so a flat newest-first list would put Beach on
-    // top; the season split has to win over the sort.
-    expect(tileOrder()).toEqual(['Ski', 'Beach'])
+    expect(headings).toEqual(['Summer', 'Winter'])
+    // Ski is the newer routine, so a flat newest-first list would put it on top;
+    // the season split has to win over the sort.
+    expect(tileOrder()).toEqual(['Beach', 'Ski'])
   })
 
   it('keeps both headings even when every routine is in one season', () => {
@@ -212,7 +220,7 @@ describe('RoutineOverview sorting', () => {
     renderOverview()
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
-    expect(headings).toEqual(['Winter', 'Summer'])
+    expect(headings).toEqual(['Summer', 'Winter'])
     expect(screen.getByText('No summer routines yet.')).toBeInTheDocument()
     expect(tileOrder()).toEqual(['Winter', 'Summer 2026'])
   })
@@ -223,9 +231,9 @@ describe('RoutineOverview sorting', () => {
       { ...routines[1]!, name: 'Beach', season: 'summer' },
     ]
     renderOverview()
-    const [winter, summer] = screen.getAllByRole('heading', { level: 3 })
-    expect(winter).toHaveTextContent('Winter')
+    const [summer, winter] = screen.getAllByRole('heading', { level: 3 })
     expect(summer).toHaveTextContent('Summer')
-    expect(tileOrder()).toEqual(['Legacy', 'Beach'])
+    expect(winter).toHaveTextContent('Winter')
+    expect(tileOrder()).toEqual(['Beach', 'Legacy'])
   })
 })

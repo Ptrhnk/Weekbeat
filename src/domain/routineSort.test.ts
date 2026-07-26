@@ -11,7 +11,6 @@ function routine(name: string, patch: Partial<Routine> = {}): Routine {
     dayEnd: 1200 as Min,
     dayOverrides: {},
     suggesterMode: 'tap-slot',
-    iconStyle: 'mono',
     publicToken: `tok-${name}`,
     isActive: false,
     updatedAt: 0,

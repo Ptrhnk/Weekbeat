@@ -32,14 +32,19 @@ describe('FirstRoutine', () => {
     })
   })
 
-  it('starts an empty library — no activities are invented alongside the routine', async () => {
+  it('comes with the starter activities, so the palette is not empty', async () => {
     render(<FirstRoutine />)
     await userEvent.click(screen.getByRole('button', { name: /create your first routine/i }))
     await userEvent.type(screen.getByLabelText('Name'), 'Weekdays')
     await userEvent.click(screen.getByRole('button', { name: 'Create' }))
 
     await waitFor(async () => expect(await db.routines.count()).toBe(1))
-    expect(await db.templates.count()).toBe(0)
+    // Sorted by sortIndex: Dexie returns rows by primary key, which is a uuid.
+    const names = (await db.templates.toArray())
+      .sort((a, b) => a.sortIndex - b.sortIndex)
+      .map((t) => t.name)
+    expect(names).toEqual(['Breakfast', 'Lunch', 'Dinner', 'Work'])
+    // Activities only — nothing is placed into the week for them.
     expect(await db.instances.count()).toBe(0)
   })
 

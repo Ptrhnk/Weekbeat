@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import * as repo from '@/data/repo'
-import { SEASONS, SEASON_LABELS } from '@/domain/season'
+import { SEASON_LABELS, currentSeason, seasonOrder } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
 import type { Min, Season } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
@@ -9,22 +9,25 @@ import './routines.css'
 
 export type NewRoutineDialogProps = {
   onClose: () => void
-  /** Seeds the season picker — normally the season you are already working in. */
+  /** Seeds the season picker. Defaults to the season the calendar is in. */
   defaultSeason?: Season
+  /** Runs after the routine exists, before the dialog closes. */
+  onCreated?: () => void | Promise<void>
 }
 
 /** A centred modal to create a routine, choosing its season and day bounds. */
-export function NewRoutineDialog({ onClose, defaultSeason = 'winter' }: NewRoutineDialogProps) {
+export function NewRoutineDialog({ onClose, defaultSeason, onCreated }: NewRoutineDialogProps) {
   const [name, setName] = useState('')
   const [dayStart, setDayStart] = useState(540) // 09:00
   const [dayEnd, setDayEnd] = useState(1470)    // 00:30, past midnight
-  const [season, setSeason] = useState<Season>(defaultSeason)
+  const [season, setSeason] = useState<Season>(defaultSeason ?? currentSeason())
 
   async function create() {
     if (name.trim() === '') return
     await repo.createRoutine({
       name: name.trim(), dayStart: dayStart as Min, dayEnd: dayEnd as Min, season,
     })
+    await onCreated?.()
     onClose()
   }
 
@@ -45,7 +48,7 @@ export function NewRoutineDialog({ onClose, defaultSeason = 'winter' }: NewRouti
         <div className="editor__field">
           <span>Season</span>
           <div className="settings__toggle" role="group" aria-label="Season">
-            {SEASONS.map((value) => (
+            {seasonOrder().map((value) => (
               <button
                 key={value}
                 type="button"

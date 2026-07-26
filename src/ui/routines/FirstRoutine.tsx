@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import * as repo from '@/data/repo'
 import { NewRoutineDialog } from './NewRoutineDialog'
 import './routines.css'
 
@@ -24,7 +25,14 @@ export function FirstRoutine() {
         </button>
       </div>
 
-      {creating && <NewRoutineDialog onClose={() => setCreating(false)} />}
+      {creating && (
+        // A first routine with an empty palette has nothing to drag into it, so
+        // the starter activities come with it.
+        <NewRoutineDialog
+          onCreated={async () => { await repo.createStarterActivities() }}
+          onClose={() => setCreating(false)}
+        />
+      )}
     </main>
   )
 }

@@ -5,10 +5,10 @@ import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
-import type { IconStyle, Min, Template, Weekday } from '@/domain/types'
+import type { Min, Template, Weekday } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
-import { Icon, defaultIcon, iconCategories, suggestIcon } from '@/ui/icons/icons'
+import { ICON_CATEGORIES, Icon, defaultIcon, suggestIcon } from '@/ui/icons/icons'
 import { formatDuration } from './TemplateCard'
 
 export const SWATCHES = [
@@ -80,8 +80,8 @@ export function DurationPicker({ value, onChange }: { value: number; onChange: (
   )
 }
 
-function IconChoices({ style, value, onPick }: { style: IconStyle; value: string; onPick: (icon: string) => void }) {
-  const categories = iconCategories(style)
+function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) => void }) {
+  const categories = ICON_CATEGORIES
   // Open on the current icon's category; browsing after that keeps the chosen tab.
   const [category, setCategory] = useState(() => {
     const index = categories.findIndex((c) => c.icons.includes(value))
@@ -137,11 +137,10 @@ function IconChoices({ style, value, onPick }: { style: IconStyle; value: string
 
 export type TemplateEditorProps = {
   template: Template
-  iconStyle?: IconStyle
   onClose: () => void
 }
 
-export function TemplateEditor({ template, iconStyle = 'color', onClose }: TemplateEditorProps) {
+export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
   const [name, setName] = useState(template.name)
   const [icon, setIcon] = useState(template.icon)
   const [color, setColor] = useState(template.color)
@@ -265,7 +264,6 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
       <DurationPicker value={duration} onChange={setDuration} />
 
       <IconChoices
-        style={iconStyle}
         value={icon}
         onPick={(next) => { setIcon(next); repo.updateTemplate(template.id, { icon: next }) }}
       />
@@ -279,9 +277,8 @@ export function TemplateEditor({ template, iconStyle = 'color', onClose }: Templ
 }
 
 export function NewTemplateDialog({
-  iconStyle = 'color', routineId, at, onClose,
+  routineId, at, onClose,
 }: {
-  iconStyle?: IconStyle
   /** When opened from an empty grid slot, place the new activity there on create. */
   routineId?: string
   at?: { weekday: number; startMin: number }
@@ -320,7 +317,7 @@ export function NewTemplateDialog({
   // Until the user picks an icon themselves, every keystroke re-suggests one.
   function onName(value: string) {
     setName(value)
-    if (!iconChosen) setIcon(suggestIcon(value, iconStyle) ?? '')
+    if (!iconChosen) setIcon(suggestIcon(value) ?? '')
   }
 
   async function create() {
@@ -331,7 +328,7 @@ export function NewTemplateDialog({
     const dur = at && target ? target.durationMin : localDuration
     const template = await repo.createTemplate({
       name: name.trim(),
-      icon: icon || defaultIcon(iconStyle),
+      icon: icon || defaultIcon(),
       color,
       defaultDurationMin: dur,
     })
@@ -370,7 +367,7 @@ export function NewTemplateDialog({
         </div>
 
         <DurationPicker value={duration} onChange={setDuration} />
-        <IconChoices style={iconStyle} value={icon} onPick={(next) => { setIcon(next); setIconChosen(true) }} />
+        <IconChoices value={icon} onPick={(next) => { setIcon(next); setIconChosen(true) }} />
         <Swatches value={color} onPick={setColor} />
 
         <div className="popover__actions">

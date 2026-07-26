@@ -29,12 +29,6 @@ describe('RoutineSettings', () => {
     expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('00:30')
   })
 
-  it('autosaves the icon style on click', async () => {
-    view()
-    await userEvent.click(screen.getByRole('button', { name: 'Monochrome' }))
-    await waitFor(async () => expect((await db.routines.get(routine.id))?.iconStyle).toBe('mono'))
-  })
-
   it('steps the day start down in 30-minute increments and saves', async () => {
     view()
     await userEvent.click(screen.getByRole('button', { name: 'Day starts down' }))

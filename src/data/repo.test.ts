@@ -568,3 +568,30 @@ describe('duplicateRoutine', () => {
     expect((await db.routines.get(routine.id))?.isActive).toBe(false)
   })
 })
+
+describe('createStarterActivities', () => {
+  it('stocks an empty library with the four starters, in order', async () => {
+    const created = await repo.createStarterActivities()
+    expect(created.map((t) => t.name)).toEqual(['Breakfast', 'Lunch', 'Dinner', 'Work'])
+    expect(created.map((t) => t.sortIndex)).toEqual([0, 1, 2, 3])
+    // Monochrome glyph names, never emoji.
+    for (const t of created) expect(/\p{Extended_Pictographic}/u.test(t.icon)).toBe(false)
+  })
+
+  it('does nothing when the library already holds an activity', async () => {
+    await repo.createTemplate({ name: 'Mine', icon: 'star', color: '#000', defaultDurationMin: 60 })
+    expect(await repo.createStarterActivities()).toEqual([])
+    expect(await db.templates.count()).toBe(1)
+  })
+
+  it('stays away after the user deletes every activity', async () => {
+    const [first] = await repo.createStarterActivities()
+    await repo.deleteTemplate(first!.id)
+    const rest = (await db.templates.toArray()).filter((t) => t.deletedAt === null)
+    for (const t of rest) await repo.deleteTemplate(t.id)
+
+    // A deliberately emptied palette must not refill itself on the next routine.
+    expect(await repo.createStarterActivities()).toEqual([])
+    expect((await db.templates.toArray()).filter((t) => t.deletedAt === null)).toEqual([])
+  })
+})
