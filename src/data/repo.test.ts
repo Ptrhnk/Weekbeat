@@ -334,6 +334,25 @@ describe('deleteRoutine', () => {
   })
 })
 
+describe('rotatePublicToken', () => {
+  it('issues a new token, revoking every link keyed by the old one', async () => {
+    const { routine } = await fixture()
+    const rotated = await repo.rotatePublicToken(routine.id)
+
+    expect(rotated).toHaveLength(32)
+    expect(rotated).not.toBe(routine.publicToken)
+    expect((await db.routines.get(routine.id))?.publicToken).toBe(rotated)
+    expect((await db.routines.get(routine.id))?.dirty).toBe(true)
+  })
+
+  it('refuses a deleted routine', async () => {
+    const { routine } = await fixture()
+    await repo.createRoutine({ name: 'Other' })
+    await repo.deleteRoutine(routine.id)
+    await expect(repo.rotatePublicToken(routine.id)).rejects.toThrow(/not found/i)
+  })
+})
+
 describe('setActiveRoutine', () => {
   it('switches the active routine', async () => {
     const { routine } = await fixture()

@@ -185,6 +185,18 @@ export async function updateRoutine(
   await db.routines.update(id, touched(patch))
 }
 
+/**
+ * Issue a fresh public token, which is what the `/ics` and `/now` links are
+ * keyed by — so this is the revoke: every previously shared link stops
+ * resolving, including calendar subscriptions already added on someone's phone.
+ */
+export async function rotatePublicToken(id: string): Promise<string> {
+  await requireRoutine(id)
+  const publicToken = newToken()
+  await db.routines.update(id, touched({ publicToken }))
+  return publicToken
+}
+
 export async function setActiveRoutine(id: string): Promise<void> {
   await db.transaction('rw', db.routines, async () => {
     const target = await db.routines.get(id)

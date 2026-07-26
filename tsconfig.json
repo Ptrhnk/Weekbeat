@@ -14,5 +14,5 @@
     "types": ["vitest/globals", "node"],
     "paths": { "@/*": ["./src/*"] }
   },
-  "include": ["src", "vitest.setup.ts", "vite.config.ts"]
+  "include": ["src", "vitest.setup.ts", "vite.config.ts", "playwright.config.ts"]
 }

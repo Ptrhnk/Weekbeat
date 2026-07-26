@@ -49,6 +49,42 @@
 }
 .time-stepper__arrows button:hover { background: var(--surface-3); }
 
+/* ---------------------------------------------------------------- sharing */
+
+.sharing__link + .sharing__link { margin-top: 8px; }
+.sharing__label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+.sharing__row { display: flex; gap: 4px; }
+.sharing__url {
+  flex: 1; min-width: 0;
+  padding: 4px 6px; border: 1px solid var(--line); border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25); color: var(--fg);
+  font-size: 11px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The link is long and the panel is narrow: let it be selected and scrolled
+     rather than wrapping the panel wider. */
+  text-overflow: ellipsis;
+}
+.sharing__row button {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 26px; padding: 0; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 4px;
+  background: var(--surface-2); color: var(--fg);
+}
+.sharing__row button:hover { background: var(--surface-3); }
+.sharing__note { margin: 3px 0 0; font-size: 10px; line-height: 1.35; color: var(--muted); }
+.sharing__note code {
+  padding: 0 3px; border-radius: 3px; background: rgba(0, 0, 0, 0.3);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.sharing__rotate {
+  /* The field is a stretching column; this is a control, not a full-width row. */
+  align-self: flex-start;
+  display: inline-flex; align-items: center; gap: 5px; margin-top: 8px;
+  padding: 4px 8px; cursor: pointer; font-size: 11px;
+  border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-2); color: var(--muted);
+}
+.sharing__rotate:hover { color: var(--fg); background: var(--surface-3); }
+
 /* ------------------------------------------------------- routine overview */
 
 /* The routine name in the bar is the way into the overview, so it reads as a

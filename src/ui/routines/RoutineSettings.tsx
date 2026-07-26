@@ -5,6 +5,7 @@ import { MAX_DAY_END, SLOT } from '@/domain/time'
 import { type IconStyle, type Min, type Routine, type Season, type SuggesterMode } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
+import { SharingRow } from './SharingRow'
 import { TimeStepper } from './TimeStepper'
 import './routines.css'
 
@@ -142,6 +143,8 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
           <option value="pick-template">Pick a template, then tap a gap</option>
         </select>
       </label>
+
+      <SharingRow routine={routine} />
 
       <div className="popover__actions">
         <button type="button" onClick={exportIcs}>Export .ics</button>
