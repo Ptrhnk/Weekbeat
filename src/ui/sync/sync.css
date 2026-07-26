@@ -28,3 +28,6 @@
 }
 .sync-control__msg { color: var(--muted); }
 .sync-control__msg--err { color: var(--danger); }
+
+.sync-control__github { display: inline-flex; align-items: center; gap: 5px; }
+.sync-control__or { color: var(--muted); font-size: 11px; }

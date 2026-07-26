@@ -1,3 +1,6 @@
+// Lucide dropped brand marks in v1; Tabler still carries them, as it does for
+// the other glyphs Lucide lacks.
+import { IconBrandGithub } from '@tabler/icons-react'
 import { useState } from 'react'
 import type { SyncState } from '@/app/useSync'
 import './sync.css'
@@ -43,6 +46,22 @@ export function SyncControl({ state }: { state: SyncState }) {
         setMsg(error ? { text: error, error: true } : { text: 'Check your email for the link.', error: false })
       }}
     >
+      {/* GitHub first: it is one click and sends no email, so it never meets the
+          magic link's rate limit. The provider has to be enabled in Supabase —
+          if it is not, the button reports that rather than failing silently. */}
+      <button
+        type="button"
+        className="sync-control__github"
+        onClick={async () => {
+          const { error } = await state.signInWithGithub()
+          if (error) setMsg({ text: error, error: true })
+        }}
+      >
+        <IconBrandGithub size={14} /> GitHub
+      </button>
+
+      <span className="sync-control__or">or</span>
+
       <input
         aria-label="email"
         type="email"

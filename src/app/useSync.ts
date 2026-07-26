@@ -9,6 +9,7 @@ export type SyncState = {
   session: Session | null
   configured: boolean
   signIn: (email: string) => Promise<{ error: string | null }>
+  signInWithGithub: () => Promise<{ error: string | null }>
   signOut: () => Promise<void>
   syncNow: () => Promise<void>
 }
@@ -69,7 +70,22 @@ export function useSync(changeSignal: unknown[]): SyncState {
     return { error: error?.message ?? null }
   }, [])
 
+  /**
+   * GitHub sign-in. No email leaves the building, so it sidesteps the magic
+   * link's rate limit entirely — and there is nothing for the user to wait for.
+   */
+  const signInWithGithub = useCallback(async () => {
+    if (!supabase) return { error: 'Sync is not configured.' }
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'github',
+      // Where GitHub returns to *after* Supabase has handled the callback. The
+      // callback itself is registered on the GitHub app and points at Supabase.
+      options: { redirectTo: window.location.origin },
+    })
+    return { error: error?.message ?? null }
+  }, [])
+
   const signOut = useCallback(async () => { await supabase?.auth.signOut() }, [])
 
-  return { session, configured: supabase !== null, signIn, signOut, syncNow }
+  return { session, configured: supabase !== null, signIn, signInWithGithub, signOut, syncNow }
 }
