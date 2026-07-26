@@ -33,6 +33,19 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // Measured, not waved through: the single chunk is ~716 kB raw but 210 kB
+    // gzipped, which is what actually travels — React 61, Supabase 58, Dexie 32,
+    // app code 26, dnd-kit 17, icons 18. Vite's 500 kB default compares against
+    // the uncompressed size, so it fires on any unsplit app of this shape.
+    //
+    // Splitting it would not remove a byte from the first load, and the service
+    // worker precaches the lot on first visit anyway. The one real reduction
+    // available is loading @supabase/supabase-js on demand — 27% of the bundle
+    // for a feature a session need never touch — which is a change to the sync
+    // wiring, not a bundler setting.
+    chunkSizeWarningLimit: 800,
+  },
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
