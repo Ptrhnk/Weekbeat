@@ -23,8 +23,10 @@ The anon key is public; RLS protects the data. Restart the dev server. A
 ## 3. Auth
 
 Supabase → Authentication → Providers → **Email** (magic link) enabled.
-Add your dev and prod origins to **URL Configuration → Redirect URLs**
-(e.g. `http://localhost:5173`, the deployed site).
+Add every origin the app is served from to **URL Configuration → Redirect
+URLs**: `https://weekbeat.day`, `https://weekbeat.pages.dev`, and
+`http://localhost:5173`. Set **Site URL** to `https://weekbeat.day` as well —
+it is what the magic-link email template links to.
 
 ## 4. Edge Functions (public /ics and /now)
 

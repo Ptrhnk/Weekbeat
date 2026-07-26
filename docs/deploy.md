@@ -82,24 +82,27 @@ Then **Save and Deploy**. The first build takes a few minutes.
 
 ## 3. Point Supabase at the deployed origin
 
-Once the build finishes, Cloudflare shows the URL — `https://weekbeat.pages.dev`
-or whatever you named it.
-
 Supabase dashboard → your project → **Authentication** → **URL Configuration**:
 
-- **Site URL** — set to the Pages URL. This is where a magic link returns to by
-  default.
+- **Site URL** — `https://weekbeat.day`. Both sign-in paths pass an explicit
+  redirect, so this is the fallback — but it is also what `{{ .SiteURL }}`
+  renders as in the magic-link email, so a stale value sends people to the
+  wrong host.
 - **Redirect URLs** — **Add URL** for each of:
-  - `https://weekbeat.pages.dev`
+  - `https://weekbeat.day`
+  - `https://weekbeat.pages.dev` (keep: the Pages URL never stops working)
   - `http://localhost:5173` (keep, for local work)
-  - your custom domain, if you add one later
+
+This is the free URL allowlist under Authentication. It is *not* Supabase's
+paid **Custom Domains** add-on, which only rebrands the API endpoint and is not
+needed here.
 
 Without the origin in that list, clicking a magic link lands on an error instead
 of signing in. Save.
 
 ## 4. Check it
 
-Open the Pages URL in a **private window** (a normal one may still hold your
+Open `https://weekbeat.day` in a **private window** (a normal one may still hold your
 local IndexedDB from `localhost`, which is a different origin anyway, but a
 clean window removes all doubt):
 
@@ -117,15 +120,25 @@ clean window removes all doubt):
 Pushing to `main` deploys. Pull requests get their own preview URL. Rollback is
 Pages project → **Deployments** → any previous build → **Rollback**.
 
-## 6. Custom domain — optional
+## 6. Custom domain
 
-Pages project → **Custom domains** → **Set up a domain**. If the domain is
-already on Cloudflare, the DNS record is added for you; otherwise you point a
-CNAME at the `.pages.dev` host. The certificate is issued automatically and
-takes a few minutes.
+The app is served at **weekbeat.day**.
 
-Then add the new origin to Supabase's redirect URLs, as in step 3 — a custom
-domain is a different origin, and magic links will bounce until you do.
+Pages project → **Custom domains** → **Set up a domain**. With the domain in the
+same Cloudflare account the DNS record is created for you; otherwise Cloudflare
+gives you a CNAME to add at your registrar, which for an apex domain usually
+means moving nameservers to Cloudflare first. The certificate is issued
+automatically.
+
+The `.pages.dev` URL keeps working alongside it, so the switch is not a cutover
+and nothing breaks mid-flight.
+
+Then add the origin to Supabase's redirect URLs, as in step 3 — a custom domain
+is a different origin, and both sign-in paths bounce until you do.
+
+The calendar and widget feeds are **not** affected: those URLs are built from
+`VITE_SUPABASE_URL` and point at Supabase, not at the app's origin. Anyone
+already subscribed stays subscribed.
 
 ## Inviting your family
 
