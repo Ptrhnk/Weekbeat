@@ -138,8 +138,7 @@ export function App() {
   // Cmd/Ctrl arms the grid for creating: cursor and slot hover change with it.
   const creating = useModifierKey()
   const phone = usePhoneLayout()
-  const [gridLines, setGridLines] = usePersistentToggle('calendizer:gridLines', true)
-  const [zebra, setZebra] = usePersistentToggle('calendizer:zebraHours', false)
+  const [zebra, setZebra] = usePersistentToggle('calendizer:zebraHours', true)
   const [paletteCollapsed, setPaletteCollapsed] = usePersistentToggle('calendizer:paletteCollapsed', false)
   const paletteResize = usePaletteWidth()
 
@@ -352,14 +351,6 @@ export function App() {
             <button
               type="button"
               className="routine-bar__toggle"
-              aria-pressed={gridLines}
-              onClick={() => setGridLines(!gridLines)}
-            >
-              Grid lines
-            </button>
-            <button
-              type="button"
-              className="routine-bar__toggle"
               aria-pressed={zebra}
               onClick={() => setZebra(!zebra)}
             >
@@ -429,7 +420,6 @@ export function App() {
               routine={routine}
               templates={templates}
               instances={instances}
-              showLines={gridLines}
               zebra={zebra}
               creating={creating}
               editingInstanceId={editingInstanceId}

@@ -12,9 +12,15 @@ export function SyncControl({ state }: { state: SyncState }) {
   if (!state.configured) return null
 
   if (state.session) {
+    // Naming the account matters on a shared machine: "Synced" alone does not
+    // say whose library you are about to edit.
+    const who = state.session.user.email ?? 'Signed in'
     return (
       <div className="sync-control">
-        <span className="sync-control__ok" title={state.session.user.email ?? ''}>● Synced</span>
+        <span className="sync-control__ok" title={`Synced as ${who}`}>
+          <span className="sync-control__dot" aria-hidden>●</span>
+          <span className="sync-control__who">{who}</span>
+        </span>
         <button type="button" onClick={() => void state.signOut()}>Sign out</button>
       </div>
     )

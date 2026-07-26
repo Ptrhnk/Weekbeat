@@ -35,19 +35,20 @@ describe('WeekGrid', () => {
     expect(within(gutter).queryByText('23:30')).not.toBeInTheDocument()
   })
 
-  it('draws hourly lines by default, no zebra', () => {
+  it('bands the hours by default', () => {
     const { container } = render(
       <WeekGrid routine={routine} templates={templates} instances={instances} />,
     )
-    expect(container.querySelector('.week-grid')).toHaveClass('week-grid--hour-lines')
-    expect(container.querySelector('.week-grid')).not.toHaveClass('week-grid--zebra')
+    expect(container.querySelector('.week-grid')).toHaveClass('week-grid--zebra')
+    // Alternating 30-min slots carry the band class the zebra rule targets.
+    expect(container.querySelectorAll('.day-column__slot--odd-slot').length).toBeGreaterThan(0)
   })
 
-  it('drops the hour lines when grid lines are switched off', () => {
+  it('drops the bands when zebra is switched off', () => {
     const { container } = render(
-      <WeekGrid routine={routine} templates={templates} instances={instances} showLines={false} />,
+      <WeekGrid routine={routine} templates={templates} instances={instances} zebra={false} />,
     )
-    expect(container.querySelector('.week-grid')).not.toHaveClass('week-grid--hour-lines')
+    expect(container.querySelector('.week-grid')).not.toHaveClass('week-grid--zebra')
   })
 
   it('arms the grid for creating only while the modifier is held', () => {
@@ -58,15 +59,6 @@ describe('WeekGrid', () => {
 
     rerender(<WeekGrid routine={routine} templates={templates} instances={instances} creating />)
     expect(container.querySelector('.week-grid')).toHaveClass('week-grid--creating')
-  })
-
-  it('adds zebra hour bands when enabled', () => {
-    const { container } = render(
-      <WeekGrid routine={routine} templates={templates} instances={instances} zebra />,
-    )
-    expect(container.querySelector('.week-grid')).toHaveClass('week-grid--zebra')
-    // Alternating 30-min slots carry the band class the zebra rule targets.
-    expect(container.querySelectorAll('.day-column__slot--odd-slot').length).toBeGreaterThan(0)
   })
 
   it('positions a block by its start and sizes it by its duration', () => {

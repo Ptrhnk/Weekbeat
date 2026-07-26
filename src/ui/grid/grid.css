@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: 56px repeat(7, minmax(0, 1fr));
   /* No cell gaps: day columns run seamlessly (no vertical "spreadsheet" walls).
-     Orientation comes from the header labels, opt-in hour lines, and hover time. */
+     Orientation comes from the header labels, the zebra bands, and hover time. */
   gap: 0;
   background: var(--line);
   border: 1px solid var(--line);
@@ -32,26 +32,17 @@
   text-align: right;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
-  /* Reserve the line's 1px so nothing reflows when it toggles on. */
-  border-top: 1px solid transparent;
 }
 
 .day-column__slot {
   height: var(--row-height);
   position: relative;
-  border-top: 1px solid transparent;
 }
 /* Empty cells are not click-to-create targets by default — the way to fill one
    is to drag an activity onto it — so they keep the plain arrow. Holding
    Cmd/Ctrl arms the grid and the plus cursor appears. */
 .day-column__slot:not(.day-column__slot--out-of-bounds) { cursor: default; }
 .week-grid--creating .day-column__slot:not(.day-column__slot--out-of-bounds) { cursor: crosshair; }
-
-/* "Grid lines" on: draw the hourly rows only — never the :30 divisions. */
-.week-grid--hour-lines .day-column__slot,
-.week-grid--hour-lines .time-gutter__label { border-top-color: var(--line-faint); }
-.week-grid--hour-lines .day-column__slot--half,
-.week-grid--hour-lines .time-gutter__label--half { border-top-color: transparent; }
 
 /* "Zebra" on: shade every other 30-min slot into soft bands instead of ruling
    lines. The band carries through the time gutter as well — the grid has no

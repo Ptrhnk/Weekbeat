@@ -1,5 +1,12 @@
 .sync-control { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-.sync-control__ok { color: #34d399; font-weight: 600; }
+.sync-control__ok { display: inline-flex; align-items: center; gap: 5px; min-width: 0; }
+.sync-control__dot { color: #34d399; }
+/* An address can be long and the routine bar is a single row, so it truncates
+   rather than pushing the toggles off the end. The title carries it in full. */
+.sync-control__who {
+  max-width: 18ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--fg); font-weight: 600;
+}
 .sync-control__signin,
 .sync-control button {
   padding: 4px 8px;
