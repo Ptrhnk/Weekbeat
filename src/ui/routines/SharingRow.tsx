@@ -69,9 +69,8 @@ export function SharingRow({ routine }: SharingRowProps) {
   }
 
   return (
+    // No heading of its own: it lives under the Sharing tab, which names it.
     <div className="editor__field">
-      <span>Sharing</span>
-
       {functionsBaseUrl === null ? (
         <p className="sharing__note">
           Set <code>VITE_SUPABASE_URL</code> to publish this routine's calendar and widget feeds.

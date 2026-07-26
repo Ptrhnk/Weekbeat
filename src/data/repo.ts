@@ -1,5 +1,6 @@
 import { canPlace } from '@/domain/collision'
 import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
+import { currentSeason } from '@/domain/season'
 import { SLOT } from '@/domain/time'
 import type { Instance, Min, Routine, Season, Template, Weekday } from '@/domain/types'
 import { db } from './db'
@@ -184,7 +185,10 @@ export async function createRoutine(input: {
     dayEnd: input.dayEnd ?? (1470 as Min),
     dayOverrides: {},
     suggesterMode: 'tap-slot',
-    season: input.season ?? 'winter',
+    // The half of the year you are in, not a fixed default: a routine made
+    // in July belongs to summer whether it came from the dialog or straight
+    // from the first-run screen.
+    season: input.season ?? currentSeason(),
     publicToken: newToken(),
     isActive: true,
     createdAt: now(),

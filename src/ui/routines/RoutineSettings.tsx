@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { usePhoneLayout } from '@/app/useMediaQuery'
 import * as repo from '@/data/repo'
 import { SEASON_LABELS, routineSeason, seasonOrder } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
@@ -25,6 +26,8 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
   const [dayEnd, setDayEnd] = useState<number>(routine.dayEnd)
   const [mode, setMode] = useState<SuggesterMode>(routine.suggesterMode)
   const [season, setSeasonState] = useState<Season>(routineSeason(routine))
+  const [tab, setTab] = useState<'routine' | 'sharing'>('routine')
+  const phone = usePhoneLayout()
   const panelDrag = usePanelDrag()
 
   function saveName() {
@@ -79,57 +82,84 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
     >
       <button type="button" className="popover__close" aria-label="close" onClick={() => { saveName(); onClose() }}>×</button>
 
-      <label className="editor__field">
-        <span>Name</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} />
-      </label>
-
-      <div className="settings__grid">
-        <label>
-          <span>Day starts</span>
-          <TimeStepper label="Day starts" value={dayStart} min={0} max={dayEnd - SLOT} onChange={setStart} />
-        </label>
-        <label>
-          <span>Day ends</span>
-          <TimeStepper label="Day ends" value={dayEnd} min={dayStart + SLOT} max={MAX_DAY_END} onChange={setEnd} />
-        </label>
-      </div>
-
-      <div className="editor__field">
-        <span>Season</span>
-        <div className="settings__toggle" role="group" aria-label="Season">
-          {seasonOrder().map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={season === value}
-              className={`settings__toggle-btn${season === value ? ' settings__toggle-btn--on' : ''}`}
-              onClick={() => setSeason(value)}
-            >
-              {SEASON_LABELS[value]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      <label className="editor__field">
-        <span>Phone suggester</span>
-        <select aria-label="Phone suggester" value={mode} onChange={(e) => setSuggester(e.target.value as SuggesterMode)}>
-          <option value="tap-slot">Tap a slot, then pick</option>
-          <option value="pick-template">Pick a template, then tap a gap</option>
-        </select>
-      </label>
-
-      <SharingRow routine={routine} />
-
-      <div className="popover__actions">
-        <button type="button" onClick={exportIcs}>Export .ics</button>
-        {canDelete && (
-          <button type="button" className="popover__danger" onClick={onDelete}>
-            Delete routine
+      <div className="settings__tabs" role="tablist" aria-label="Routine settings">
+        {(['routine', 'sharing'] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            id={`settings-tab-${value}`}
+            aria-selected={tab === value}
+            aria-controls={`settings-panel-${value}`}
+            className={`settings__tab${tab === value ? ' settings__tab--on' : ''}`}
+            onClick={() => setTab(value)}
+          >
+            {value === 'routine' ? 'Routine' : 'Sharing'}
           </button>
-        )}
+        ))}
       </div>
+
+      {tab === 'routine' ? (
+        <div role="tabpanel" id="settings-panel-routine" aria-labelledby="settings-tab-routine">
+          <label className="editor__field">
+            <span>Name</span>
+            <input value={name} onChange={(e) => setName(e.target.value)} onBlur={saveName} />
+          </label>
+
+          <div className="settings__grid">
+            <label>
+              <span>Day starts</span>
+              <TimeStepper label="Day starts" value={dayStart} min={0} max={dayEnd - SLOT} onChange={setStart} />
+            </label>
+            <label>
+              <span>Day ends</span>
+              <TimeStepper label="Day ends" value={dayEnd} min={dayStart + SLOT} max={MAX_DAY_END} onChange={setEnd} />
+            </label>
+          </div>
+
+          <div className="editor__field">
+            <span>Season</span>
+            <div className="settings__toggle" role="group" aria-label="Season">
+              {seasonOrder().map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  aria-pressed={season === value}
+                  className={`settings__toggle-btn${season === value ? ' settings__toggle-btn--on' : ''}`}
+                  onClick={() => setSeason(value)}
+                >
+                  {SEASON_LABELS[value]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Only meaningful where the suggester runs, so it stays off the
+              desktop panel. */}
+          {phone && (
+            <label className="editor__field">
+              <span>Phone suggester</span>
+              <select aria-label="Phone suggester" value={mode} onChange={(e) => setSuggester(e.target.value as SuggesterMode)}>
+                <option value="tap-slot">Tap a slot, then pick</option>
+                <option value="pick-template">Pick a template, then tap a gap</option>
+              </select>
+            </label>
+          )}
+
+          <div className="popover__actions">
+            <button type="button" onClick={exportIcs}>Export .ics</button>
+            {canDelete && (
+              <button type="button" className="popover__danger" onClick={onDelete}>
+                Delete routine
+              </button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div role="tabpanel" id="settings-panel-sharing" aria-labelledby="settings-tab-sharing">
+          <SharingRow routine={routine} />
+        </div>
+      )}
     </div>
   )
 }

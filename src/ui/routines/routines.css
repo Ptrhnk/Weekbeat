@@ -69,6 +69,23 @@
 }
 .first-run__cta:hover { background: var(--surface-2); }
 
+/* --------------------------------------------------------- settings tabs */
+
+.settings__tabs {
+  display: flex; gap: 2px; margin: 0 0 12px;
+  /* Sits under the close button, which is absolutely placed in the corner. */
+  padding-right: 22px;
+  border-bottom: 1px solid var(--line);
+}
+.settings__tab {
+  padding: 5px 10px; cursor: pointer; font-size: 12px;
+  border: 0; background: none; color: var(--muted);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+}
+.settings__tab:hover { color: var(--fg); }
+.settings__tab--on { color: var(--fg); border-bottom-color: var(--accent); }
+
 /* ---------------------------------------------------------------- sharing */
 
 .sharing__link + .sharing__link { margin-top: 8px; }

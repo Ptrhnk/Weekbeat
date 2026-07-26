@@ -43,10 +43,41 @@ describe('RoutineSettings', () => {
     expect((screen.getByLabelText('Day ends') as HTMLInputElement).value).toBe('01:00')
   })
 
-  it('autosaves the suggester mode', async () => {
+  it('keeps the phone suggester off the desktop panel', () => {
+    view()
+    expect(screen.queryByLabelText('Phone suggester')).not.toBeInTheDocument()
+  })
+
+  it('autosaves the suggester mode on a phone', async () => {
+    // `usePhoneLayout` reads matchMedia; the setup file reports desktop, so a
+    // phone viewport has to be stated here.
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      matches: query === '(max-width: 768px)',
+      media: query,
+      onchange: null,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList)
+
     view()
     await userEvent.selectOptions(screen.getByLabelText('Phone suggester'), 'pick-template')
     await waitFor(async () => expect((await db.routines.get(routine.id))?.suggesterMode).toBe('pick-template'))
+  })
+
+  it('splits the panel into Routine and Sharing tabs', async () => {
+    view()
+    expect(screen.getByRole('tab', { name: 'Routine' })).toHaveAttribute('aria-selected', 'true')
+    // Sharing starts hidden behind its tab.
+    expect(screen.queryByLabelText('Calendar feed')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Sharing' }))
+    expect(screen.getByRole('tab', { name: 'Sharing' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByLabelText('Calendar feed')).toBeInTheDocument()
+    // …and the routine fields step aside while it is showing.
+    expect(screen.queryByLabelText('Day starts')).not.toBeInTheDocument()
   })
 
   it('exports the routine as an .ics download', async () => {
