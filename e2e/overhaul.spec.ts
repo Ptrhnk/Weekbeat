@@ -127,9 +127,22 @@ test('Alt-dragging an instance duplicates it, leaving the original', async ({ pa
   await expect(monday.getByText('Workout')).toHaveCount(1)
 
   const workout = monday.locator('[data-instance-id]', { hasText: 'Workout' })
-  const id = await workout.getAttribute('data-instance-id')
+  const from = (await workout.boundingBox())!
+  const to = (await page.locator('[data-testid="day-column-2"] [data-slot-start="660"]').boundingBox())!
+
+  // Alt goes down *after* the drag has started, driving the keydown listener
+  // directly. Pressing it beforehand relies on the page holding focus at that
+  // instant, which under parallel workers it intermittently does not — the key
+  // is dropped, the drop reads as a plain move, and the original vanishes.
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(from.x + from.width / 2 + 10, from.y + from.height / 2 + 10, { steps: 5 })
   await page.keyboard.down('Alt')
-  await dragTo(page, `[data-instance-id="${id}"]`, '[data-testid="day-column-2"] [data-slot-start="660"]')
+  // The copy cursor is the app confirming it saw the key, so the drop cannot
+  // race ahead of it.
+  await expect(page.locator('body.alt-drag')).toHaveCount(1)
+  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })
+  await page.mouse.up()
   await page.keyboard.up('Alt')
 
   // Original stays on Monday; a copy appears on Wednesday.

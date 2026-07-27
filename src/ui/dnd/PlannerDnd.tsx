@@ -58,16 +58,31 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   const altRef = useRef(false)
   const [altActive, setAltActive] = useState(false)
   useEffect(() => {
-    const sync = (event: KeyboardEvent) => {
-      altRef.current = event.altKey
-      setAltActive(event.altKey)
-      document.body.classList.toggle('alt-drag', event.altKey)
+    const set = (alt: boolean) => {
+      if (altRef.current === alt) return
+      altRef.current = alt
+      setAltActive(alt)
+      document.body.classList.toggle('alt-drag', alt)
     }
-    window.addEventListener('keydown', sync)
-    window.addEventListener('keyup', sync)
+    const fromKey = (event: KeyboardEvent) => set(event.altKey)
+    // Key events only arrive while the document holds focus, so a drag begun
+    // after clicking in from another window — or one where the key went down
+    // before the click — could run on a stale ref. Every pointer event carries
+    // the live modifier state instead, and the drag's own pointermove/pointerup
+    // stream keeps the ref honest right up to the drop. Capture phase so the
+    // final pointerup lands here before dnd-kit turns it into onDragEnd.
+    const fromPointer = (event: PointerEvent) => set(event.altKey)
+    window.addEventListener('keydown', fromKey)
+    window.addEventListener('keyup', fromKey)
+    window.addEventListener('pointerdown', fromPointer, true)
+    window.addEventListener('pointermove', fromPointer, true)
+    window.addEventListener('pointerup', fromPointer, true)
     return () => {
-      window.removeEventListener('keydown', sync)
-      window.removeEventListener('keyup', sync)
+      window.removeEventListener('keydown', fromKey)
+      window.removeEventListener('keyup', fromKey)
+      window.removeEventListener('pointerdown', fromPointer, true)
+      window.removeEventListener('pointermove', fromPointer, true)
+      window.removeEventListener('pointerup', fromPointer, true)
       document.body.classList.remove('alt-drag')
     }
   }, [])
@@ -78,9 +93,8 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   function onDragStart(event: DragStartEvent) {
     setError(null)
     setDropRect(null)
-    // The pointer that started the drag carries the modifier state at that instant.
-    const activator = event.activatorEvent as PointerEvent | undefined
-    if (activator?.altKey) { altRef.current = true; setAltActive(true) }
+    // No modifier read here: the pointerdown that started this drag already went
+    // through the capture listener above.
     // Draggables supply their own render data, so the overlay never has to reach
     // back into the DOM.
     setActiveDrag((event.active.data.current as DragData) ?? { label: 'Moving…' })
