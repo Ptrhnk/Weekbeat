@@ -22,10 +22,12 @@ export type TemplateCardProps = {
   editing?: boolean
   /** Collapsed palette: show only the icon and duration, hide the name. */
   compact?: boolean
+  /** Placements in the active routine, named in the delete confirmation. */
+  placed?: number
   onEdit: (templateId: string) => void
 }
 
-export function TemplateCard({ template, editing, compact, onEdit }: TemplateCardProps) {
+export function TemplateCard({ template, editing, compact, placed = 0, onEdit }: TemplateCardProps) {
   // useSortable makes the card both draggable (onto the grid, or to reorder) and
   // a reorder target, and drives the make-room animation while dragging.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -75,7 +77,17 @@ export function TemplateCard({ template, editing, compact, onEdit }: TemplateCar
         <button
           type="button"
           aria-label={`delete ${template.name}`}
-          onClick={(e) => { e.stopPropagation(); repo.deleteTemplate(template.id) }}
+          onClick={(e) => {
+            e.stopPropagation()
+            // Deleting an activity takes every placement of it with it, across
+            // every routine — and the button sits one hover away from the card
+            // you meant to edit. Archiving is the reversible neighbour.
+            const also = placed === 1 ? '\n\nIt is placed once in this week.'
+              : placed > 1 ? `\n\nIt is placed ${placed} times in this week.`
+                : ''
+            if (!window.confirm(`Delete "${template.name}"?${also}`)) return
+            repo.deleteTemplate(template.id)
+          }}
         >
           <Trash2 size={14} />
         </button>

@@ -22,13 +22,21 @@ export type TemplatePaletteProps = {
   onNew: () => void
 }
 
-export function TemplatePalette({ templates, collapsed = false, editingTemplateId, onEdit, onNew }: TemplatePaletteProps) {
+export function TemplatePalette({ templates, instances, collapsed = false, editingTemplateId, onEdit, onNew }: TemplatePaletteProps) {
   const [showArchived, setShowArchived] = useState(false)
   const ordered = useMemo(() => byOrder(templates.filter((t) => !t.archived)), [templates])
   const ids = useMemo(
     () => ordered.map((t) => encodeDrag({ kind: 'template', templateId: t.id })),
     [ordered],
   )
+
+  // How many placements each activity has, so deleting one can say what it takes
+  // with it. Counted across the active routine only — the confirm names that.
+  const placedCount = useMemo(() => {
+    const counts = new Map<string, number>()
+    for (const i of instances) counts.set(i.templateId, (counts.get(i.templateId) ?? 0) + 1)
+    return counts
+  }, [instances])
 
   const archived = useLiveQuery(
     async () => (await db.templates.toArray()).filter((t) => t.deletedAt === null && t.archived),
@@ -44,6 +52,7 @@ export function TemplatePalette({ templates, collapsed = false, editingTemplateI
             template={template}
             editing={editingTemplateId === template.id}
             compact={collapsed}
+            placed={placedCount.get(template.id) ?? 0}
             onEdit={onEdit}
           />
         ))}

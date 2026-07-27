@@ -62,16 +62,40 @@ describe('TemplatePalette', () => {
     expect(screen.getAllByText('1h').length).toBeGreaterThan(0) // durations still shown
   })
 
-  it('archives and deletes from the card hover actions', async () => {
+  it('archives from the card hover actions, no questions asked', async () => {
     const piano = templates.find((t) => t.name === 'Piano')!
-    const book = templates.find((t) => t.name === 'Book')!
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
 
+    // Archiving is reversible, so it just happens.
     await userEvent.click(screen.getByRole('button', { name: `archive ${piano.name}` }))
     await waitFor(async () => expect((await db.templates.get(piano.id))?.archived).toBe(true))
+  })
+
+  it('deletes only after confirming, and says what goes with it', async () => {
+    const book = templates.find((t) => t.name === 'Book')!
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
 
     await userEvent.click(screen.getByRole('button', { name: `delete ${book.name}` }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Book'))
+    expect((await db.templates.get(book.id))?.deletedAt).toBeNull()
+
+    confirm.mockReturnValue(true)
+    await userEvent.click(screen.getByRole('button', { name: `delete ${book.name}` }))
     await waitFor(async () => expect((await db.templates.get(book.id))?.deletedAt).not.toBeNull())
+  })
+
+  it('counts the placements it is about to remove', async () => {
+    // Work is placed many times in the seed; the confirm has to say so.
+    const work = templates.find((t) => t.name === 'Work')!
+    const placements = instances.filter((i) => i.templateId === work.id).length
+    expect(placements).toBeGreaterThan(1)
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+
+    await userEvent.click(screen.getByRole('button', { name: `delete ${work.name}` }))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining(`placed ${placements} times`))
   })
 
   it('filters archived templates out of its main list even when passed them', async () => {
