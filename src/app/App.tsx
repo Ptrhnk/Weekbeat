@@ -317,7 +317,7 @@ export function App() {
 
   if (!ready || loading) return <p style={{ padding: 16 }}>Loading…</p>
   // Nothing to plan against yet — a fresh account, or every routine deleted.
-  if (!routine) return <FirstRoutine />
+  if (!routine) return <FirstRoutine sync={syncState} />
 
   if (phone) {
     return (

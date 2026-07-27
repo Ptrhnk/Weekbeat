@@ -1,22 +1,34 @@
 import { useState } from 'react'
 import * as repo from '@/data/repo'
+import type { SyncState } from '@/app/useSync'
+import { SignInDialog } from '@/ui/sync/SignInDialog'
 import './routines.css'
 
 /** Renamed in Routine settings; this is only what it opens with. */
 export const FIRST_ROUTINE_NAME = 'My routine'
+
+export type FirstRoutineProps = {
+  /** Omitted in a build without sync, which then offers no sign-in. */
+  sync?: SyncState
+}
 
 /**
  * What a brand-new account opens onto: no routines, no activities, nothing to
  * plan against. The planner needs an active routine to render at all, so this
  * stands in until there is one.
  *
- * The button makes the routine outright rather than opening the create dialog.
+ * Creating makes the routine outright rather than opening the create dialog.
  * Nobody arriving for the first time knows what to call a routine or which
- * hours it should cover, and every one of those answers can be changed later —
- * so it takes the defaults and drops them into the planner.
+ * hours it should cover, and every one of those answers can be changed later.
+ *
+ * Signing in has to be reachable from here. It used to live only in the routine
+ * bar, which does not render until a routine exists — so somebody who already
+ * had a library was forced to create a throwaway routine and a set of starter
+ * activities before they could sign in and pull down the real ones.
  */
-export function FirstRoutine() {
+export function FirstRoutine({ sync }: FirstRoutineProps) {
   const [creating, setCreating] = useState(false)
+  const [signingIn, setSigningIn] = useState(false)
 
   async function create() {
     // Guarded against a double press: the planner only replaces this screen once
@@ -48,7 +60,18 @@ export function FirstRoutine() {
         >
           {creating ? 'Setting up…' : 'Create your first routine'}
         </button>
+
+        {sync?.configured && !sync.session && (
+          <p className="first-run__signin">
+            Already have a week saved?{' '}
+            <button type="button" onClick={() => setSigningIn(true)}>Sign in</button>
+          </p>
+        )}
       </div>
+
+      {signingIn && sync && (
+        <SignInDialog state={sync} onClose={() => setSigningIn(false)} />
+      )}
     </main>
   )
 }

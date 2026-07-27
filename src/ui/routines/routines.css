@@ -68,6 +68,15 @@
   background: var(--surface-3); color: var(--fg);
 }
 .first-run__cta:hover { background: var(--surface-2); }
+.first-run__cta:disabled { opacity: 0.6; cursor: default; }
+
+/* Secondary to creating, but it has to be here: the routine bar's sign-in does
+   not exist until a routine does. */
+.first-run__signin { margin: 16px 0 0; font-size: 12px; color: var(--muted); }
+.first-run__signin button {
+  padding: 0; border: 0; background: none; cursor: pointer;
+  color: var(--accent); font: inherit; text-decoration: underline;
+}
 
 /* --------------------------------------------------------- settings tabs */
 

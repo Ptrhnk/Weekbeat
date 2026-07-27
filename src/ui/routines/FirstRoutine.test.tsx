@@ -1,8 +1,21 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
+import type { SyncState } from '@/app/useSync'
 import { FIRST_ROUTINE_NAME, FirstRoutine } from './FirstRoutine'
+
+function sync(over: Partial<SyncState> = {}): SyncState {
+  return {
+    session: null,
+    configured: true,
+    signIn: vi.fn().mockResolvedValue({ error: null }),
+    signInWithGithub: vi.fn().mockResolvedValue({ error: null }),
+    signOut: vi.fn().mockResolvedValue(undefined),
+    syncNow: vi.fn().mockResolvedValue(undefined),
+    ...over,
+  } as SyncState
+}
 
 beforeEach(async () => {
   await db.delete()
@@ -52,6 +65,30 @@ describe('FirstRoutine', () => {
     expect(names).toEqual(['Breakfast', 'Lunch', 'Dinner', 'Work'])
     // Activities only — nothing is placed into the week for them.
     expect(await db.instances.count()).toBe(0)
+  })
+
+  it('offers sign-in, so an existing library is reachable without making one', async () => {
+    // The routine bar's sign-in does not exist until a routine does. Without
+    // this, somebody who already has a week has to create a throwaway routine
+    // and a set of starter activities before they can pull down the real ones.
+    render(<FirstRoutine sync={sync()} />)
+    await userEvent.click(screen.getByRole('button', { name: /^sign in$/i }))
+
+    expect(screen.getByRole('dialog', { name: 'Sign in to sync' })).toBeInTheDocument()
+    // Nothing was created on the way there.
+    expect(await db.routines.count()).toBe(0)
+    expect(await db.templates.count()).toBe(0)
+  })
+
+  it('hides sign-in when sync is unconfigured or already signed in', () => {
+    const { rerender } = render(<FirstRoutine />)
+    expect(screen.queryByRole('button', { name: /^sign in$/i })).not.toBeInTheDocument()
+
+    rerender(<FirstRoutine sync={sync({ configured: false })} />)
+    expect(screen.queryByRole('button', { name: /^sign in$/i })).not.toBeInTheDocument()
+
+    rerender(<FirstRoutine sync={sync({ session: { user: {} } as never })} />)
+    expect(screen.queryByRole('button', { name: /^sign in$/i })).not.toBeInTheDocument()
   })
 
   it('makes one routine however fast the button is pressed', async () => {
