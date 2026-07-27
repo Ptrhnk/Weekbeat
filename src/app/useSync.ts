@@ -2,7 +2,7 @@ import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import { supabase } from '@/data/supabase'
-import { clearWatermark, sync } from '@/data/sync/engine'
+import { clearWatermark, pullOnly, sync } from '@/data/sync/engine'
 import { supabaseBackend } from '@/data/sync/supabase-backend'
 
 /** Local work found on the device when an account signed in. */
@@ -89,12 +89,25 @@ export function useSync(changeSignal: unknown[]): SyncState {
   }, [session])
 
   const resolveClaim = useCallback(async (keep: boolean) => {
-    if (!session) return
-    // Re-key before pushing: the server's primary key is the row id and it is
-    // global, so work already synced under another account cannot be upserted
-    // by this one. Fresh ids make it new rows that belong here.
-    if (keep) await repo.reassignLocalIds()
-    else await repo.clearLocalData()
+    if (!supabase || !session) return
+    if (!keep) {
+      await repo.clearLocalData()
+      settleClaim(session.user.id)
+      setPendingClaim(null)
+      return
+    }
+
+    // Pull before reconciling, and reconcile before pushing. Pushing first
+    // would upload a duplicate of every activity the account already has —
+    // by the time its library arrived there would be nothing left to merge.
+    const mine = await repo.snapshotLocalIds()
+    try {
+      await pullOnly(supabaseBackend(supabase, session.user.id), session.user.id)
+    } catch {
+      // Offline: claim against what is here. The merge is by name, so a later
+      // sync still lands on the account's own activities where they match.
+    }
+    await repo.claimLocalData(mine)
     settleClaim(session.user.id)
     setPendingClaim(null)
   }, [session])

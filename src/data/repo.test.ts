@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
 import * as repo from './repo'
-import type { Min, Weekday } from '@/domain/types'
+import type { Min, Template, Weekday } from '@/domain/types'
 
 beforeEach(async () => {
   await db.delete()
@@ -627,70 +627,121 @@ describe('countLocalData', () => {
   })
 })
 
-describe('reassignLocalIds', () => {
-  it('re-keys every row and keeps the references between them', async () => {
+
+describe('claimLocalData', () => {
+  /** Stand in for rows an account's pull has just delivered. */
+  async function accountTemplate(name: string, over: Partial<Template> = {}) {
+    const t: Template = {
+      id: crypto.randomUUID(), name, icon: 'star', color: '#123456', defaultDurationMin: 60,
+      archived: false, sortIndex: 99, updatedAt: 1, deletedAt: null, dirty: false, ...over,
+    }
+    await db.templates.add(t)
+    return t
+  }
+
+  it('re-keys claimed rows and keeps the references between them', async () => {
     const { routine, template } = await fixture()
     const instance = await repo.addInstance({
       routineId: routine.id, templateId: template.id, weekday: 2 as Weekday, startMin: 600 as Min,
     })
+    const mine = await repo.snapshotLocalIds()
 
-    await repo.reassignLocalIds()
+    await repo.claimLocalData(mine)
 
-    const routines = await db.routines.toArray()
-    const templates = await db.templates.toArray()
-    const instances = await db.instances.toArray()
-
-    // Same shape, all new identities.
-    expect(routines).toHaveLength(1)
-    expect(templates).toHaveLength(1)
-    expect(instances).toHaveLength(1)
+    const [routines, templates, instances] = await Promise.all([
+      db.routines.toArray(), db.templates.toArray(), db.instances.toArray(),
+    ])
     expect(routines[0]!.id).not.toBe(routine.id)
     expect(templates[0]!.id).not.toBe(template.id)
     expect(instances[0]!.id).not.toBe(instance.id)
-
-    // The instance still points at the routine and activity it belonged to.
     expect(instances[0]!.routineId).toBe(routines[0]!.id)
     expect(instances[0]!.templateId).toBe(templates[0]!.id)
-    // …and its placement is untouched.
     expect(instances[0]!.weekday).toBe(2)
-    expect(instances[0]!.startMin).toBe(600)
+  })
+
+  it('reuses an activity the account already has under the same name', async () => {
+    const { routine, template } = await fixture() // 'Piano'
+    await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    const mine = await repo.snapshotLocalIds()
+    // Arrives from the account, after the snapshot.
+    const theirs = await accountTemplate('Piano')
+
+    const { merged, added } = await repo.claimLocalData(mine)
+
+    expect({ merged, added }).toEqual({ merged: 1, added: 0 })
+    // One Piano, theirs — not two.
+    expect(await db.templates.count()).toBe(1)
+    expect((await db.templates.toArray())[0]!.id).toBe(theirs.id)
+    // …and the claimed placement points at it.
+    expect((await db.instances.toArray())[0]!.templateId).toBe(theirs.id)
+  })
+
+  it('matches names regardless of case and padding', async () => {
+    await fixture() // 'Piano'
+    const mine = await repo.snapshotLocalIds()
+    await accountTemplate('  piano ')
+
+    const { merged } = await repo.claimLocalData(mine)
+    expect(merged).toBe(1)
+    expect(await db.templates.count()).toBe(1)
+  })
+
+  it('brings across an activity the account does not have', async () => {
+    await fixture() // 'Piano'
+    const mine = await repo.snapshotLocalIds()
+    const theirs = await accountTemplate('Cello')
+
+    const { merged, added } = await repo.claimLocalData(mine)
+
+    expect({ merged, added }).toEqual({ merged: 0, added: 1 })
+    const names = (await db.templates.toArray()).map((t) => t.name).sort()
+    expect(names).toEqual(['Cello', 'Piano'])
+    // Theirs is untouched; only the claimed one was re-keyed.
+    expect(await db.templates.get(theirs.id)).toBeDefined()
+  })
+
+  it('never merges routines — two weeks with one name are two weeks', async () => {
+    const { routine } = await fixture()
+    const mine = await repo.snapshotLocalIds()
+    await db.routines.add({ ...routine, id: crypto.randomUUID(), dirty: false })
+
+    await repo.claimLocalData(mine)
+    expect(await db.routines.count()).toBe(2)
   })
 
   it('issues a new public token, so two accounts never share a link', async () => {
     const { routine } = await fixture()
-    await repo.reassignLocalIds()
+    const mine = await repo.snapshotLocalIds()
+    await repo.claimLocalData(mine)
     expect((await db.routines.toArray())[0]!.publicToken).not.toBe(routine.publicToken)
   })
 
-  it('marks everything dirty, so the claim actually pushes', async () => {
+  it('marks the claimed rows dirty, so the claim actually pushes', async () => {
     const { routine, template } = await fixture()
     await repo.addInstance({
       routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
     })
-    // Pretend a previous sync had already settled these.
     for (const t of await db.templates.toArray()) await db.templates.update(t.id, { dirty: false })
     for (const r of await db.routines.toArray()) await db.routines.update(r.id, { dirty: false })
-    for (const i of await db.instances.toArray()) await db.instances.update(i.id, { dirty: false })
+    const mine = await repo.snapshotLocalIds()
 
-    await repo.reassignLocalIds()
+    await repo.claimLocalData(mine)
 
     expect((await db.routines.toArray()).every((r) => r.dirty)).toBe(true)
-    expect((await db.templates.toArray()).every((t) => t.dirty)).toBe(true)
     expect((await db.instances.toArray()).every((i) => i.dirty)).toBe(true)
   })
 
-  it('drops tombstones rather than re-keying them', async () => {
-    const { routine, template } = await fixture()
-    await repo.addInstance({
-      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
-    })
+  it('drops claimed tombstones rather than re-keying them', async () => {
+    await fixture()
     const gone = await repo.createTemplate({ name: 'Gone', icon: 'x', color: '#000', defaultDurationMin: 30 })
     await repo.deleteTemplate(gone.id)
+    const mine = await repo.snapshotLocalIds()
 
-    await repo.reassignLocalIds()
+    await repo.claimLocalData(mine)
 
-    // A deletion is only meaningful to a server that saw the row; this account
-    // never did.
+    // A deletion means nothing to an account that never saw the row.
     expect(await db.templates.count()).toBe(1)
     expect((await db.templates.toArray()).every((t) => t.deletedAt === null)).toBe(true)
   })

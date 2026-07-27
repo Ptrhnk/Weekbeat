@@ -93,6 +93,19 @@ async function applyPulled(pulled: Snapshot): Promise<void> {
   })
 }
 
+/**
+ * Fetch and apply the account's rows without sending anything.
+ *
+ * Claiming anonymous work needs this: the local library has to be reconciled
+ * against what the account already holds *before* anything is pushed, or the
+ * duplicates are already uploaded by the time you could have merged them.
+ */
+export async function pullOnly(backend: SyncBackend, userId: string): Promise<void> {
+  const { rows, watermark } = await backend.pull(getWatermark(userId))
+  await applyPulled(rows)
+  setWatermark(userId, watermark)
+}
+
 export async function sync(backend: SyncBackend, userId: string): Promise<void> {
   const outgoing = await dirtyRows()
   if (!isEmpty(outgoing)) {
@@ -100,7 +113,5 @@ export async function sync(backend: SyncBackend, userId: string): Promise<void> 
     await clearDirty(outgoing)
   }
 
-  const { rows, watermark } = await backend.pull(getWatermark(userId))
-  await applyPulled(rows)
-  setWatermark(userId, watermark)
+  await pullOnly(backend, userId)
 }

@@ -29,7 +29,8 @@ export function ClaimDialog({ claim, onResolve }: ClaimDialogProps) {
         <p className="popover__title">This device has {parts.join(' and ')}</p>
         <p className="popover__meta">
           Made before you signed in. Add it to your account, or leave it behind
-          and use what your account already has.
+          and use what your account already has. Activities your account already
+          has under the same name are reused rather than duplicated.
         </p>
 
         <div className="claim__actions">

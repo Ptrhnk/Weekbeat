@@ -177,45 +177,93 @@ export async function countLocalData(): Promise<{ routines: number; activities: 
   }
 }
 
+/** The local rows present at a moment in time — used to tell anonymous work
+ *  apart from rows an account's sync has since delivered. */
+export type LocalSnapshot = { routines: string[]; templates: string[]; instances: string[] }
+
+export async function snapshotLocalIds(): Promise<LocalSnapshot> {
+  const [routines, templates, instances] = await Promise.all([
+    db.routines.toArray(), db.templates.toArray(), db.instances.toArray(),
+  ])
+  return {
+    routines: routines.map((r) => r.id),
+    templates: templates.map((t) => t.id),
+    instances: instances.map((i) => i.id),
+  }
+}
+
+/** Activities are matched across libraries by name, ignoring case and padding. */
+const activityKey = (name: string) => name.trim().toLowerCase()
+
 /**
- * Give every local row a fresh id, remapping the references between them.
+ * Fold anonymous local work into the signed-in account's library.
  *
- * Claiming local work into an account has to do this. The server's primary key
- * is the row id and it is global across accounts, so a row that already exists
- * under one account cannot be upserted by another: the key collides, RLS
- * rejects it, and — because sync swallows its errors — nothing appears and
- * nothing complains. Re-keying makes the claimed work genuinely new rows.
+ * Call after pulling the account's rows, passing the ids that were local
+ * beforehand: everything in `mine` is anonymous, everything else arrived from
+ * the account.
  *
- * Routines also get a new public token: two accounts must not share a link that
- * exposes a week.
+ * Two things have to happen and they are easy to confuse:
  *
- * Tombstones are dropped rather than re-keyed. They exist to tell a server
- * about a deletion, and this data has never belonged to the account claiming it.
+ * Re-keying. The server's primary key is the row id and it is global across
+ * accounts, so a row that already exists under another account cannot be
+ * upserted by this one — the key collides and RLS rejects it. Claimed rows
+ * therefore become new rows. Routines also take a new public token, since two
+ * accounts must never share a link that exposes a week.
+ *
+ * Merging. An activity the account already has under the same name is reused
+ * rather than duplicated, and the claimed placements are pointed at it — the
+ * account's colour and default length win. Without this, claiming a device
+ * holding the four starter activities into an account that has its own leaves
+ * eight, half of them duplicates, in a library shared by every routine.
+ *
+ * Routines are never merged: two weeks with the same name are plausibly
+ * different weeks.
  */
-export async function reassignLocalIds(): Promise<void> {
+export async function claimLocalData(mine: LocalSnapshot): Promise<{ merged: number; added: number }> {
+  let merged = 0
+  let added = 0
+
   await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+    const mineRoutines = new Set(mine.routines)
+    const mineTemplates = new Set(mine.templates)
+    const mineInstances = new Set(mine.instances)
+
     const [routines, templates, instances] = await Promise.all([
       db.routines.toArray(), db.templates.toArray(), db.instances.toArray(),
     ])
-    const liveRoutines = routines.filter((r) => r.deletedAt === null)
-    const liveTemplates = templates.filter((t) => t.deletedAt === null)
-    const liveInstances = instances.filter((i) => i.deletedAt === null)
+    const live = <T extends { deletedAt: number | null }>(rows: T[]) => rows.filter((r) => r.deletedAt === null)
 
-    const routineIds = new Map(liveRoutines.map((r) => [r.id, newId()]))
-    const templateIds = new Map(liveTemplates.map((t) => [t.id, newId()]))
+    const claimedRoutines = live(routines).filter((r) => mineRoutines.has(r.id))
+    const claimedTemplates = live(templates).filter((t) => mineTemplates.has(t.id))
+    const claimedInstances = live(instances).filter((i) => mineInstances.has(i.id))
 
-    await db.instances.clear()
-    await db.templates.clear()
-    await db.routines.clear()
+    const accountByName = new Map(
+      live(templates).filter((t) => !mineTemplates.has(t.id)).map((t) => [activityKey(t.name), t.id]),
+    )
 
-    await db.routines.bulkAdd(liveRoutines.map((r) => ({
+    const routineIds = new Map(claimedRoutines.map((r) => [r.id, newId()]))
+    const templateIds = new Map<string, string>()
+    for (const t of claimedTemplates) {
+      const existing = accountByName.get(activityKey(t.name))
+      if (existing) { templateIds.set(t.id, existing); merged++ } else { templateIds.set(t.id, newId()); added++ }
+    }
+
+    // Everything anonymous goes, tombstones included: a deletion means nothing
+    // to an account that never saw the row.
+    await db.routines.bulkDelete(mine.routines)
+    await db.templates.bulkDelete(mine.templates)
+    await db.instances.bulkDelete(mine.instances)
+
+    await db.routines.bulkAdd(claimedRoutines.map((r) => ({
       ...r, id: routineIds.get(r.id)!, publicToken: newToken(), ...touched({}),
     })))
-    await db.templates.bulkAdd(liveTemplates.map((t) => ({
-      ...t, id: templateIds.get(t.id)!, ...touched({}),
-    })))
+    await db.templates.bulkAdd(
+      claimedTemplates
+        .filter((t) => !accountByName.has(activityKey(t.name)))
+        .map((t) => ({ ...t, id: templateIds.get(t.id)!, ...touched({}) })),
+    )
     await db.instances.bulkAdd(
-      liveInstances
+      claimedInstances
         // An instance whose routine or activity did not survive has nothing to
         // point at; it would be orphaned rather than claimed.
         .filter((i) => routineIds.has(i.routineId) && templateIds.has(i.templateId))
@@ -228,6 +276,8 @@ export async function reassignLocalIds(): Promise<void> {
         })),
     )
   })
+
+  return { merged, added }
 }
 
 /**
