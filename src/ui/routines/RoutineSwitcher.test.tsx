@@ -21,7 +21,7 @@ function renderBar(active: Routine, props: Partial<Parameters<typeof RoutineSwit
   return render(
     <RoutineSwitcher
       active={active}
-      onOpenSettings={vi.fn()}
+      ordered={routines}
       onNew={vi.fn()}
       onOpenOverview={vi.fn()}
       {...props}
@@ -66,5 +66,32 @@ describe('RoutineSwitcher', () => {
       const copied = await db.instances.where('routineId').equals(copy!.id).count()
       expect(copied).toBe(66)
     })
+  })
+})
+
+describe('stepping between routines', () => {
+  it('walks to the next and previous without opening the overview', async () => {
+    const active = routines[0]!
+    renderBar(active)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next routine' }))
+    await waitFor(async () => expect((await db.routines.get(routines[1]!.id))?.isActive).toBe(true))
+
+    // No overview was opened on the way.
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('wraps, so a pair flips with one arrow', async () => {
+    const last = routines[routines.length - 1]!
+    renderBar(last)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Next routine' }))
+    await waitFor(async () => expect((await db.routines.get(routines[0]!.id))?.isActive).toBe(true))
+  })
+
+  it('hides the arrows when there is nowhere to step', () => {
+    renderBar(routines[0]!, { ordered: [routines[0]!] })
+    expect(screen.queryByRole('button', { name: 'Next routine' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Previous routine' })).not.toBeInTheDocument()
   })
 })

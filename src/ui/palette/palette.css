@@ -300,10 +300,12 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 .icon-grid__icon { padding: 6px 0; font-size: 20px; }
 
 /* Offered only while duplicates exist, so it reads as a prompt rather than a
-   permanent control. */
+   permanent control — and it sits above the list, since past the end of a
+   scrolling palette is the one place nobody looks for a warning. */
 .palette__merge {
-  padding: 5px 8px; cursor: pointer; font-size: 11px;
-  border: 1px dashed var(--accent); border-radius: 6px;
-  background: none; color: var(--accent);
+  flex: none;
+  padding: 6px 8px; cursor: pointer; font-size: 11px; font-weight: 600;
+  border: 1px solid var(--accent); border-radius: 6px;
+  background: var(--surface-3); color: var(--fg);
 }
 .palette__merge:hover { background: var(--surface-2); }

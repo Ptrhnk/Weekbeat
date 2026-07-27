@@ -23,14 +23,20 @@
 }
 .settings__error { color: var(--danger); font-size: 12px; margin: 0 0 8px; }
 
+/* Step to the neighbouring routine without opening the overview. */
+.routine-bar__step {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; padding: 0; color: var(--muted);
+}
+.routine-bar__step:hover { color: var(--fg); }
+
 /* The account sits at the trailing end of the bar; nothing follows it. */
 .routine-bar .sync-control,
 .routine-bar > .sync-control__signin { margin-left: auto; }
 
-/* Zebra is a view preference rather than a routine control, so it lives out of
-   the bar entirely — bottom right, clear of the selection badge and the toast,
-   which both sit bottom centre. */
-.zebra-toggle {
+/* Settings live out of the bar entirely — bottom right, clear of the selection
+   badge and the toast, which both sit bottom centre. */
+.settings-fab {
   position: fixed; right: 16px; bottom: 16px; z-index: 30;
   display: inline-flex; align-items: center; justify-content: center;
   width: 36px; height: 36px; cursor: pointer;
@@ -38,8 +44,7 @@
   background: var(--surface-2); color: var(--muted);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
 }
-.zebra-toggle:hover { color: var(--fg); background: var(--surface-3); }
-.zebra-toggle--on { color: var(--fg); border-color: var(--accent); background: var(--surface-3); }
+.settings-fab:hover { color: var(--fg); background: var(--surface-3); border-color: var(--accent); }
 
 .settings__toggle { display: flex; gap: 6px; }
 .settings__toggle-btn {

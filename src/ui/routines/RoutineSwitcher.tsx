@@ -1,3 +1,4 @@
+import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { ReactNode } from 'react'
 import * as repo from '@/data/repo'
 import type { Routine } from '@/domain/types'
@@ -5,7 +6,8 @@ import './routines.css'
 
 export type RoutineSwitcherProps = {
   active: Routine
-  onOpenSettings: () => void
+  /** Ordered as the overview lists them, so the arrows walk the same sequence. */
+  ordered: Routine[]
   onNew: () => void
   /** Opens the tile overview, which is how a routine is switched. */
   onOpenOverview: () => void
@@ -13,7 +15,16 @@ export type RoutineSwitcherProps = {
   children?: ReactNode
 }
 
-export function RoutineSwitcher({ active, onOpenSettings, onNew, onOpenOverview, children }: RoutineSwitcherProps) {
+export function RoutineSwitcher({ active, ordered, onNew, onOpenOverview, children }: RoutineSwitcherProps) {
+  // Step to the neighbouring routine without opening the overview. Wraps, so a
+  // pair can be flipped between with one arrow.
+  const at = ordered.findIndex((r) => r.id === active.id)
+  const step = (delta: number) => {
+    if (ordered.length < 2 || at === -1) return
+    const next = ordered[(at + delta + ordered.length) % ordered.length]!
+    void repo.setActiveRoutine(next.id)
+  }
+
   return (
     <div className="routine-bar">
       <img
@@ -24,6 +35,17 @@ export function RoutineSwitcher({ active, onOpenSettings, onNew, onOpenOverview,
         height={22}
         title={`Built ${new Date(__BUILD_TIME__).toLocaleString()}`}
       />
+      {ordered.length > 1 && (
+        <button
+          type="button"
+          className="routine-bar__step"
+          aria-label="Previous routine"
+          onClick={() => step(-1)}
+        >
+          <ChevronLeft size={14} />
+        </button>
+      )}
+
       {/* Switching happens in the overview, where each routine shows its own
           week — a dropdown of names could not tell two routines apart. */}
       <button
@@ -34,6 +56,17 @@ export function RoutineSwitcher({ active, onOpenSettings, onNew, onOpenOverview,
       >
         {active.name}
       </button>
+
+      {ordered.length > 1 && (
+        <button
+          type="button"
+          className="routine-bar__step"
+          aria-label="Next routine"
+          onClick={() => step(1)}
+        >
+          <ChevronRight size={14} />
+        </button>
+      )}
 
       <button
         type="button"
@@ -47,7 +80,6 @@ export function RoutineSwitcher({ active, onOpenSettings, onNew, onOpenOverview,
 
       <button type="button" onClick={onNew}>New</button>
 
-      <button type="button" onClick={onOpenSettings}>Settings</button>
       {children}
     </div>
   )

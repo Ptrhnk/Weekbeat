@@ -1,9 +1,10 @@
-import { AlignJustify, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { ChevronLeft, ChevronRight, Settings } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import { seedEnabled, seedIfEmpty } from '@/data/seed'
 import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
+import { groupRoutinesBySeason } from '@/domain/season'
 import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
 import type { Instance, Routine, Template, Weekday } from '@/domain/types'
@@ -36,8 +37,11 @@ import { usePersistentToggle } from './usePersistentToggle'
 import { useRoutineData } from './useRoutineData'
 
 function Overlays({
-  routine, routines, templates, instances,
-}: { routine: Routine; routines: Routine[]; templates: Template[]; instances: Instance[] }) {
+  routine, routines, templates, instances, zebra, onZebraChange,
+}: {
+  routine: Routine; routines: Routine[]; templates: Template[]; instances: Instance[]
+  zebra: boolean; onZebraChange: (value: boolean) => void
+}) {
   const editing = useUi((s) => s.editing)
   const close = useUi((s) => s.close)
   const open = useUi((s) => s.open)
@@ -112,6 +116,8 @@ function Overlays({
       <RoutineSettings
         routine={routine}
         canDelete={routines.length > 1}
+        zebra={zebra}
+        onZebraChange={onZebraChange}
         onClose={close}
         onDelete={async () => { await repo.deleteRoutine(routine.id); close() }}
       />
@@ -142,6 +148,11 @@ export function App() {
   const [zebra, setZebra] = usePersistentToggle('calendizer:zebraHours', true)
   const [paletteCollapsed, setPaletteCollapsed] = usePersistentToggle('calendizer:paletteCollapsed', false)
   const paletteResize = usePaletteWidth()
+  // Same order the overview lists, so the arrows walk what the tiles show.
+  const orderedRoutines = useMemo(
+    () => groupRoutinesBySeason(routines, 'newest').flatMap((g) => g.routines),
+    [routines],
+  )
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
   const editingTemplateId = editing.kind === 'template' ? editing.templateId : undefined
@@ -330,7 +341,8 @@ export function App() {
           initialWeekday={localNow(routine.timezone).weekday}
           onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
         />
-        <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
+        <Overlays routine={routine} routines={routines} templates={templates} instances={instances}
+        zebra={zebra} onZebraChange={setZebra} />
         {syncState.pendingClaim && (
           <ClaimDialog
             claim={syncState.pendingClaim}
@@ -349,7 +361,7 @@ export function App() {
       <main style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '12px 12px 0' }}>
         <RoutineSwitcher
           active={routine}
-          onOpenSettings={() => open({ kind: 'routine-settings' })}
+          ordered={orderedRoutines}
           onNew={() => open({ kind: 'new-routine' })}
           onOpenOverview={() => open({ kind: 'routine-overview' })}
         >
@@ -441,20 +453,20 @@ export function App() {
           }}
         />
       </main>
-      {/* Out of the bar: a view preference, not a routine control, and the bar
-          has no room for it beside the account. */}
+      {/* Out of the bar: settings are reached from here rather than competing
+          with the routine controls for a single row. */}
       <button
         type="button"
-        className={`zebra-toggle${zebra ? ' zebra-toggle--on' : ''}`}
-        aria-pressed={zebra}
-        aria-label="Zebra bands"
-        title="Zebra bands"
-        onClick={() => setZebra(!zebra)}
+        className="settings-fab"
+        aria-label="Routine settings"
+        title="Routine settings"
+        onClick={() => open({ kind: 'routine-settings' })}
       >
-        <AlignJustify size={16} />
+        <Settings size={17} />
       </button>
       {lasso.marquee}
-      <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
+      <Overlays routine={routine} routines={routines} templates={templates} instances={instances}
+        zebra={zebra} onZebraChange={setZebra} />
       {syncState.pendingClaim && (
         <ClaimDialog
           claim={syncState.pendingClaim}

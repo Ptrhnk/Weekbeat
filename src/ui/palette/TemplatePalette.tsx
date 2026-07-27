@@ -98,6 +98,22 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
 
   return (
     <aside className={`palette${collapsed ? ' palette--collapsed' : ''}`}>
+      {!collapsed && duplicates > 0 && (
+        <button
+          type="button"
+          className="palette__merge"
+          onClick={() => {
+            const n = `${duplicates} duplicate ${duplicates === 1 ? 'activity' : 'activities'}`
+            if (!window.confirm(`Merge ${n}? Their placements move onto the activity you are already using.`)) return
+            void repo.mergeDuplicateActivities(routineId).then(({ removed }) => {
+              showToast(removed === 1 ? 'Merged 1 duplicate activity' : `Merged ${removed} duplicate activities`)
+            })
+          }}
+        >
+          Merge {duplicates} duplicate{duplicates === 1 ? '' : 's'}
+        </button>
+      )}
+
       <SortableContext items={ids} strategy={verticalListSortingStrategy}>
         {ordered.map((template) => (
           <TemplateCard
@@ -117,21 +133,6 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
         {collapsed ? '+' : '+ New activity'}
       </button>
 
-      {!collapsed && duplicates > 0 && (
-        <button
-          type="button"
-          className="palette__merge"
-          onClick={() => {
-            const n = `${duplicates} duplicate ${duplicates === 1 ? 'activity' : 'activities'}`
-            if (!window.confirm(`Merge ${n}? Their placements move onto the activity you are already using.`)) return
-            void repo.mergeDuplicateActivities(routineId).then(({ removed }) => {
-              showToast(removed === 1 ? 'Merged 1 duplicate activity' : `Merged ${removed} duplicate activities`)
-            })
-          }}
-        >
-          Merge {duplicates} duplicate{duplicates === 1 ? '' : 's'}
-        </button>
-      )}
 
       {!collapsed && archived.length > 0 && (
         <button type="button" className="palette__new" onClick={() => setShowArchived(!showArchived)}>

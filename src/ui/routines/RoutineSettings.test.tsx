@@ -18,7 +18,15 @@ beforeEach(async () => {
 
 function view(props: Partial<Parameters<typeof RoutineSettings>[0]> = {}) {
   return render(
-    <RoutineSettings routine={routine} canDelete onClose={vi.fn()} onDelete={vi.fn()} {...props} />,
+    <RoutineSettings
+      routine={routine}
+      canDelete
+      zebra
+      onZebraChange={vi.fn()}
+      onClose={vi.fn()}
+      onDelete={vi.fn()}
+      {...props}
+    />,
   )
 }
 
@@ -110,8 +118,22 @@ describe('RoutineSettings', () => {
     const { rerender } = view({ canDelete: false, onDelete })
     expect(screen.queryByRole('button', { name: /delete routine/i })).not.toBeInTheDocument()
 
-    rerender(<RoutineSettings routine={routine} canDelete onClose={vi.fn()} onDelete={onDelete} />)
+    rerender(
+      <RoutineSettings routine={routine} canDelete zebra onZebraChange={vi.fn()}
+        onClose={vi.fn()} onDelete={onDelete} />,
+    )
     screen.getByRole('button', { name: /delete routine/i }).click()
     expect(onDelete).toHaveBeenCalled()
+  })
+})
+
+describe('RoutineSettings hour bands', () => {
+  it('carries the zebra preference, which left the routine bar', async () => {
+    const onZebraChange = vi.fn()
+    view({ zebra: true, onZebraChange })
+
+    expect(screen.getByRole('button', { name: 'Banded' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(screen.getByRole('button', { name: 'Plain' }))
+    expect(onZebraChange).toHaveBeenCalledWith(false)
   })
 })

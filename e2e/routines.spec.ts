@@ -99,7 +99,7 @@ test('routines split into seasonal sections, the current season leading', async 
 
   // Moving it across empties that shelf, but the shelf stays put.
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Settings' }).click()
+  await page.getByRole('button', { name: 'Routine settings' }).click()
   await page.getByRole('group', { name: 'Season' })
     .getByRole('button', { name: SEASON_LABELS[currentSeason()] }).click()
   await page.keyboard.press('Escape')

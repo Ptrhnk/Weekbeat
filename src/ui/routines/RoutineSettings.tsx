@@ -12,6 +12,8 @@ import './routines.css'
 
 export type RoutineSettingsProps = {
   routine: Routine
+  zebra: boolean
+  onZebraChange: (value: boolean) => void
   /** Delete is offered only when another routine can take over as active. */
   canDelete: boolean
   onClose: () => void
@@ -20,7 +22,7 @@ export type RoutineSettingsProps = {
 
 /** Autosaving routine settings: every control writes immediately; the panel closes
  *  on its × or a click away. */
-export function RoutineSettings({ routine, canDelete, onClose, onDelete }: RoutineSettingsProps) {
+export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onClose, onDelete }: RoutineSettingsProps) {
   const [name, setName] = useState(routine.name)
   const [dayStart, setDayStart] = useState<number>(routine.dayStart)
   const [dayEnd, setDayEnd] = useState<number>(routine.dayEnd)
@@ -131,6 +133,28 @@ export function RoutineSettings({ routine, canDelete, onClose, onDelete }: Routi
                   {SEASON_LABELS[value]}
                 </button>
               ))}
+            </div>
+          </div>
+
+          <div className="editor__field">
+            <span>Hour bands</span>
+            <div className="settings__toggle" role="group" aria-label="Hour bands">
+              <button
+                type="button"
+                aria-pressed={zebra}
+                className={`settings__toggle-btn${zebra ? ' settings__toggle-btn--on' : ''}`}
+                onClick={() => onZebraChange(true)}
+              >
+                Banded
+              </button>
+              <button
+                type="button"
+                aria-pressed={!zebra}
+                className={`settings__toggle-btn${!zebra ? ' settings__toggle-btn--on' : ''}`}
+                onClick={() => onZebraChange(false)}
+              >
+                Plain
+              </button>
             </div>
           </div>
 
