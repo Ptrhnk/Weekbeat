@@ -12,6 +12,7 @@ import './sync.css'
  */
 export function SyncControl({ state }: { state: SyncState }) {
   const [signingIn, setSigningIn] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   if (!state.configured) return null
 
@@ -25,7 +26,18 @@ export function SyncControl({ state }: { state: SyncState }) {
           <span className="sync-control__dot" aria-hidden>●</span>
           <span className="sync-control__who">{who}</span>
         </span>
-        <button type="button" onClick={() => void state.signOut()}>Sign out</button>
+        <button
+          type="button"
+          onClick={async () => {
+            // Signing out clears the device, so it pushes first and stops here
+            // if that push failed rather than discarding unsynced work.
+            const { error: failed } = await state.signOut()
+            setError(failed)
+          }}
+        >
+          Sign out
+        </button>
+        {error && <span className="sync-control__msg sync-control__msg--err">{error}</span>}
       </div>
     )
   }

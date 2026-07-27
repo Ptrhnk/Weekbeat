@@ -1,8 +1,12 @@
 import type { Session } from '@supabase/supabase-js'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import * as repo from '@/data/repo'
 import { supabase } from '@/data/supabase'
-import { sync } from '@/data/sync/engine'
+import { clearWatermark, sync } from '@/data/sync/engine'
 import { supabaseBackend } from '@/data/sync/supabase-backend'
+
+/** Local work found on the device when an account signed in. */
+export type PendingClaim = { routines: number; activities: number }
 
 export type SyncState = {
   /** null while unconfigured or signed out. */
@@ -10,8 +14,16 @@ export type SyncState = {
   configured: boolean
   signIn: (email: string) => Promise<{ error: string | null }>
   signInWithGithub: () => Promise<{ error: string | null }>
-  signOut: () => Promise<void>
+  /** Pushes outstanding changes first, and refuses to clear if that fails. */
+  signOut: () => Promise<{ error: string | null }>
   syncNow: () => Promise<void>
+  /**
+   * Set when signing in found local work that has never belonged to an account.
+   * Syncing is held until `resolveClaim` says what to do with it — pushing it
+   * uninvited would hand one person's week to whoever signed in next.
+   */
+  pendingClaim: PendingClaim | null
+  resolveClaim: (keep: boolean) => Promise<void>
 }
 
 /**
@@ -22,6 +34,7 @@ export type SyncState = {
  */
 export function useSync(changeSignal: unknown[]): SyncState {
   const [session, setSession] = useState<Session | null>(null)
+  const [pendingClaim, setPendingClaim] = useState<PendingClaim | null>(null)
   const running = useRef(false)
 
   useEffect(() => {
@@ -35,7 +48,7 @@ export function useSync(changeSignal: unknown[]): SyncState {
     if (!supabase || !session || running.current) return
     running.current = true
     try {
-      await sync(supabaseBackend(supabase, session.user.id))
+      await sync(supabaseBackend(supabase, session.user.id), session.user.id)
     } catch {
       // Offline or a transient error: rows stay dirty and drain next time.
     } finally {
@@ -43,23 +56,44 @@ export function useSync(changeSignal: unknown[]): SyncState {
     }
   }, [session])
 
-  // Mount (once signed in), window focus, and a 5-minute heartbeat.
+  /**
+   * Anything on the device when an account arrives predates that account —
+   * signing out clears the store, so local rows can only be anonymous work.
+   * Ask before pushing them anywhere.
+   */
   useEffect(() => {
-    if (!session) return
+    if (!session) { setPendingClaim(null); return }
+    let cancelled = false
+    void repo.countLocalData().then((counts) => {
+      if (cancelled) return
+      setPendingClaim(counts.routines > 0 || counts.activities > 0 ? counts : null)
+    })
+    return () => { cancelled = true }
+  }, [session])
+
+  const resolveClaim = useCallback(async (keep: boolean) => {
+    if (!keep) await repo.clearLocalData()
+    setPendingClaim(null)
+  }, [])
+
+  // Mount (once signed in), window focus, and a 5-minute heartbeat. Held while
+  // a claim is outstanding so nothing is pushed before the user has said so.
+  useEffect(() => {
+    if (!session || pendingClaim) return
     void syncNow()
     const onFocus = () => void syncNow()
     window.addEventListener('focus', onFocus)
     const timer = window.setInterval(() => void syncNow(), 5 * 60 * 1000)
     return () => { window.removeEventListener('focus', onFocus); window.clearInterval(timer) }
-  }, [session, syncNow])
+  }, [session, pendingClaim, syncNow])
 
   // Debounced ~2s after any local write (the live-query arrays are the signal).
   useEffect(() => {
-    if (!session) return
+    if (!session || pendingClaim) return
     const id = window.setTimeout(() => void syncNow(), 2000)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, ...changeSignal])
+  }, [session, pendingClaim, ...changeSignal])
 
   const signIn = useCallback(async (email: string) => {
     if (!supabase) return { error: 'Sync is not configured.' }
@@ -85,7 +119,35 @@ export function useSync(changeSignal: unknown[]): SyncState {
     return { error: error?.message ?? null }
   }, [])
 
-  const signOut = useCallback(async () => { await supabase?.auth.signOut() }, [])
+  /**
+   * Push what is outstanding, then empty the device.
+   *
+   * Without the clear, the next account to sign in adopts this one's week: the
+   * rows are still there, the first edit marks them dirty, and they push. The
+   * push has to come first and has to succeed — clearing unsynced work would
+   * destroy it, so a failure here leaves everything alone and says so.
+   */
+  const signOut = useCallback(async () => {
+    if (!supabase || !session) return { error: null }
+    try {
+      await sync(supabaseBackend(supabase, session.user.id), session.user.id)
+    } catch {
+      return { error: 'Could not save your changes. Check your connection and try again.' }
+    }
+    await repo.clearLocalData()
+    clearWatermark(session.user.id)
+    await supabase.auth.signOut()
+    return { error: null }
+  }, [session])
 
-  return { session, configured: supabase !== null, signIn, signInWithGithub, signOut, syncNow }
+  return {
+    session,
+    configured: supabase !== null,
+    signIn,
+    signInWithGithub,
+    signOut,
+    syncNow,
+    pendingClaim,
+    resolveClaim,
+  }
 }

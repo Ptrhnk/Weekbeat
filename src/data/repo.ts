@@ -166,6 +166,32 @@ export async function deleteTemplate(id: string): Promise<void> {
   })
 }
 
+// -------------------------------------------------------------- local store
+
+/** Live rows in the local database, for deciding whether there is anything to claim. */
+export async function countLocalData(): Promise<{ routines: number; activities: number }> {
+  const [routines, templates] = await Promise.all([db.routines.toArray(), db.templates.toArray()])
+  return {
+    routines: routines.filter((r) => r.deletedAt === null).length,
+    activities: templates.filter((t) => t.deletedAt === null).length,
+  }
+}
+
+/**
+ * Empty the local database outright — rows and tombstones alike.
+ *
+ * Signing out uses this so one account's week cannot follow the next one in.
+ * Callers must push anything outstanding first: this is not a soft delete and
+ * nothing here is recoverable from the client afterwards.
+ */
+export async function clearLocalData(): Promise<void> {
+  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+    await db.instances.clear()
+    await db.templates.clear()
+    await db.routines.clear()
+  })
+}
+
 // ----------------------------------------------------------------- routines
 
 export async function createRoutine(input: {

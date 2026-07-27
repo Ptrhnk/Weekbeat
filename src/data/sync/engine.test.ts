@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import type { Template } from '@/domain/types'
-import { sync, type SyncBackend, type Snapshot } from './engine'
+import { clearWatermark, sync, type SyncBackend, type Snapshot } from './engine'
 
 const empty = (): Snapshot => ({ templates: [], routines: [], instances: [] })
 
@@ -37,12 +37,14 @@ beforeEach(async () => {
   localStorage.clear()
 })
 
+const USER = 'user-1'
+
 describe('sync', () => {
   it('pushes dirty rows and clears their flag', async () => {
     const t = await repo.createTemplate({ name: 'A', icon: 'a', color: '#000', defaultDurationMin: 60 })
     const backend = new FakeBackend()
 
-    await sync(backend)
+    await sync(backend, USER)
 
     expect(backend.pushed[0]!.templates.map((x) => x.id)).toContain(t.id)
     expect((await db.templates.get(t.id))?.dirty).toBe(false)
@@ -53,13 +55,13 @@ describe('sync', () => {
 
     const first = new FakeBackend()
     first.pullRows = { ...empty(), templates: [serverTemplate({ id: t.id, name: 'Server', updatedAt: t.updatedAt + 1000 })] }
-    await sync(first)
+    await sync(first, USER)
     expect((await db.templates.get(t.id))?.name).toBe('Server')
 
     const current = (await db.templates.get(t.id))!
     const second = new FakeBackend()
     second.pullRows = { ...empty(), templates: [serverTemplate({ id: t.id, name: 'Stale', updatedAt: current.updatedAt - 1000 })] }
-    await sync(second)
+    await sync(second, USER)
     expect((await db.templates.get(t.id))?.name).toBe('Server')
   })
 
@@ -67,7 +69,7 @@ describe('sync', () => {
     const backend = new FakeBackend()
     backend.pullRows = { ...empty(), templates: [serverTemplate({ id: 'srv', name: 'New', updatedAt: 5 })] }
 
-    await sync(backend)
+    await sync(backend, USER)
 
     expect((await db.templates.get('srv'))?.name).toBe('New')
   })
@@ -75,12 +77,12 @@ describe('sync', () => {
   it('advances the watermark and sends it on the next pull', async () => {
     const first = new FakeBackend()
     first.pullWatermark = 42
-    await sync(first)
+    await sync(first, USER)
     expect(first.sinceSeen[0]).toBe(0)
 
     const second = new FakeBackend()
     second.pullWatermark = 99
-    await sync(second)
+    await sync(second, USER)
     expect(second.sinceSeen[0]).toBe(42)
   })
 
@@ -94,8 +96,46 @@ describe('sync', () => {
       await db.templates.update(t.id, { updatedAt: current.updatedAt + 1000, dirty: true })
     }
 
-    await sync(backend)
+    await sync(backend, USER)
 
     expect((await db.templates.get(t.id))?.dirty).toBe(true)
+  })
+})
+
+describe('the watermark belongs to an account, not the device', () => {
+  it('keeps a separate cursor per user', async () => {
+    const a = new FakeBackend()
+    a.pullWatermark = 5000
+    await sync(a, 'user-a')
+
+    // Signing into a second account must not inherit the first one's cursor,
+    // or every row that account changed before that moment is never pulled.
+    const b = new FakeBackend()
+    await sync(b, 'user-b')
+    expect(b.sinceSeen[0]).toBe(0)
+
+    // …and the first account still resumes from its own.
+    const again = new FakeBackend()
+    await sync(again, 'user-a')
+    expect(again.sinceSeen[0]).toBe(5000)
+  })
+
+  it('forgets one account without touching another', async () => {
+    const a = new FakeBackend()
+    a.pullWatermark = 5000
+    await sync(a, 'user-a')
+    const b = new FakeBackend()
+    b.pullWatermark = 7000
+    await sync(b, 'user-b')
+
+    clearWatermark('user-a')
+
+    const againA = new FakeBackend()
+    await sync(againA, 'user-a')
+    expect(againA.sinceSeen[0]).toBe(0)
+
+    const againB = new FakeBackend()
+    await sync(againB, 'user-b')
+    expect(againB.sinceSeen[0]).toBe(7000)
   })
 })

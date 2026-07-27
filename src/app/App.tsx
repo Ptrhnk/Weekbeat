@@ -26,6 +26,7 @@ import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
 import { RoutineOverview } from '@/ui/routines/RoutineOverview'
 import { RoutineSettings } from '@/ui/routines/RoutineSettings'
 import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
+import { ClaimDialog } from '@/ui/sync/ClaimDialog'
 import { SyncControl } from '@/ui/sync/SyncControl'
 import { useHistory } from './useHistory'
 import { useSync } from './useSync'
@@ -330,6 +331,12 @@ export function App() {
           onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
         />
         <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
+        {syncState.pendingClaim && (
+          <ClaimDialog
+            claim={syncState.pendingClaim}
+            onResolve={(keep) => void syncState.resolveClaim(keep)}
+          />
+        )}
         <Toast />
       </>
     )
@@ -445,6 +452,12 @@ export function App() {
       </main>
       {lasso.marquee}
       <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
+      {syncState.pendingClaim && (
+        <ClaimDialog
+          claim={syncState.pendingClaim}
+          onResolve={(keep) => void syncState.resolveClaim(keep)}
+        />
+      )}
       <Toast />
     </PlannerDnd>
   )

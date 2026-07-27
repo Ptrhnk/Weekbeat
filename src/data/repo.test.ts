@@ -595,3 +595,34 @@ describe('createStarterActivities', () => {
     expect((await db.templates.toArray()).filter((t) => t.deletedAt === null)).toEqual([])
   })
 })
+
+describe('clearLocalData', () => {
+  it('empties every table, tombstones included', async () => {
+    const { routine, template } = await fixture()
+    await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    // A soft-deleted row would otherwise survive and sync to the next account.
+    const doomed = await repo.createTemplate({ name: 'Gone', icon: 'x', color: '#000', defaultDurationMin: 30 })
+    await repo.deleteTemplate(doomed.id)
+
+    await repo.clearLocalData()
+
+    expect(await db.routines.count()).toBe(0)
+    expect(await db.templates.count()).toBe(0)
+    expect(await db.instances.count()).toBe(0)
+  })
+})
+
+describe('countLocalData', () => {
+  it('counts what is live, ignoring tombstones', async () => {
+    expect(await repo.countLocalData()).toEqual({ routines: 0, activities: 0 })
+
+    const { template } = await fixture()
+    const gone = await repo.createTemplate({ name: 'Gone', icon: 'x', color: '#000', defaultDurationMin: 30 })
+    await repo.deleteTemplate(gone.id)
+
+    expect(await repo.countLocalData()).toEqual({ routines: 1, activities: 1 })
+    expect(template.deletedAt).toBeNull()
+  })
+})

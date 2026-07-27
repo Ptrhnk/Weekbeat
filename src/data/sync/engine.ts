@@ -18,14 +18,27 @@ export interface SyncBackend {
   pull(since: number): Promise<{ rows: Snapshot; watermark: number }>
 }
 
-const WATERMARK_KEY = 'calendizer:syncWatermark'
-
-function getWatermark(): number {
-  return Number(localStorage.getItem(WATERMARK_KEY) ?? 0)
+/**
+ * The watermark is per account. Sharing one key across accounts means signing
+ * into a second one carries the first one's timestamp, so every row the second
+ * account changed before that moment is never pulled — a silently incomplete
+ * library rather than a visible failure.
+ */
+function watermarkKey(userId: string): string {
+  return `calendizer:syncWatermark:${userId}`
 }
 
-function setWatermark(value: number): void {
-  localStorage.setItem(WATERMARK_KEY, String(value))
+function getWatermark(userId: string): number {
+  return Number(localStorage.getItem(watermarkKey(userId)) ?? 0)
+}
+
+function setWatermark(userId: string, value: number): void {
+  localStorage.setItem(watermarkKey(userId), String(value))
+}
+
+/** Forget an account's cursor, so its next sync pulls that library from scratch. */
+export function clearWatermark(userId: string): void {
+  localStorage.removeItem(watermarkKey(userId))
 }
 
 async function dirtyRows(): Promise<Snapshot> {
@@ -80,14 +93,14 @@ async function applyPulled(pulled: Snapshot): Promise<void> {
   })
 }
 
-export async function sync(backend: SyncBackend): Promise<void> {
+export async function sync(backend: SyncBackend, userId: string): Promise<void> {
   const outgoing = await dirtyRows()
   if (!isEmpty(outgoing)) {
     await backend.push(outgoing)
     await clearDirty(outgoing)
   }
 
-  const { rows, watermark } = await backend.pull(getWatermark())
+  const { rows, watermark } = await backend.pull(getWatermark(userId))
   await applyPulled(rows)
-  setWatermark(watermark)
+  setWatermark(userId, watermark)
 }

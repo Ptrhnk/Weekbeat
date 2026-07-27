@@ -69,3 +69,17 @@
 
 .signin__msg { margin: 10px 0 0; font-size: 12px; color: var(--muted); }
 .signin__msg--err { color: var(--danger); }
+
+/* ---------------------------------------------------------------- claim */
+
+.claim { width: min(380px, 94vw); }
+.claim__actions { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.claim__keep, .claim__discard {
+  width: 100%; padding: 9px 12px; cursor: pointer; font-size: 13px;
+  border-radius: 8px; border: 1px solid var(--line);
+}
+.claim__keep { border-color: var(--accent); background: var(--surface-3); color: var(--fg); font-weight: 600; }
+.claim__keep:hover { background: var(--surface-2); }
+.claim__discard { background: var(--surface-2); color: var(--muted); }
+.claim__discard:hover { color: var(--danger); border-color: var(--danger); }
+.claim__note { margin: 12px 0 0; font-size: 11px; color: var(--muted); }
