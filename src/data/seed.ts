@@ -83,11 +83,14 @@ const PLACEMENTS: SeedPlacement[] = [
  *
  * Seeding is a development and test convenience, not a product behaviour: a real
  * new user opens an empty app and makes their own first routine, rather than
- * inheriting somebody else's week. Dev servers seed; the e2e build opts in with
- * `VITE_SEED=1` because it runs a production bundle against these fixtures.
+ * inheriting somebody else's week.
+ *
+ * Opt-in everywhere, including `pnpm dev`, so local development meets the same
+ * empty app a new account does — the first-run screen, the starter activities,
+ * the claim prompt. Use `pnpm dev:seed` for the fixture; the e2e build sets the
+ * same flag because it runs a production bundle against it.
  */
-export const seedEnabled: boolean =
-  import.meta.env.DEV || import.meta.env.VITE_SEED === '1'
+export const seedEnabled: boolean = import.meta.env.VITE_SEED === '1'
 
 /**
  * Populate the database on first run with a real week — the routine this app was
