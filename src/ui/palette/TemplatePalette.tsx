@@ -69,6 +69,20 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
     setSelection(templatesInRange(ordered, anchorId ?? selection[selection.length - 1] ?? null, id))
   }
 
+  // A press anywhere that is not a card drops the selection — the grid, the
+  // bar, empty palette space. Presses on a card are left alone: that is either
+  // a plain click (handled below), a Cmd/Shift extension, or one of the card's
+  // own hover actions.
+  useEffect(() => {
+    if (selection.length === 0) return
+    function onDown(event: PointerEvent) {
+      if ((event.target as HTMLElement).closest('.template-card')) return
+      clearSelection()
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [selection.length, clearSelection])
+
   // Backspace/Delete removes the selection. Ignored while typing, or the key
   // would delete activities out from under a name being edited.
   useEffect(() => {
@@ -123,7 +137,7 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
             compact={collapsed}
             placed={placedCount.get(template.id) ?? 0}
             selected={selection.includes(template.id)}
-            onEdit={onEdit}
+            onEdit={(id) => { clearSelection(); onEdit(id) }}
             onAdditiveSelect={additiveSelect}
             onRangeSelect={rangeSelect}
           />

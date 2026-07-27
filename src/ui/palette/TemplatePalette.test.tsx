@@ -1,6 +1,7 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
@@ -122,5 +123,62 @@ describe('TemplatePalette', () => {
     await userEvent.click(await screen.findByRole('button', { name: /unarchive beach/i }))
 
     await waitFor(async () => expect((await db.templates.get(beach.id))?.archived).toBe(false))
+  })
+})
+
+describe('TemplatePalette selection', () => {
+  const card = (name: string) =>
+    screen.getByText(name).closest('.template-card') as HTMLElement
+
+  beforeEach(() => useUi.setState({ templateSelection: [], templateAnchorId: null }))
+
+  it('adds one at a time with Cmd/Ctrl', async () => {
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+
+    fireEvent.click(card('Piano'), { ctrlKey: true })
+    fireEvent.click(card('Book'), { ctrlKey: true })
+    expect(useUi.getState().templateSelection).toHaveLength(2)
+
+    // …and removes one that is already in.
+    fireEvent.click(card('Book'), { ctrlKey: true })
+    expect(useUi.getState().templateSelection).toHaveLength(1)
+  })
+
+  it('takes the run between two with Shift', async () => {
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+    const names = screen.getAllByTestId(/^template-card-/).map((el) => el.textContent ?? '')
+
+    fireEvent.click(screen.getAllByTestId(/^template-card-/)[0]!, { ctrlKey: true })
+    fireEvent.click(screen.getAllByTestId(/^template-card-/)[3]!, { shiftKey: true })
+
+    expect(useUi.getState().templateSelection).toHaveLength(4)
+    expect(names.length).toBeGreaterThan(3)
+  })
+
+  it('drops the selection on a plain click, which opens the editor instead', async () => {
+    const onEdit = vi.fn()
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={onEdit} onNew={vi.fn()} />)
+
+    fireEvent.click(card('Piano'), { ctrlKey: true })
+    expect(useUi.getState().templateSelection).toHaveLength(1)
+
+    await userEvent.click(card('Book'))
+    expect(useUi.getState().templateSelection).toEqual([])
+    expect(onEdit).toHaveBeenCalled()
+  })
+
+  it('drops the selection on a press outside any card', async () => {
+    render(
+      <div>
+        <TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />
+        <button type="button">elsewhere</button>
+      </div>,
+    )
+
+    fireEvent.click(card('Piano'), { ctrlKey: true })
+    expect(useUi.getState().templateSelection).toHaveLength(1)
+
+    await userEvent.click(screen.getByRole('button', { name: 'elsewhere' }))
+    expect(useUi.getState().templateSelection).toEqual([])
   })
 })
