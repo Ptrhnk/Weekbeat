@@ -883,3 +883,63 @@ describe('mergeDuplicateActivities', () => {
     expect((await db.templates.get(live.id))?.deletedAt).toBeNull()
   })
 })
+
+describe('addInstanceRun', () => {
+  const make = (name: string, defaultDurationMin: number) =>
+    repo.createTemplate({ name, icon: 'star', color: '#000', defaultDurationMin })
+
+  it('stacks them back to back from the slot they landed on', async () => {
+    const routine = await repo.createRoutine({ name: 'R' })  // 09:00–00:30
+    const a = await make('A', 30)
+    const b = await make('B', 60)
+    const c = await make('C', 30)
+
+    const result = await repo.addInstanceRun({
+      routineId: routine.id, templateIds: [a.id, b.id, c.id], weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+
+    expect(result).toEqual({ added: 3, skipped: 0 })
+    const placed = (await db.instances.toArray()).sort((x, y) => x.startMin - y.startMin)
+    expect(placed.map((i) => [i.templateId, i.startMin, i.durationMin])).toEqual([
+      [a.id, 600, 30],
+      [b.id, 630, 60],
+      [c.id, 690, 30],
+    ])
+  })
+
+  it('places what fits and reports what did not', async () => {
+    const routine = await repo.createRoutine({ name: 'R', dayStart: 540 as Min, dayEnd: 660 as Min })
+    const a = await make('A', 60)
+    const b = await make('B', 60)
+    const c = await make('C', 60)
+
+    // 09:00–11:00 holds two hours; the third has nowhere to go.
+    const result = await repo.addInstanceRun({
+      routineId: routine.id, templateIds: [a.id, b.id, c.id], weekday: 0 as Weekday, startMin: 540 as Min,
+    })
+
+    expect(result).toEqual({ added: 2, skipped: 1 })
+    expect(await db.instances.count()).toBe(2)
+  })
+
+  it('adds nothing when even the first will not fit', async () => {
+    const routine = await repo.createRoutine({ name: 'R', dayStart: 540 as Min, dayEnd: 600 as Min })
+    const long = await make('Long', 120)
+
+    expect(await repo.addInstanceRun({
+      routineId: routine.id, templateIds: [long.id], weekday: 0 as Weekday, startMin: 540 as Min,
+    })).toEqual({ added: 0, skipped: 1 })
+    expect(await db.instances.count()).toBe(0)
+  })
+
+  it('overlaps whatever is already there — the day end is the only limit', async () => {
+    const routine = await repo.createRoutine({ name: 'R' })
+    const a = await make('A', 60)
+    await repo.addInstance({ routineId: routine.id, templateId: a.id, weekday: 0 as Weekday, startMin: 600 as Min })
+
+    const result = await repo.addInstanceRun({
+      routineId: routine.id, templateIds: [a.id], weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    expect(result).toEqual({ added: 1, skipped: 0 })
+  })
+})

@@ -25,6 +25,9 @@ type UiState = {
   selection: string[]
   /** The last individually-clicked instance, the anchor for a shift range-select. */
   anchorId: string | null
+  /** Selected palette activities, and the anchor for their shift range. */
+  templateSelection: string[]
+  templateAnchorId: string | null
   /** The instance currently being dragged, so the grid can dim the rest of a moving group. */
   draggingId: string | null
   /** Where the user has dragged the floating panel; shared so it survives close/open. */
@@ -36,6 +39,9 @@ type UiState = {
   setSelection: (ids: string[]) => void
   setAnchor: (id: string | null) => void
   clearSelection: () => void
+  setTemplateSelection: (ids: string[]) => void
+  setTemplateAnchor: (id: string | null) => void
+  clearTemplateSelection: () => void
   setDraggingId: (id: string | null) => void
   setPanelOffset: (offset: { x: number; y: number }) => void
   showToast: (message: string) => void
@@ -47,6 +53,8 @@ export const useUi = create<UiState>((set) => ({
   pendingPlacement: null,
   selection: [],
   anchorId: null,
+  templateSelection: [],
+  templateAnchorId: null,
   draggingId: null,
   panelOffset: { x: 0, y: 0 },
   toast: null,
@@ -62,6 +70,9 @@ export const useUi = create<UiState>((set) => ({
   setPendingPlacement: (pendingPlacement) => set({ pendingPlacement }),
   setSelection: (ids) => set({ selection: ids }),
   setAnchor: (id) => set({ anchorId: id }),
+  setTemplateSelection: (ids) => set({ templateSelection: ids }),
+  setTemplateAnchor: (id) => set({ templateAnchorId: id }),
+  clearTemplateSelection: () => set({ templateSelection: [], templateAnchorId: null }),
   // Clearing the selection also closes the batch panel, which has nothing left to edit.
   clearSelection: () => set((s) => ({
     selection: [], anchorId: null,

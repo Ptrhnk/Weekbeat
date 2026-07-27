@@ -121,6 +121,13 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   outline-offset: -2px;
 }
 
+/* Same yellow dashed outline the grid uses for a selected block, so one
+   selection idiom covers both halves of the app. */
+.template-card--selected {
+  outline: 3px dashed #facc15;
+  outline-offset: -2px;
+}
+
 .editor__identity {
   display: flex;
   align-items: center;

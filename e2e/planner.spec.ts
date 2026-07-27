@@ -114,7 +114,7 @@ test('refuses a drop that runs past the end of the day', async ({ page }) => {
   await dragTo(page, `[data-testid="${await beach.getAttribute('data-testid')}"]`,
     '[data-testid="day-column-0"] [data-slot-start="1380"]')
 
-  await expect(page.getByRole('alert')).toContainText(/bounds/i)
+  await expect(page.getByRole('alert')).toContainText(/day ends/i)
   await expect(page.getByTestId('day-column-0').getByText('Beach')).toHaveCount(0)
 })
 

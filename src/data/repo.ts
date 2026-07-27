@@ -1,4 +1,4 @@
-import { canPlace } from '@/domain/collision'
+import { canPlace, dayBounds } from '@/domain/collision'
 import { applyDurationChange, type PropagationMode } from '@/domain/propagation'
 import { currentSeason } from '@/domain/season'
 import { SLOT } from '@/domain/time'
@@ -151,6 +151,43 @@ export async function changeTemplateDuration(
   })
 
   return { clamped }
+}
+
+/**
+ * Place several activities into one day, each starting where the last one ends.
+ *
+ * Dropping a selection onto a slot means "these, from here" — so they stack in
+ * the order given rather than landing on top of each other. Placing stops at the
+ * first one that will not fit before the day ends, and the caller is told how
+ * many were left behind: silently dropping half a selection is worse than
+ * saying so.
+ */
+export async function addInstanceRun(input: {
+  routineId: string
+  templateIds: string[]
+  weekday: Weekday
+  startMin: Min
+}): Promise<{ added: number; skipped: number }> {
+  const routine = await requireRoutine(input.routineId)
+  const { end } = dayBounds(routine, input.weekday)
+
+  let cursor: number = input.startMin
+  let added = 0
+
+  for (const templateId of input.templateIds) {
+    const template = await requireTemplate(templateId)
+    if (cursor + template.defaultDurationMin > end) break
+    await addInstance({
+      routineId: input.routineId,
+      templateId,
+      weekday: input.weekday,
+      startMin: cursor as Min,
+    })
+    cursor += template.defaultDurationMin
+    added++
+  }
+
+  return { added, skipped: input.templateIds.length - added }
 }
 
 /**

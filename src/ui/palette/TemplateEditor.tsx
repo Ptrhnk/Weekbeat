@@ -345,8 +345,12 @@ export function NewTemplateDialog({
         })
       } catch {
         // out of bounds — activity created, nothing placed
+        useUi.getState().showToast(`Created "${template.name}" — no room in that slot`)
+        onClose()
+        return
       }
     }
+    useUi.getState().showToast(`Created "${template.name}"`)
     onClose()
   }
 

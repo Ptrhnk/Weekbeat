@@ -2,6 +2,7 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { Archive, Trash2 } from 'lucide-react'
 import type { KeyboardEvent } from 'react'
+import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
 import type { Template } from '@/domain/types'
 import { heightFor } from '@/ui/grid/geometry'
@@ -24,10 +25,16 @@ export type TemplateCardProps = {
   compact?: boolean
   /** Placements in the active routine, named in the delete confirmation. */
   placed?: number
+  selected?: boolean
   onEdit: (templateId: string) => void
+  onAdditiveSelect?: (templateId: string) => void
+  onRangeSelect?: (templateId: string) => void
 }
 
-export function TemplateCard({ template, editing, compact, placed = 0, onEdit }: TemplateCardProps) {
+export function TemplateCard({
+  template, editing, compact, placed = 0, selected,
+  onEdit, onAdditiveSelect, onRangeSelect,
+}: TemplateCardProps) {
   // useSortable makes the card both draggable (onto the grid, or to reorder) and
   // a reorder target, and drives the make-room animation while dragging.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -47,12 +54,23 @@ export function TemplateCard({ template, editing, compact, placed = 0, onEdit }:
   return (
     <div
       ref={setNodeRef}
-      className={`template-card${isDragging ? ' template-card--dragging' : ''}${editing ? ' template-card--editing' : ''}`}
+      className={[
+        'template-card',
+        isDragging ? 'template-card--dragging' : '',
+        editing ? 'template-card--editing' : '',
+        selected ? 'template-card--selected' : '',
+      ].filter(Boolean).join(' ')}
       data-editable="template"
       data-testid={`template-card-${template.id}`}
       title={compact ? template.name : undefined}
       style={{ background: template.color, transform: CSS.Transform.toString(transform), transition }}
-      onClick={() => onEdit(template.id)}
+      onClick={(event) => {
+        // Same grammar as the grid: plain opens, Cmd/Ctrl adds one, Shift takes
+        // the run between.
+        if (event.shiftKey) onRangeSelect?.(template.id)
+        else if (event.metaKey || event.ctrlKey) onAdditiveSelect?.(template.id)
+        else onEdit(template.id)
+      }}
       onKeyDown={(event: KeyboardEvent) => {
         if (event.key === 'Enter' || event.key === ' ') onEdit(template.id)
       }}
@@ -70,7 +88,11 @@ export function TemplateCard({ template, editing, compact, placed = 0, onEdit }:
         <button
           type="button"
           aria-label={`archive ${template.name}`}
-          onClick={(e) => { e.stopPropagation(); repo.updateTemplate(template.id, { archived: true }) }}
+          onClick={(e) => {
+            e.stopPropagation()
+            void repo.updateTemplate(template.id, { archived: true })
+              .then(() => useUi.getState().showToast(`Archived "${template.name}"`))
+          }}
         >
           <Archive size={14} />
         </button>
@@ -86,7 +108,8 @@ export function TemplateCard({ template, editing, compact, placed = 0, onEdit }:
               : placed > 1 ? `\n\nIt is placed ${placed} times in this week.`
                 : ''
             if (!window.confirm(`Delete "${template.name}"?${also}`)) return
-            repo.deleteTemplate(template.id)
+            void repo.deleteTemplate(template.id)
+              .then(() => useUi.getState().showToast(`Deleted "${template.name}"`))
           }}
         >
           <Trash2 size={14} />

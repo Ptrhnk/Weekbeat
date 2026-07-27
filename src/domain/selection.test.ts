@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { instancesInRange } from './selection'
+import { instancesInRange, templatesInRange } from './selection'
 import type { Instance, Min, Weekday } from './types'
 
 function inst(id: string, weekday: Weekday, startMin: number): Instance {
@@ -32,5 +32,29 @@ describe('instancesInRange', () => {
   it('selects the rectangle in between', () => {
     const ids = instancesInRange(rows, 'mon-9', 'wed-10')
     expect(new Set(ids)).toEqual(new Set(rows.map((i) => i.id)))
+  })
+})
+
+describe('templatesInRange', () => {
+  const ordered = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }]
+
+  it('takes the run between the anchor and the target', () => {
+    expect(templatesInRange(ordered, 'b', 'd')).toEqual(['b', 'c', 'd'])
+  })
+
+  it('works upwards as well as down', () => {
+    expect(templatesInRange(ordered, 'd', 'b')).toEqual(['b', 'c', 'd'])
+  })
+
+  it('is just the target when there is no anchor', () => {
+    expect(templatesInRange(ordered, null, 'c')).toEqual(['c'])
+  })
+
+  it('ignores an anchor that is no longer in the palette', () => {
+    expect(templatesInRange(ordered, 'archived', 'c')).toEqual(['c'])
+  })
+
+  it('returns nothing for a target that is not there', () => {
+    expect(templatesInRange(ordered, 'a', 'nope')).toEqual([])
   })
 })

@@ -21,7 +21,7 @@ describe('performDrop', () => {
     const piano = (await db.templates.toArray()).find((t) => t.name === 'Piano')!
     const before = await db.instances.count()
     const result = await performDrop(await routineId(), `template:${piano.id}`, `slot:1:660`)
-    expect(result).toEqual({ ok: true })
+    expect(result.ok).toBe(true)
     expect(await db.instances.count()).toBe(before + 1)
   })
 
@@ -29,7 +29,7 @@ describe('performDrop', () => {
     const brusle = (await db.templates.toArray()).find((t) => t.name === 'Brusle')!
     const instance = (await db.instances.toArray()).find((i) => i.templateId === brusle.id)!
     const result = await performDrop(await routineId(), `instance:${instance.id}`, `slot:2:660`)
-    expect(result).toEqual({ ok: true })
+    expect(result.ok).toBe(true)
     const moved = await db.instances.get(instance.id)
     expect(moved?.weekday).toBe(2)
     expect(moved?.startMin).toBe(660)
@@ -39,7 +39,7 @@ describe('performDrop', () => {
     const piano = (await db.templates.toArray()).find((t) => t.name === 'Piano')!
     // 09:00 Monday already holds the wake-up block; overlapping it is legal.
     const result = await performDrop(await routineId(), `template:${piano.id}`, `slot:0:540`)
-    expect(result).toEqual({ ok: true })
+    expect(result.ok).toBe(true)
     const added = (await db.instances.toArray())
       .find((i) => i.templateId === piano.id && i.weekday === 0 && i.startMin === 540)
     expect(added).toBeDefined()
@@ -49,7 +49,7 @@ describe('performDrop', () => {
     const beach = (await db.templates.toArray()).find((t) => t.name === 'Beach')!
     const result = await performDrop(await routineId(), `template:${beach.id}`, `slot:5:1410`)
     expect(result.ok).toBe(false)
-    expect(result.ok === false && result.message).toMatch(/bounds/i)
+    expect(result.ok === false && result.message).toMatch(/day ends/i)
   })
 
   it('ignores a drop with an unparseable source or target', async () => {

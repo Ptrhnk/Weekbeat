@@ -49,6 +49,8 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   const [dropRect, setDropRect] = useState<DropRect | null>(null)
   const [error, setError] = useState<string | null>(null)
   const selection = useUi((s) => s.selection)
+  const templateSelection = useUi((s) => s.templateSelection)
+  const showToast = useUi((s) => s.showToast)
   const setDraggingId = useUi((s) => s.setDraggingId)
 
   // Holding Alt/Option turns a drag into a duplicate. The ref is read at drop
@@ -135,8 +137,17 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     }
 
     // Everything else — a template placed onto a slot.
-    const result = await performDrop(routineId, activeId, overId)
-    if (!result.ok) setError(result.message)
+    const result = await performDrop(routineId, activeId, overId, templateSelection)
+    if (!result.ok) { setError(result.message); return }
+    if (result.added && result.added > 1) {
+      showToast(
+        result.skipped
+          ? `Added ${result.added} activities — ${result.skipped} did not fit before the day ends`
+          : `Added ${result.added} activities`,
+      )
+    } else if (result.skipped) {
+      showToast(`${result.skipped} did not fit before the day ends`)
+    }
   }
 
   return (

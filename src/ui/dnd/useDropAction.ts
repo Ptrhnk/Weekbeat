@@ -1,7 +1,9 @@
 import * as repo from '@/data/repo'
 import { decodeDrag, decodeSlot } from './ids'
 
-export type DropResult = { ok: true } | { ok: false; message: string }
+export type DropResult =
+  | { ok: true; added?: number; skipped?: number }
+  | { ok: false; message: string }
 
 /**
  * Apply a completed drag. Unparseable ids are a no-op rather than an error:
@@ -11,6 +13,8 @@ export async function performDrop(
   routineId: string,
   activeId: string,
   overId: string | null,
+  /** Palette selection, when the dragged card is part of one. */
+  templateRun?: string[],
 ): Promise<DropResult> {
   if (overId === null) return { ok: true }
   const source = decodeDrag(activeId)
@@ -19,12 +23,19 @@ export async function performDrop(
 
   try {
     if (source.kind === 'template') {
-      await repo.addInstance({
+      // Dragging one of a selection places the whole run, back to back from the
+      // slot it landed on.
+      const run = templateRun && templateRun.length > 1 && templateRun.includes(source.templateId)
+        ? templateRun
+        : [source.templateId]
+      const { added, skipped } = await repo.addInstanceRun({
         routineId,
-        templateId: source.templateId,
+        templateIds: run,
         weekday: target.weekday,
         startMin: target.startMin,
       })
+      if (added === 0) return { ok: false, message: 'That does not fit before the day ends.' }
+      return { ok: true, added, skipped }
     } else {
       await repo.moveInstance(source.instanceId, target.weekday, target.startMin)
     }

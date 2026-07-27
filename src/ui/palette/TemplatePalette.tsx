@@ -1,10 +1,12 @@
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { byOrder } from '@/domain/library'
 import type { Instance, Template } from '@/domain/types'
+import { useUi } from '@/app/store'
+import { templatesInRange } from '@/domain/selection'
 import { encodeDrag } from '@/ui/dnd/ids'
 import { Icon } from '@/ui/icons/icons'
 import { TemplateCard } from './TemplateCard'
@@ -51,6 +53,44 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
     return [...seen.values()].reduce((n, count) => n + Math.max(0, count - 1), 0)
   }, [templates])
 
+  const selection = useUi((s) => s.templateSelection)
+  const anchorId = useUi((s) => s.templateAnchorId)
+  const setSelection = useUi((s) => s.setTemplateSelection)
+  const setAnchor = useUi((s) => s.setTemplateAnchor)
+  const clearSelection = useUi((s) => s.clearTemplateSelection)
+  const showToast = useUi((s) => s.showToast)
+
+  function additiveSelect(id: string) {
+    setSelection(selection.includes(id) ? selection.filter((x) => x !== id) : [...selection, id])
+    setAnchor(id)
+  }
+
+  function rangeSelect(id: string) {
+    setSelection(templatesInRange(ordered, anchorId ?? selection[selection.length - 1] ?? null, id))
+  }
+
+  // Backspace/Delete removes the selection. Ignored while typing, or the key
+  // would delete activities out from under a name being edited.
+  useEffect(() => {
+    if (selection.length === 0) return
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== 'Backspace' && event.key !== 'Delete') return
+      const el = event.target as HTMLElement | null
+      if (el?.closest('input, textarea, select, [contenteditable]')) return
+      event.preventDefault()
+
+      const names = templates.filter((t) => selection.includes(t.id)).map((t) => t.name)
+      const label = names.length === 1 ? `"${names[0]}"` : `${names.length} activities`
+      if (!window.confirm(`Delete ${label}? Their placements go too.`)) return
+
+      void Promise.all(selection.map((id) => repo.deleteTemplate(id)))
+        .then(() => showToast(`Deleted ${label}`))
+      clearSelection()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [selection, templates, clearSelection, showToast])
+
   const archived = useLiveQuery(
     async () => (await db.templates.toArray()).filter((t) => t.deletedAt === null && t.archived),
     [],
@@ -66,7 +106,10 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
             editing={editingTemplateId === template.id}
             compact={collapsed}
             placed={placedCount.get(template.id) ?? 0}
+            selected={selection.includes(template.id)}
             onEdit={onEdit}
+            onAdditiveSelect={additiveSelect}
+            onRangeSelect={rangeSelect}
           />
         ))}
       </SortableContext>
@@ -81,7 +124,9 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
           onClick={() => {
             const n = `${duplicates} duplicate ${duplicates === 1 ? 'activity' : 'activities'}`
             if (!window.confirm(`Merge ${n}? Their placements move onto the activity you are already using.`)) return
-            void repo.mergeDuplicateActivities(routineId)
+            void repo.mergeDuplicateActivities(routineId).then(({ removed }) => {
+              showToast(removed === 1 ? 'Merged 1 duplicate activity' : `Merged ${removed} duplicate activities`)
+            })
           }}
         >
           Merge {duplicates} duplicate{duplicates === 1 ? '' : 's'}
@@ -101,7 +146,10 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
             type="button"
             className="template-card template-card--archived"
             aria-label={`unarchive ${template.name}`}
-            onClick={() => repo.updateTemplate(template.id, { archived: false })}
+            onClick={() => {
+              void repo.updateTemplate(template.id, { archived: false })
+                .then(() => showToast(`Restored "${template.name}"`))
+            }}
           >
             <span><Icon name={template.icon} /></span>
             <span>{template.name}</span>
