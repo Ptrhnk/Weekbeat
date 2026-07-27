@@ -626,3 +626,72 @@ describe('countLocalData', () => {
     expect(template.deletedAt).toBeNull()
   })
 })
+
+describe('reassignLocalIds', () => {
+  it('re-keys every row and keeps the references between them', async () => {
+    const { routine, template } = await fixture()
+    const instance = await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 2 as Weekday, startMin: 600 as Min,
+    })
+
+    await repo.reassignLocalIds()
+
+    const routines = await db.routines.toArray()
+    const templates = await db.templates.toArray()
+    const instances = await db.instances.toArray()
+
+    // Same shape, all new identities.
+    expect(routines).toHaveLength(1)
+    expect(templates).toHaveLength(1)
+    expect(instances).toHaveLength(1)
+    expect(routines[0]!.id).not.toBe(routine.id)
+    expect(templates[0]!.id).not.toBe(template.id)
+    expect(instances[0]!.id).not.toBe(instance.id)
+
+    // The instance still points at the routine and activity it belonged to.
+    expect(instances[0]!.routineId).toBe(routines[0]!.id)
+    expect(instances[0]!.templateId).toBe(templates[0]!.id)
+    // …and its placement is untouched.
+    expect(instances[0]!.weekday).toBe(2)
+    expect(instances[0]!.startMin).toBe(600)
+  })
+
+  it('issues a new public token, so two accounts never share a link', async () => {
+    const { routine } = await fixture()
+    await repo.reassignLocalIds()
+    expect((await db.routines.toArray())[0]!.publicToken).not.toBe(routine.publicToken)
+  })
+
+  it('marks everything dirty, so the claim actually pushes', async () => {
+    const { routine, template } = await fixture()
+    await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    // Pretend a previous sync had already settled these.
+    for (const t of await db.templates.toArray()) await db.templates.update(t.id, { dirty: false })
+    for (const r of await db.routines.toArray()) await db.routines.update(r.id, { dirty: false })
+    for (const i of await db.instances.toArray()) await db.instances.update(i.id, { dirty: false })
+
+    await repo.reassignLocalIds()
+
+    expect((await db.routines.toArray()).every((r) => r.dirty)).toBe(true)
+    expect((await db.templates.toArray()).every((t) => t.dirty)).toBe(true)
+    expect((await db.instances.toArray()).every((i) => i.dirty)).toBe(true)
+  })
+
+  it('drops tombstones rather than re-keying them', async () => {
+    const { routine, template } = await fixture()
+    await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    const gone = await repo.createTemplate({ name: 'Gone', icon: 'x', color: '#000', defaultDurationMin: 30 })
+    await repo.deleteTemplate(gone.id)
+
+    await repo.reassignLocalIds()
+
+    // A deletion is only meaningful to a server that saw the row; this account
+    // never did.
+    expect(await db.templates.count()).toBe(1)
+    expect((await db.templates.toArray()).every((t) => t.deletedAt === null)).toBe(true)
+  })
+})

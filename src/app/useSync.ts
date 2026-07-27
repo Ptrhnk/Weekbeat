@@ -32,6 +32,12 @@ export type SyncState = {
  * (via `changeSignal`), and every 5 minutes. Failures leave rows dirty to drain
  * on the next run.
  */
+/** Remembers that an account has answered the claim question on this device. */
+const claimKey = (userId: string) => `calendizer:claimSettled:${userId}`
+const claimSettled = (userId: string) => localStorage.getItem(claimKey(userId)) !== null
+const settleClaim = (userId: string) => localStorage.setItem(claimKey(userId), '1')
+const forgetClaim = (userId: string) => localStorage.removeItem(claimKey(userId))
+
 export function useSync(changeSignal: unknown[]): SyncState {
   const [session, setSession] = useState<Session | null>(null)
   const [pendingClaim, setPendingClaim] = useState<PendingClaim | null>(null)
@@ -60,21 +66,38 @@ export function useSync(changeSignal: unknown[]): SyncState {
    * Anything on the device when an account arrives predates that account —
    * signing out clears the store, so local rows can only be anonymous work.
    * Ask before pushing them anywhere.
+   *
+   * The answer is remembered per account. Without that the question returns on
+   * every reload: a persisted session restores, the kept work is still local,
+   * and it looks exactly like a fresh sign-in. Cleared on sign-out, so the next
+   * anonymous library is asked about again.
    */
   useEffect(() => {
     if (!session) { setPendingClaim(null); return }
+    if (claimSettled(session.user.id)) { setPendingClaim(null); return }
+
     let cancelled = false
     void repo.countLocalData().then((counts) => {
       if (cancelled) return
-      setPendingClaim(counts.routines > 0 || counts.activities > 0 ? counts : null)
+      const found = counts.routines > 0 || counts.activities > 0
+      // Nothing to claim is itself an answer; settle it so an empty device does
+      // not re-check on every reload.
+      if (!found) settleClaim(session.user.id)
+      setPendingClaim(found ? counts : null)
     })
     return () => { cancelled = true }
   }, [session])
 
   const resolveClaim = useCallback(async (keep: boolean) => {
-    if (!keep) await repo.clearLocalData()
+    if (!session) return
+    // Re-key before pushing: the server's primary key is the row id and it is
+    // global, so work already synced under another account cannot be upserted
+    // by this one. Fresh ids make it new rows that belong here.
+    if (keep) await repo.reassignLocalIds()
+    else await repo.clearLocalData()
+    settleClaim(session.user.id)
     setPendingClaim(null)
-  }, [])
+  }, [session])
 
   // Mount (once signed in), window focus, and a 5-minute heartbeat. Held while
   // a claim is outstanding so nothing is pushed before the user has said so.
@@ -136,6 +159,7 @@ export function useSync(changeSignal: unknown[]): SyncState {
     }
     await repo.clearLocalData()
     clearWatermark(session.user.id)
+    forgetClaim(session.user.id)
     await supabase.auth.signOut()
     return { error: null }
   }, [session])

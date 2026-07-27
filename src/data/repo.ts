@@ -178,6 +178,59 @@ export async function countLocalData(): Promise<{ routines: number; activities: 
 }
 
 /**
+ * Give every local row a fresh id, remapping the references between them.
+ *
+ * Claiming local work into an account has to do this. The server's primary key
+ * is the row id and it is global across accounts, so a row that already exists
+ * under one account cannot be upserted by another: the key collides, RLS
+ * rejects it, and — because sync swallows its errors — nothing appears and
+ * nothing complains. Re-keying makes the claimed work genuinely new rows.
+ *
+ * Routines also get a new public token: two accounts must not share a link that
+ * exposes a week.
+ *
+ * Tombstones are dropped rather than re-keyed. They exist to tell a server
+ * about a deletion, and this data has never belonged to the account claiming it.
+ */
+export async function reassignLocalIds(): Promise<void> {
+  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+    const [routines, templates, instances] = await Promise.all([
+      db.routines.toArray(), db.templates.toArray(), db.instances.toArray(),
+    ])
+    const liveRoutines = routines.filter((r) => r.deletedAt === null)
+    const liveTemplates = templates.filter((t) => t.deletedAt === null)
+    const liveInstances = instances.filter((i) => i.deletedAt === null)
+
+    const routineIds = new Map(liveRoutines.map((r) => [r.id, newId()]))
+    const templateIds = new Map(liveTemplates.map((t) => [t.id, newId()]))
+
+    await db.instances.clear()
+    await db.templates.clear()
+    await db.routines.clear()
+
+    await db.routines.bulkAdd(liveRoutines.map((r) => ({
+      ...r, id: routineIds.get(r.id)!, publicToken: newToken(), ...touched({}),
+    })))
+    await db.templates.bulkAdd(liveTemplates.map((t) => ({
+      ...t, id: templateIds.get(t.id)!, ...touched({}),
+    })))
+    await db.instances.bulkAdd(
+      liveInstances
+        // An instance whose routine or activity did not survive has nothing to
+        // point at; it would be orphaned rather than claimed.
+        .filter((i) => routineIds.has(i.routineId) && templateIds.has(i.templateId))
+        .map((i) => ({
+          ...i,
+          id: newId(),
+          routineId: routineIds.get(i.routineId)!,
+          templateId: templateIds.get(i.templateId)!,
+          ...touched({}),
+        })),
+    )
+  })
+}
+
+/**
  * Empty the local database outright — rows and tombstones alike.
  *
  * Signing out uses this so one account's week cannot follow the next one in.
