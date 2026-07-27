@@ -16,7 +16,14 @@ export type RoutineSwitcherProps = {
 export function RoutineSwitcher({ active, onOpenSettings, onNew, onOpenOverview, children }: RoutineSwitcherProps) {
   return (
     <div className="routine-bar">
-      <img className="routine-bar__logo" src="/logo.svg" alt="" width={22} height={22} />
+      <img
+        className="routine-bar__logo"
+        src="/logo.svg"
+        alt=""
+        width={22}
+        height={22}
+        title={`Built ${new Date(__BUILD_TIME__).toLocaleString()}`}
+      />
       {/* Switching happens in the overview, where each routine shows its own
           week — a dropdown of names could not tell two routines apart. */}
       <button

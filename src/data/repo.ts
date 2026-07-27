@@ -153,6 +153,72 @@ export async function changeTemplateDuration(
   return { clamped }
 }
 
+/**
+ * Fold activities that share a name down to one each, repointing every
+ * placement at the survivor.
+ *
+ * Which one survives matters: an activity already placed in the routine you are
+ * looking at is the one whose colour and length you have been working with, so
+ * it wins. Failing that, the one with the most placements anywhere; failing
+ * that, the one earliest in the palette.
+ *
+ * Placements are moved before the losers are tombstoned, and deliberately not
+ * through `deleteTemplate` — that cascades to instances, which here would
+ * delete the very placements being rescued.
+ */
+export async function mergeDuplicateActivities(
+  preferredRoutineId?: string,
+): Promise<{ groups: number; removed: number; movedInstances: number }> {
+  let groups = 0
+  let removed = 0
+  let movedInstances = 0
+
+  await db.transaction('rw', db.templates, db.instances, async () => {
+    const templates = (await db.templates.toArray())
+      .filter((t) => t.deletedAt === null)
+      .sort((a, b) => a.sortIndex - b.sortIndex)
+    const instances = (await db.instances.toArray()).filter((i) => i.deletedAt === null)
+
+    const placements = new Map<string, number>()
+    const inRoutine = new Map<string, number>()
+    for (const i of instances) {
+      placements.set(i.templateId, (placements.get(i.templateId) ?? 0) + 1)
+      if (preferredRoutineId && i.routineId === preferredRoutineId) {
+        inRoutine.set(i.templateId, (inRoutine.get(i.templateId) ?? 0) + 1)
+      }
+    }
+
+    const byName = new Map<string, Template[]>()
+    for (const t of templates) {
+      const key = activityKey(t.name)
+      byName.set(key, [...(byName.get(key) ?? []), t])
+    }
+
+    for (const sharing of byName.values()) {
+      if (sharing.length < 2) continue
+      groups++
+
+      const keeper = [...sharing].sort((a, b) =>
+        (inRoutine.get(b.id) ?? 0) - (inRoutine.get(a.id) ?? 0)
+        || (placements.get(b.id) ?? 0) - (placements.get(a.id) ?? 0)
+        || a.sortIndex - b.sortIndex,
+      )[0]!
+
+      for (const loser of sharing) {
+        if (loser.id === keeper.id) continue
+        for (const i of instances.filter((x) => x.templateId === loser.id)) {
+          await db.instances.update(i.id, touched({ templateId: keeper.id }))
+          movedInstances++
+        }
+        await db.templates.update(loser.id, touched({ deletedAt: now() }))
+        removed++
+      }
+    }
+  })
+
+  return { groups, removed, movedInstances }
+}
+
 export async function deleteTemplate(id: string): Promise<void> {
   await requireTemplate(id)
   const deletedAt = now()

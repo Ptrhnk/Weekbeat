@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { AlignJustify, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import { seedEnabled, seedIfEmpty } from '@/data/seed'
@@ -354,16 +354,6 @@ export function App() {
           onOpenOverview={() => open({ kind: 'routine-overview' })}
         >
           <SyncControl state={syncState} />
-          <div className="routine-bar__toggles">
-            <button
-              type="button"
-              className="routine-bar__toggle"
-              aria-pressed={zebra}
-              onClick={() => setZebra(!zebra)}
-            >
-              Zebra
-            </button>
-          </div>
         </RoutineSwitcher>
         {/* The bar stays put; the palette and the grid each scroll on their own. */}
         <div
@@ -378,6 +368,7 @@ export function App() {
             <TemplatePalette
               templates={templates}
               instances={instances}
+              routineId={routine.id}
               collapsed={paletteCollapsed}
               editingTemplateId={editingTemplateId}
               onEdit={(templateId) => open({ kind: 'template', templateId })}
@@ -450,6 +441,18 @@ export function App() {
           }}
         />
       </main>
+      {/* Out of the bar: a view preference, not a routine control, and the bar
+          has no room for it beside the account. */}
+      <button
+        type="button"
+        className={`zebra-toggle${zebra ? ' zebra-toggle--on' : ''}`}
+        aria-pressed={zebra}
+        aria-label="Zebra bands"
+        title="Zebra bands"
+        onClick={() => setZebra(!zebra)}
+      >
+        <AlignJustify size={16} />
+      </button>
       {lasso.marquee}
       <Overlays routine={routine} routines={routines} templates={templates} instances={instances} />
       {syncState.pendingClaim && (

@@ -4,6 +4,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { fileURLToPath, URL } from 'node:url'
 
 export default defineConfig({
+  // Baked in at build time so a deployed page can say which build it is.
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   server: {
     // Allow the quick-tunnel host used for phone demos (cloudflared/ngrok).
     allowedHosts: ['.trycloudflare.com', '.ngrok-free.app', '.ngrok.app'],

@@ -20,10 +20,19 @@ export function SyncControl({ state }: { state: SyncState }) {
     // Naming the account matters on a shared machine: "Synced" alone does not
     // say whose library you are about to edit.
     const who = state.session.user.email ?? 'Signed in'
+    // GitHub supplies avatar_url, Google picture; neither is guaranteed, so the
+    // initial stands in rather than leaving a hole.
+    const meta = state.session.user.user_metadata as { avatar_url?: string; picture?: string } | undefined
+    const avatar = meta?.avatar_url ?? meta?.picture ?? null
+
     return (
       <div className="sync-control">
         <span className="sync-control__ok" title={`Synced as ${who}`}>
-          <span className="sync-control__dot" aria-hidden>●</span>
+          {avatar
+            ? <img className="sync-control__avatar" src={avatar} alt="" width={20} height={20} />
+            : <span className="sync-control__avatar sync-control__avatar--none" aria-hidden>
+                {who.charAt(0).toUpperCase()}
+              </span>}
           <span className="sync-control__who">{who}</span>
         </span>
         <button

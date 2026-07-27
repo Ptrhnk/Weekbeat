@@ -291,3 +291,12 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 /* Larger icon choices. */
 .icon-grid { grid-template-columns: repeat(7, 1fr); }
 .icon-grid__icon { padding: 6px 0; font-size: 20px; }
+
+/* Offered only while duplicates exist, so it reads as a prompt rather than a
+   permanent control. */
+.palette__merge {
+  padding: 5px 8px; cursor: pointer; font-size: 11px;
+  border: 1px dashed var(--accent); border-radius: 6px;
+  background: none; color: var(--accent);
+}
+.palette__merge:hover { background: var(--surface-2); }

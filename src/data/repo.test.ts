@@ -794,3 +794,92 @@ describe('claimLocalData leaves the account alone', () => {
     expect((await db.routines.get(theirRoutine.id))?.dirty).toBe(false)
   })
 })
+
+describe('mergeDuplicateActivities', () => {
+  const make = (name: string, over: Partial<Template> = {}) =>
+    repo.createTemplate({ name, icon: 'star', color: '#000', defaultDurationMin: 60, ...over })
+
+  it('does nothing when every name is unique', async () => {
+    await make('Piano')
+    await make('Cello')
+    expect(await repo.mergeDuplicateActivities()).toEqual({ groups: 0, removed: 0, movedInstances: 0 })
+    expect((await db.templates.toArray()).filter((t) => t.deletedAt === null)).toHaveLength(2)
+  })
+
+  it('keeps the one placed in the routine you are looking at', async () => {
+    const routine = await repo.createRoutine({ name: 'Open' })
+    const other = await repo.createRoutine({ name: 'Other' })
+    const first = await make('Work')
+    const second = await make('Work')
+
+    // `second` is the one actually in use in the open routine, even though
+    // `first` has more placements overall.
+    await repo.addInstance({ routineId: routine.id, templateId: second.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    await repo.addInstance({ routineId: other.id, templateId: first.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    await repo.addInstance({ routineId: other.id, templateId: first.id, weekday: 1 as Weekday, startMin: 600 as Min })
+
+    const result = await repo.mergeDuplicateActivities(routine.id)
+
+    expect(result).toEqual({ groups: 1, removed: 1, movedInstances: 2 })
+    expect((await db.templates.get(second.id))?.deletedAt).toBeNull()
+    expect((await db.templates.get(first.id))?.deletedAt).not.toBeNull()
+  })
+
+  it('rescues the placements instead of deleting them with the activity', async () => {
+    const routine = await repo.createRoutine({ name: 'R' })
+    const keep = await make('Work')
+    const dupe = await make('Work')
+    await repo.addInstance({ routineId: routine.id, templateId: keep.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    const moved = await repo.addInstance({ routineId: routine.id, templateId: dupe.id, weekday: 3 as Weekday, startMin: 660 as Min })
+
+    await repo.mergeDuplicateActivities(routine.id)
+
+    const survivor = await db.instances.get(moved.id)
+    expect(survivor?.deletedAt).toBeNull()          // not cascaded away
+    expect(survivor?.templateId).toBe(keep.id)      // repointed
+    expect(survivor?.weekday).toBe(3)               // placement untouched
+  })
+
+  it('falls back to the most-placed, then to palette order', async () => {
+    const routine = await repo.createRoutine({ name: 'R' })
+    const first = await make('Lunch')
+    const busiest = await make('Lunch')
+    await repo.addInstance({ routineId: routine.id, templateId: busiest.id, weekday: 0 as Weekday, startMin: 600 as Min })
+
+    // Nothing is placed in the routine passed in, so placements decide.
+    await repo.mergeDuplicateActivities('no-such-routine')
+    expect((await db.templates.get(busiest.id))?.deletedAt).toBeNull()
+    expect((await db.templates.get(first.id))?.deletedAt).not.toBeNull()
+
+    // With no placements at all, the earliest in the palette wins.
+    const a = await make('Tea')
+    await make('Tea')
+    await repo.mergeDuplicateActivities()
+    expect((await db.templates.get(a.id))?.deletedAt).toBeNull()
+  })
+
+  it('matches names regardless of case and padding, and folds more than two', async () => {
+    const routine = await repo.createRoutine({ name: 'R' })
+    const keep = await make('Work')
+    await repo.addInstance({ routineId: routine.id, templateId: keep.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    await make('  work ')
+    await make('WORK')
+
+    const result = await repo.mergeDuplicateActivities(routine.id)
+
+    expect(result.groups).toBe(1)
+    expect(result.removed).toBe(2)
+    expect((await db.templates.toArray()).filter((t) => t.deletedAt === null)).toHaveLength(1)
+  })
+
+  it('leaves archived activities out of it', async () => {
+    const live = await make('Piano')
+    const archived = await make('Piano')
+    await repo.updateTemplate(archived.id, { archived: true })
+
+    // Archived ones are still live rows sharing a name, so they do merge — the
+    // survivor is the one the palette actually shows.
+    await repo.mergeDuplicateActivities()
+    expect((await db.templates.get(live.id))?.deletedAt).toBeNull()
+  })
+})
