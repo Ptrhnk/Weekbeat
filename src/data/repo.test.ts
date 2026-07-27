@@ -746,3 +746,51 @@ describe('claimLocalData', () => {
     expect((await db.templates.toArray()).every((t) => t.deletedAt === null)).toBe(true)
   })
 })
+
+describe('claimLocalData leaves the account alone', () => {
+  it('touches nothing outside the snapshot', async () => {
+    // What the account already had, delivered by a pull.
+    const theirRoutine = { ...(await repo.createRoutine({ name: 'Theirs' })), dirty: false }
+    await db.routines.put(theirRoutine)
+    const theirTemplate = await repo.createTemplate({ name: 'Cello', icon: 'x', color: '#000', defaultDurationMin: 60 })
+    await db.templates.update(theirTemplate.id, { dirty: false })
+    const theirInstance = await repo.addInstance({
+      routineId: theirRoutine.id, templateId: theirTemplate.id, weekday: 1 as Weekday, startMin: 600 as Min,
+    })
+    await db.instances.update(theirInstance.id, { dirty: false })
+
+    // Claiming with an empty scope must be a no-op: this is the shape that
+    // previously re-keyed and re-uploaded the account's own library.
+    await repo.claimLocalData({ routines: [], templates: [], instances: [] })
+
+    expect((await db.routines.get(theirRoutine.id))?.publicToken).toBe(theirRoutine.publicToken)
+    expect(await db.templates.get(theirTemplate.id)).toBeDefined()
+    expect(await db.instances.get(theirInstance.id)).toBeDefined()
+    // Still clean — nothing was marked for pushing back up.
+    expect((await db.routines.get(theirRoutine.id))?.dirty).toBe(false)
+    expect((await db.templates.get(theirTemplate.id))?.dirty).toBe(false)
+    expect((await db.instances.get(theirInstance.id))?.dirty).toBe(false)
+    expect(await db.routines.count()).toBe(1)
+    expect(await db.templates.count()).toBe(1)
+    expect(await db.instances.count()).toBe(1)
+  })
+
+  it('claims only the snapshot when both libraries are present', async () => {
+    const { routine, template } = await fixture()
+    await repo.addInstance({
+      routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+    const mine = await repo.snapshotLocalIds()
+
+    // The account's rows arrive afterwards.
+    const theirRoutine = await repo.createRoutine({ name: 'Theirs' })
+    await db.routines.update(theirRoutine.id, { dirty: false })
+
+    await repo.claimLocalData(mine)
+
+    // Two routines: theirs untouched, mine re-keyed. Not four.
+    expect(await db.routines.count()).toBe(2)
+    expect((await db.routines.get(theirRoutine.id))?.publicToken).toBe(theirRoutine.publicToken)
+    expect((await db.routines.get(theirRoutine.id))?.dirty).toBe(false)
+  })
+})

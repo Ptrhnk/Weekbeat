@@ -41,6 +41,16 @@ const forgetClaim = (userId: string) => localStorage.removeItem(claimKey(userId)
 export function useSync(changeSignal: unknown[]): SyncState {
   const [session, setSession] = useState<Session | null>(null)
   const [pendingClaim, setPendingClaim] = useState<PendingClaim | null>(null)
+  /**
+   * Whether the claim question has been answered for this session. Starts false
+   * and gates syncing, because the check is asynchronous: without it the first
+   * sync fires in the same commit the session appears, pushing anonymous rows
+   * before anyone is asked — and pulling the account's library on top, so the
+   * claim then re-keys and re-uploads the account's own rows as well.
+   */
+  const [claimChecked, setClaimChecked] = useState(false)
+  /** Taken when the claim is detected, before any pull can add to it. */
+  const claimScope = useRef<repo.LocalSnapshot | null>(null)
   const running = useRef(false)
 
   useEffect(() => {
@@ -73,18 +83,24 @@ export function useSync(changeSignal: unknown[]): SyncState {
    * anonymous library is asked about again.
    */
   useEffect(() => {
-    if (!session) { setPendingClaim(null); return }
-    if (claimSettled(session.user.id)) { setPendingClaim(null); return }
+    if (!session) { setPendingClaim(null); setClaimChecked(false); claimScope.current = null; return }
+    if (claimSettled(session.user.id)) { setPendingClaim(null); setClaimChecked(true); return }
 
     let cancelled = false
-    void repo.countLocalData().then((counts) => {
+    void (async () => {
+      const counts = await repo.countLocalData()
+      // Recorded now, before the account's own rows can arrive. Snapshotting at
+      // resolve time would sweep them in and re-key the account's library too.
+      const scope = await repo.snapshotLocalIds()
       if (cancelled) return
       const found = counts.routines > 0 || counts.activities > 0
       // Nothing to claim is itself an answer; settle it so an empty device does
       // not re-check on every reload.
       if (!found) settleClaim(session.user.id)
+      claimScope.current = found ? scope : null
       setPendingClaim(found ? counts : null)
-    })
+      setClaimChecked(true)
+    })()
     return () => { cancelled = true }
   }, [session])
 
@@ -100,7 +116,7 @@ export function useSync(changeSignal: unknown[]): SyncState {
     // Pull before reconciling, and reconcile before pushing. Pushing first
     // would upload a duplicate of every activity the account already has —
     // by the time its library arrived there would be nothing left to merge.
-    const mine = await repo.snapshotLocalIds()
+    const mine = claimScope.current ?? await repo.snapshotLocalIds()
     try {
       await pullOnly(supabaseBackend(supabase, session.user.id), session.user.id)
     } catch {
@@ -112,24 +128,27 @@ export function useSync(changeSignal: unknown[]): SyncState {
     setPendingClaim(null)
   }, [session])
 
+  /** Nothing leaves the device until the claim question has an answer. */
+  const readyToSync = session !== null && claimChecked && pendingClaim === null
+
   // Mount (once signed in), window focus, and a 5-minute heartbeat. Held while
   // a claim is outstanding so nothing is pushed before the user has said so.
   useEffect(() => {
-    if (!session || pendingClaim) return
+    if (!readyToSync) return
     void syncNow()
     const onFocus = () => void syncNow()
     window.addEventListener('focus', onFocus)
     const timer = window.setInterval(() => void syncNow(), 5 * 60 * 1000)
     return () => { window.removeEventListener('focus', onFocus); window.clearInterval(timer) }
-  }, [session, pendingClaim, syncNow])
+  }, [readyToSync, syncNow])
 
   // Debounced ~2s after any local write (the live-query arrays are the signal).
   useEffect(() => {
-    if (!session || pendingClaim) return
+    if (!readyToSync) return
     const id = window.setTimeout(() => void syncNow(), 2000)
     return () => window.clearTimeout(id)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [session, pendingClaim, ...changeSignal])
+  }, [readyToSync, ...changeSignal])
 
   const signIn = useCallback(async (email: string) => {
     if (!supabase) return { error: 'Sync is not configured.' }
