@@ -29,7 +29,7 @@ describe('ClaimDialog', () => {
     expect(onResolve).toHaveBeenCalledWith(true)
 
     rerender(<ClaimDialog claim={{ routines: 1, activities: 0 }} onResolve={onResolve} />)
-    await userEvent.click(screen.getByRole('button', { name: /discard it/i }))
+    await userEvent.click(screen.getByRole('button', { name: /don't add it/i }))
     expect(onResolve).toHaveBeenCalledWith(false)
   })
 

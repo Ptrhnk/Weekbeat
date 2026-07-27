@@ -107,7 +107,15 @@ export function useSync(changeSignal: unknown[]): SyncState {
   const resolveClaim = useCallback(async (keep: boolean) => {
     if (!supabase || !session) return
     if (!keep) {
+      // Only this device's sketch goes — nothing of the account's is local yet,
+      // since syncing is held until now. Pull before dropping the dialog, or
+      // the screen sits empty and reads as though the account was wiped too.
       await repo.clearLocalData()
+      try {
+        await pullOnly(supabaseBackend(supabase, session.user.id), session.user.id)
+      } catch {
+        // Offline: the account's rows arrive on the next successful sync.
+      }
       settleClaim(session.user.id)
       setPendingClaim(null)
       return

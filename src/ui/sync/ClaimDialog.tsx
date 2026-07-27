@@ -1,10 +1,11 @@
+import { useState } from 'react'
 import type { PendingClaim } from '@/app/useSync'
 import './sync.css'
 
 export type ClaimDialogProps = {
   claim: PendingClaim
   /** True keeps the local work and syncs it up; false discards it first. */
-  onResolve: (keep: boolean) => void
+  onResolve: (keep: boolean) => void | Promise<void>
 }
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
@@ -18,6 +19,16 @@ const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : 
  * and both answers are a decision.
  */
 export function ClaimDialog({ claim, onResolve }: ClaimDialogProps) {
+  // Both answers fetch the account's library before the planner appears, which
+  // takes a moment; without this the dialog looks unresponsive and is pressable
+  // twice.
+  const [busy, setBusy] = useState(false)
+  async function answer(keep: boolean) {
+    if (busy) return
+    setBusy(true)
+    try { await onResolve(keep) } finally { setBusy(false) }
+  }
+
   const parts = [
     claim.routines > 0 ? count(claim.routines, 'routine', 'routines') : null,
     claim.activities > 0 ? count(claim.activities, 'activity', 'activities') : null,
@@ -34,15 +45,18 @@ export function ClaimDialog({ claim, onResolve }: ClaimDialogProps) {
         </p>
 
         <div className="claim__actions">
-          <button type="button" className="claim__keep" onClick={() => onResolve(true)}>
-            Add to my account
+          <button type="button" className="claim__keep" disabled={busy} onClick={() => void answer(true)}>
+            {busy ? 'Working…' : 'Add to my account'}
           </button>
-          <button type="button" className="claim__discard" onClick={() => onResolve(false)}>
-            Discard it
+          <button type="button" className="claim__discard" disabled={busy} onClick={() => void answer(false)}>
+            Don't add it
           </button>
         </div>
 
-        <p className="claim__note">Discarding cannot be undone — it was never saved anywhere else.</p>
+        <p className="claim__note">
+          Either way your account keeps everything already in it. Not adding
+          discards only this device's copy, which was never saved anywhere else.
+        </p>
       </div>
     </div>
   )
