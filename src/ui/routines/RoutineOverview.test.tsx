@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
@@ -35,6 +36,44 @@ function renderOverview(props: Partial<Parameters<typeof RoutineOverview>[0]> = 
     />,
   )
 }
+
+describe('importing a routine file', () => {
+  /** Stands in for the OS file picker: hands the input a File and fires change. */
+  async function pick(text: string) {
+    const input = screen.getByLabelText('Import routine') as HTMLInputElement
+    await userEvent.upload(input, new File([text], 'week.weekbeat.json', { type: 'application/json' }))
+  }
+
+  const file = JSON.stringify({
+    format: 'weekbeat.routine',
+    version: 1,
+    routine: { name: 'Imported week' },
+    activities: [{ name: 'Run' }],
+    placements: [{ activity: 0, weekday: 0, startMin: 540, durationMin: 30 }],
+  })
+
+  it('adds the routine, switches to it and closes', async () => {
+    const onClose = vi.fn()
+    renderOverview({ onClose })
+    await pick(file)
+
+    await waitFor(async () => {
+      const added = (await db.routines.toArray()).find((r) => r.name === 'Imported week')
+      expect(added?.isActive).toBe(true)
+    })
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('says what a bad file was, and adds nothing', async () => {
+    const before = await db.routines.count()
+    renderOverview()
+    await pick('this is not json')
+
+    // The toast itself lives at the app root; the overview only raises it.
+    await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/not JSON/))
+    expect(await db.routines.count()).toBe(before)
+  })
+})
 
 describe('RoutineOverview', () => {
   it('shows a tile per routine and marks the active one', async () => {

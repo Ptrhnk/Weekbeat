@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
@@ -46,10 +46,38 @@ describe('AboutDialog', () => {
         .toBeInTheDocument())
   })
 
-  it('lists the shortcuts, which nothing else in the app advertises', async () => {
+  it('keeps the shortcuts on their own tab, out of the way', async () => {
     await renderAbout()
+    expect(screen.queryByText('Alt-drag a block')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Shortcuts' }))
     expect(screen.getByText('Alt-drag a block')).toBeInTheDocument()
     expect(screen.getByText('Undo / redo')).toBeInTheDocument()
+    // The build stamp belongs to the other tab and steps aside for them.
+    expect(screen.queryByText('Build')).not.toBeInTheDocument()
+  })
+
+  it('opens straight onto the shortcuts when asked', async () => {
+    render(<AboutDialog onClose={vi.fn()} tab="shortcuts" />)
+    expect(screen.getByText('Alt-drag a block')).toBeInTheDocument()
+  })
+
+  it('offers the install once the browser says it can', async () => {
+    await renderAbout()
+    expect(screen.queryByRole('button', { name: 'Install Weekbeat' })).not.toBeInTheDocument()
+
+    const prompt = vi.fn(async () => {})
+    const event = Object.assign(new Event('beforeinstallprompt'), {
+      prompt, userChoice: Promise.resolve({ outcome: 'accepted' as const }),
+    })
+    await act(async () => { window.dispatchEvent(event) })
+
+    await userEvent.click(screen.getByRole('button', { name: 'Install Weekbeat' }))
+    expect(prompt).toHaveBeenCalled()
+    // Single-use: the accepted prompt cannot be offered again.
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Install Weekbeat' })).not.toBeInTheDocument())
+    expect(screen.getByText('Installed on this device.')).toBeInTheDocument()
   })
 
   it('closes on the button and on the backdrop', async () => {

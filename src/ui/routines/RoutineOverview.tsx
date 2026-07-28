@@ -1,8 +1,10 @@
 import { X } from 'lucide-react'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
+import { useUi } from '@/app/store'
 import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
 import * as repo from '@/data/repo'
+import { RoutineFileError, parseRoutineFile } from '@/data/routineFile'
 import {
   ROUTINE_SORTS, ROUTINE_SORT_LABELS, isRoutineSort,
 } from '@/domain/routineSort'
@@ -31,6 +33,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   const templatesById = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates])
   const [sort, setSort] = usePersistentChoice('calendizer:routineSort', 'newest', isRoutineSort)
   const groups = useMemo(() => groupRoutinesBySeason(routines, sort), [routines, sort])
+  const showToast = useUi((s) => s.showToast)
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -39,6 +42,23 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [onClose])
+
+  // Import lives here rather than in a routine's own settings: it makes a
+  // routine, so it belongs next to New.
+  const fileInput = useRef<HTMLInputElement>(null)
+  async function importFile(file: File) {
+    try {
+      const parsed = parseRoutineFile(await file.text())
+      const result = await repo.importRoutineFile(parsed)
+      const activities = result.added > 0
+        ? `${result.added} new activit${result.added === 1 ? 'y' : 'ies'}`
+        : 'no new activities'
+      showToast(`Imported ${result.routine.name} — ${result.placements} placements, ${activities}`)
+      onClose()
+    } catch (e) {
+      showToast(e instanceof RoutineFileError ? e.message : 'That routine could not be imported.')
+    }
+  }
 
   async function activate(routineId: string) {
     if (routineId !== activeId) await repo.setActiveRoutine(routineId)
@@ -71,6 +91,20 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
           </div>
 
           <button type="button" onClick={onNew}>+ New</button>
+          <button type="button" onClick={() => fileInput.current?.click()}>Import</button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/json,.json"
+            aria-label="Import routine"
+            className="routine-overview__file"
+            onChange={(event) => {
+              const picked = event.target.files?.[0]
+              // Cleared so picking the same file twice fires change both times.
+              event.target.value = ''
+              if (picked) void importFile(picked)
+            }}
+          />
           <button type="button" aria-label="Close routines" onClick={onClose}>
             <X size={16} />
           </button>

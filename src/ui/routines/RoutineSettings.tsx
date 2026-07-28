@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { usePhoneLayout } from '@/app/useMediaQuery'
 import * as repo from '@/data/repo'
+import { routineFileName } from '@/data/routineFile'
 import { SEASON_LABELS, routineSeason, seasonOrder } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
 import { type Min, type Routine, type Season, type SuggesterMode } from '@/domain/types'
@@ -55,14 +56,24 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [name])
 
-  async function exportIcs() {
-    const ics = await repo.routineIcs(routine.id)
-    const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }))
+  function download(text: string, type: string, filename: string) {
+    const url = URL.createObjectURL(new Blob([text], { type }))
     const a = document.createElement('a')
     a.href = url
-    a.download = `${routine.name || 'routine'}.ics`
+    a.download = filename
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  async function exportIcs() {
+    download(await repo.routineIcs(routine.id), 'text/calendar', `${routine.name || 'routine'}.ics`)
+  }
+
+  // The .ics is for subscribing to; this is the one that can come back — it
+  // carries the activities and the day bounds, which calendar events cannot.
+  async function exportJson() {
+    const file = await repo.exportRoutineFile(routine.id)
+    download(JSON.stringify(file, null, 2), 'application/json', routineFileName(routine.name))
   }
 
   function onPanelPointerDown(event: ReactPointerEvent<HTMLElement>) {
@@ -171,6 +182,7 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
           )}
 
           <div className="popover__actions">
+            <button type="button" onClick={exportJson}>Export</button>
             <button type="button" onClick={exportIcs}>Export .ics</button>
             {canDelete && (
               <button type="button" className="popover__danger" onClick={onDelete}>

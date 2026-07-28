@@ -113,7 +113,7 @@ function Overlays({
     )
   }
   if (editing.kind === 'about') {
-    return <AboutDialog onClose={close} />
+    return <AboutDialog onClose={close} tab={editing.tab} />
   }
   if (editing.kind === 'routine-settings') {
     return (

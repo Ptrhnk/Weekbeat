@@ -1,11 +1,16 @@
 import { useEffect, useState } from 'react'
 import * as repo from '@/data/repo'
 import { MODIFIER_LABEL } from '@/ui/common/useModifierKey'
+import { useInstallPrompt } from '@/ui/common/useInstallPrompt'
 import './about.css'
 
 export type AboutDialogProps = {
   onClose: () => void
+  /** Which tab opens first — the shortcuts are reachable directly. */
+  tab?: AboutTab
 }
+
+export type AboutTab = 'about' | 'shortcuts'
 
 /** "28 Jul 2026, 00:41" — a full stamp; the modal has room the bar did not. */
 export function buildStamp(iso: string = __BUILD_TIME__): string {
@@ -20,7 +25,7 @@ export function buildStamp(iso: string = __BUILD_TIME__): string {
  *  them, and this is the one screen a user opens out of curiosity. */
 const SHORTCUTS: [string, string][] = [
   ['Drag an activity onto the week', 'Place it'],
-  [`Alt-drag a block`, 'Duplicate instead of move'],
+  ['Alt-drag a block', 'Duplicate instead of move'],
   [`${MODIFIER_LABEL}-click an empty slot`, 'New activity there'],
   [`${MODIFIER_LABEL}-click blocks`, 'Add to the selection'],
   ['Shift-click a block', 'Select the range'],
@@ -32,9 +37,12 @@ const SHORTCUTS: [string, string][] = [
   ['Esc', 'Close a panel, drop the selection'],
 ]
 
-/** Logo, what the app is, which build you are looking at, and how to drive it. */
-export function AboutDialog({ onClose }: AboutDialogProps) {
+/** Logo, what the app is, which build you are looking at — and, on its own tab,
+ *  how to drive it. */
+export function AboutDialog({ onClose, tab: initialTab = 'about' }: AboutDialogProps) {
+  const [tab, setTab] = useState<AboutTab>(initialTab)
   const [counts, setCounts] = useState<{ routines: number; activities: number } | null>(null)
+  const install = useInstallPrompt()
   useEffect(() => { void repo.countLocalData().then(setCounts) }, [])
 
   return (
@@ -53,36 +61,72 @@ export function AboutDialog({ onClose }: AboutDialogProps) {
           </div>
         </div>
 
-        <p className="about__blurb">
-          A planner for the week you live over and over, not a calendar of one-off
-          events. Everything is kept on this device; signing in syncs it across the
-          ones you use.
-        </p>
-
-        <dl className="about__facts">
-          <dt>Build</dt>
-          <dd>
-            <span title={new Date(__BUILD_TIME__).toISOString()}>{buildStamp()}</span>
-            {' · '}
-            <code>{__BUILD_COMMIT__}</code>
-          </dd>
-          <dt>Your data</dt>
-          <dd>
-            {counts
-              ? `${counts.routines} routine${counts.routines === 1 ? '' : 's'} · ${counts.activities} activit${counts.activities === 1 ? 'y' : 'ies'}`
-              : '…'}
-          </dd>
-        </dl>
-
-        <h3 className="about__subhead">Shortcuts</h3>
-        <dl className="about__keys">
-          {SHORTCUTS.map(([keys, what]) => (
-            <div key={keys}>
-              <dt>{keys}</dt>
-              <dd>{what}</dd>
-            </div>
+        <div className="settings__tabs" role="tablist" aria-label="About">
+          {(['about', 'shortcuts'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              id={`about-tab-${value}`}
+              aria-selected={tab === value}
+              aria-controls={`about-panel-${value}`}
+              className={`settings__tab${tab === value ? ' settings__tab--on' : ''}`}
+              onClick={() => setTab(value)}
+            >
+              {value === 'about' ? 'About' : 'Shortcuts'}
+            </button>
           ))}
-        </dl>
+        </div>
+
+        {tab === 'about' ? (
+          <div role="tabpanel" id="about-panel-about" aria-labelledby="about-tab-about">
+            <p className="about__blurb">
+              A planner for the week you live over and over, not a calendar of one-off
+              events. Everything is kept on this device; signing in syncs it across the
+              ones you use.
+            </p>
+
+            <dl className="about__facts">
+              <dt>Build</dt>
+              <dd>
+                <span title={new Date(__BUILD_TIME__).toISOString()}>{buildStamp()}</span>
+                {' · '}
+                <code>{__BUILD_COMMIT__}</code>
+              </dd>
+              <dt>Your data</dt>
+              <dd>
+                {counts
+                  ? `${counts.routines} routine${counts.routines === 1 ? '' : 's'} · ${counts.activities} activit${counts.activities === 1 ? 'y' : 'ies'}`
+                  : '…'}
+              </dd>
+            </dl>
+
+            {/* Installing is what turns this from a tab into an app icon that
+                opens offline; nothing else in the UI mentions it. */}
+            {install.kind === 'available' && (
+              <button type="button" className="about__install" onClick={() => void install.install()}>
+                Install Weekbeat
+              </button>
+            )}
+            {install.kind === 'manual' && (
+              <p className="about__hint">
+                To install: tap Share, then <strong>Add to Home Screen</strong>.
+              </p>
+            )}
+            {install.kind === 'installed' && <p className="about__hint">Installed on this device.</p>}
+          </div>
+        ) : (
+          <div role="tabpanel" id="about-panel-shortcuts" aria-labelledby="about-tab-shortcuts">
+            <dl className="about__keys">
+              {SHORTCUTS.map(([keys, what]) => (
+                <div key={keys}>
+                  <dt>{keys}</dt>
+                  <dd>{what}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
 
         <div className="popover__actions">
           <button type="button" onClick={onClose} autoFocus>Close</button>

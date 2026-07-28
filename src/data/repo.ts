@@ -5,6 +5,7 @@ import { SLOT } from '@/domain/time'
 import type { Instance, Min, Routine, Season, Template, Weekday } from '@/domain/types'
 import { db } from './db'
 import { serializeRoutineICS } from './ics'
+import { serializeRoutineFile, type RoutineFile } from './routineFile'
 
 const now = () => Date.now()
 const newId = () => crypto.randomUUID()
@@ -509,6 +510,116 @@ export async function routineIcs(id: string): Promise<string> {
   const templatesById = new Map(templates.map((t) => [t.id, t]))
   const instances = await liveInstances(id)
   return serializeRoutineICS(routine, instances, templatesById)
+}
+
+/** One routine as a portable file — see `routineFile.ts` for what travels. */
+export async function exportRoutineFile(id: string): Promise<RoutineFile> {
+  const routine = await requireRoutine(id)
+  const [templates, instances] = await Promise.all([db.templates.toArray(), liveInstances(id)])
+  return serializeRoutineFile(routine, templates.filter((t) => t.deletedAt === null), instances)
+}
+
+export type RoutineImport = {
+  routine: Routine
+  /** Activities the library already had under this name, reused rather than duplicated. */
+  merged: number
+  /** Activities the file brought that the library did not have. */
+  added: number
+  placements: number
+}
+
+/**
+ * Add an imported routine to this device, switching to it.
+ *
+ * The file's activities are matched against the library by name — the same rule
+ * the account claim uses — so importing a week that shares "Lunch" with the
+ * library places against the existing Lunch instead of growing a second one.
+ * Where a name is new the activity is created, archived flag and all: a file
+ * that places an activity the user has since archived should still open.
+ *
+ * Nothing is overwritten. An import always makes a new routine, even when one
+ * of the same name is already here, because two weeks called "Summer" are
+ * plausibly different weeks; the name is suffixed rather than reused.
+ */
+export async function importRoutineFile(file: RoutineFile): Promise<RoutineImport> {
+  let merged = 0
+  let added = 0
+  let routine!: Routine
+  let placements = 0
+
+  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+    const [allRoutines, allTemplates] = await Promise.all([db.routines.toArray(), db.templates.toArray()])
+    const liveTemplates = allTemplates.filter((t) => t.deletedAt === null)
+    const byName = new Map(liveTemplates.map((t) => [activityKey(t.name), t.id]))
+    let sortIndex = liveTemplates.reduce((max, t) => Math.max(max, t.sortIndex ?? -1), -1) + 1
+
+    // Index in the file → template id in this library.
+    const fresh: Template[] = []
+    const templateIds = file.activities.map((activity) => {
+      const existing = byName.get(activityKey(activity.name))
+      if (existing) { merged++; return existing }
+      const template: Template = {
+        id: newId(),
+        name: activity.name,
+        icon: activity.icon,
+        color: activity.color,
+        defaultDurationMin: activity.defaultDurationMin,
+        archived: activity.archived,
+        sortIndex: sortIndex++,
+        ...touched({}),
+        deletedAt: null,
+      }
+      // Registered as we go, so a file listing the same name twice lands on one row.
+      byName.set(activityKey(activity.name), template.id)
+      added++
+      fresh.push(template)
+      return template.id
+    })
+    await db.templates.bulkAdd(fresh)
+
+    const taken = new Set(allRoutines.filter((r) => r.deletedAt === null).map((r) => r.name))
+    let name = file.routine.name
+    for (let n = 2; taken.has(name); n++) name = `${file.routine.name} (${n})`
+
+    routine = {
+      id: newId(),
+      name,
+      timezone: file.routine.timezone,
+      dayStart: file.routine.dayStart as Min,
+      dayEnd: file.routine.dayEnd as Min,
+      dayOverrides: file.routine.dayOverrides,
+      suggesterMode: file.routine.suggesterMode,
+      season: file.routine.season ?? currentSeason(),
+      publicToken: newToken(),
+      isActive: true,
+      // Made now, on this device: the file's own dates describe the export, not
+      // a routine this library has ever had.
+      createdAt: now(),
+      lastUsedAt: now(),
+      ...touched({}),
+      deletedAt: null,
+    }
+    for (const other of allRoutines) {
+      if (other.isActive) await db.routines.update(other.id, touched({ isActive: false }))
+    }
+    await db.routines.add(routine)
+
+    const instances: Instance[] = file.placements.map((p) => ({
+      id: newId(),
+      routineId: routine.id,
+      templateId: templateIds[p.activity]!,
+      weekday: p.weekday as Weekday,
+      startMin: p.startMin as Min,
+      durationMin: p.durationMin,
+      customDuration: p.customDuration,
+      ...touched({}),
+      deletedAt: null,
+    }))
+    await db.instances.bulkAdd(instances)
+    placements = instances.length
+  })
+
+  return { routine, merged, added, placements }
 }
 
 export async function deleteRoutine(id: string): Promise<void> {

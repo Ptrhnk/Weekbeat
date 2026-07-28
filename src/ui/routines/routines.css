@@ -126,6 +126,9 @@
 .settings__tab:hover { color: var(--fg); }
 .settings__tab--on { color: var(--fg); border-bottom-color: var(--accent); }
 
+/* The file picker is driven by the Import button; it never shows itself. */
+.routine-overview__file { display: none; }
+
 /* ---------------------------------------------------------------- sharing */
 
 .sharing__link + .sharing__link { margin-top: 8px; }

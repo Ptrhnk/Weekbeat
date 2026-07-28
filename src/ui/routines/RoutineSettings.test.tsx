@@ -102,6 +102,23 @@ describe('RoutineSettings', () => {
     click.mockRestore()
   })
 
+  it('exports the routine as a file that can come back', async () => {
+    ;(URL as unknown as { createObjectURL: () => string }).createObjectURL = () => 'blob:x'
+    ;(URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = () => {}
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    const spy = vi.spyOn(repo, 'exportRoutineFile')
+
+    view()
+    await userEvent.click(screen.getByRole('button', { name: 'Export' }))
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(routine.id))
+    // Named after the routine, not after the blob.
+    await waitFor(() => expect(click.mock.instances[0] as HTMLAnchorElement | undefined)
+      .toHaveAttribute('download', 'Summer 2026.weekbeat.json'))
+
+    spy.mockRestore()
+    click.mockRestore()
+  })
+
   it('moves the routine to the other season, saving immediately', async () => {
     view()
     // The seeded routine is a summer one.

@@ -11,7 +11,7 @@ type Editing =
   | { kind: 'routine-settings' }
   | { kind: 'new-routine' }
   | { kind: 'routine-overview' }
-  | { kind: 'about' }
+  | { kind: 'about'; tab?: 'about' | 'shortcuts' }
 
 /** The empty-slot target while the New Activity modal is open, so the grid can
  *  outline it and grow the outline as the modal's duration changes. */
