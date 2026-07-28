@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
+import { SEASON_LABELS, currentSeason } from '@/domain/season'
 import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
 import type { Routine, Template } from '@/domain/types'
@@ -255,13 +256,32 @@ describe('RoutineOverview sorting', () => {
   it('keeps both headings even when every routine is in one season', () => {
     // This is the state every existing library is in right after the v6
     // backfill, and it must still read as two sections.
-    routines = routines.map((r) => ({ ...r, season: 'winter' as const }))
+    const other = currentSeason() === 'summer' ? 'winter' : 'summer'
+    routines = routines.map((r) => ({ ...r, season: other }))
     renderOverview()
 
     const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)
     expect(headings).toEqual(['Summer', 'Winter'])
-    expect(screen.getByText('No summer routines yet.')).toBeInTheDocument()
+    // Everything sits in the other season, so the empty section is the one you
+    // are in — and that one offers the tile rather than a sentence.
+    expect(screen.queryByText(/No .* routines yet\./)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', {
+      name: `New ${SEASON_LABELS[currentSeason()].toLowerCase()} routine`,
+    })).toBeInTheDocument()
     expect(tileOrder()).toEqual(['Winter', 'Summer 2026'])
+  })
+
+  it('offers a new-routine tile under the season you are in, and only there', async () => {
+    const onNew = vi.fn()
+    renderOverview({ onNew })
+
+    const label = `New ${SEASON_LABELS[currentSeason()].toLowerCase()} routine`
+    const other = currentSeason() === 'summer' ? 'winter' : 'summer'
+    expect(screen.queryByRole('button', { name: `New ${SEASON_LABELS[other].toLowerCase()} routine` }))
+      .not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: label }))
+    expect(onNew).toHaveBeenCalled()
   })
 
   it('files a routine with no season under winter', () => {

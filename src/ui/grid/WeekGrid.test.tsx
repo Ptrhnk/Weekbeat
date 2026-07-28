@@ -1,9 +1,10 @@
 import { render, screen, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { ROW_HEIGHT } from './geometry'
+import { standoutInstances } from '@/domain/rhythm'
 import { WeekGrid } from './WeekGrid'
 
 let routine: Routine
@@ -127,5 +128,61 @@ describe('WeekGrid', () => {
     expect(outline.style.height).toBe(`${4 * ROW_HEIGHT}px`)
     // Only the targeted day carries an outline.
     expect(screen.queryByTestId('placement-outline-0')).not.toBeInTheDocument()
+  })
+})
+
+describe('reading the week', () => {
+  it('marks what falls outside the rhythm, and leaves the rhythm alone', async () => {
+    const routine = (await db.routines.toArray()).find((r) => r.isActive)!
+    const templates = await db.templates.toArray()
+    const instances = (await db.instances.toArray()).filter((i) => i.deletedAt === null)
+    const standout = standoutInstances(instances)
+    // The seed has both kinds; otherwise this proves nothing.
+    expect(standout.size).toBeGreaterThan(0)
+    expect(standout.size).toBeLessThan(instances.length)
+
+    render(<WeekGrid routine={routine} templates={templates} instances={instances} />)
+
+    for (const instance of instances) {
+      const block = screen.queryByTestId(`instance-${instance.id}`)
+      if (!block) continue
+      expect(block.className.includes('instance-block--standout')).toBe(standout.has(instance.id))
+    }
+  })
+
+  it('gives a block type in proportion to the time it covers', async () => {
+    const routine = (await db.routines.toArray()).find((r) => r.isActive)!
+    const templates = await db.templates.toArray()
+    const instances = (await db.instances.toArray()).filter((i) => i.deletedAt === null)
+    render(<WeekGrid routine={routine} templates={templates} instances={instances} />)
+
+    for (const instance of instances) {
+      const block = screen.queryByTestId(`instance-${instance.id}`)
+      if (!block) continue
+      const expected = instance.durationMin <= 30 ? 'sm' : instance.durationMin >= 120 ? 'lg' : 'md'
+      expect(block.className).toContain(`instance-block--${expected}`)
+    }
+  })
+})
+
+describe('the now chip', () => {
+  beforeEach(() => { vi.useFakeTimers() })
+  afterEach(() => { vi.useRealTimers() })
+
+  it('names the time in the gutter while now is on the board', async () => {
+    const routine = (await db.routines.toArray()).find((r) => r.isActive)!
+    // 14:30 in the routine's own zone, comfortably inside a 09:00–00:30 day.
+    vi.setSystemTime(new Date('2026-07-28T14:30:00+02:00'))
+
+    render(<WeekGrid routine={{ ...routine, timezone: 'Europe/Prague' }} templates={[]} instances={[]} />)
+    expect(screen.getByTestId('now-chip')).toHaveTextContent('14:30')
+  })
+
+  it('stays away when now falls outside the day', async () => {
+    const routine = (await db.routines.toArray()).find((r) => r.isActive)!
+    vi.setSystemTime(new Date('2026-07-28T04:00:00+02:00')) // before the day opens
+
+    render(<WeekGrid routine={{ ...routine, timezone: 'Europe/Prague' }} templates={[]} instances={[]} />)
+    expect(screen.queryByTestId('now-chip')).not.toBeInTheDocument()
   })
 })

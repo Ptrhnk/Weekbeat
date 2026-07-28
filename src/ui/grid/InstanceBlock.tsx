@@ -20,6 +20,8 @@ export type BlockProps = {
   pulsing?: boolean
   selected?: boolean
   moving?: boolean
+  /** Not part of the week's rhythm — see domain/rhythm.ts. Drawn to be found. */
+  standout?: boolean
   onSelect?: (instanceId: string) => void
   onAdditiveSelect?: (instanceId: string) => void
   onRangeSelect?: (instanceId: string) => void
@@ -27,7 +29,7 @@ export type BlockProps = {
 
 export function InstanceBlock({
   instance, template, bounds, lane, lanes,
-  editing, pulsing, selected, moving, onSelect, onAdditiveSelect, onRangeSelect,
+  editing, pulsing, selected, moving, standout, onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
 
@@ -120,8 +122,18 @@ export function InstanceBlock({
     }
   }
 
+  const shownStart = (preview?.startMin ?? instance.startMin) as Min
+  const shownDuration = preview?.durationMin ?? instance.durationMin
+
+  // Type scales with the space there is to read it in. A half-hour block can
+  // only carry a name; a three-hour one was wearing the same 13px label as its
+  // neighbour and reading as no more important than it.
+  const weight = shownDuration <= SLOT ? 'sm' : shownDuration >= 120 ? 'lg' : 'md'
+
   const className = [
     'instance-block',
+    `instance-block--${weight}`,
+    standout ? 'instance-block--standout' : '',
     lanes > 1 ? 'instance-block--overlapping' : '',
     isDragging ? 'instance-block--dragging' : '',
     editing ? 'instance-block--editing' : '',
@@ -130,8 +142,6 @@ export function InstanceBlock({
     moving ? 'instance-block--moving' : '',
   ].filter(Boolean).join(' ')
 
-  const shownStart = (preview?.startMin ?? instance.startMin) as Min
-  const shownDuration = preview?.durationMin ?? instance.durationMin
 
   return (
     <div

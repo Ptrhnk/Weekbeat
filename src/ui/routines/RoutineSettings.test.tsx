@@ -25,6 +25,7 @@ function view(props: Partial<Parameters<typeof RoutineSettings>[0]> = {}) {
       onZebraChange={vi.fn()}
       onClose={vi.fn()}
       onDelete={vi.fn()}
+      onNew={vi.fn()}
       {...props}
     />,
   )
@@ -137,7 +138,7 @@ describe('RoutineSettings', () => {
 
     rerender(
       <RoutineSettings routine={routine} canDelete zebra onZebraChange={vi.fn()}
-        onClose={vi.fn()} onDelete={onDelete} />,
+        onClose={vi.fn()} onDelete={onDelete} onNew={vi.fn()} />,
     )
     screen.getByRole('button', { name: /delete routine/i }).click()
     expect(onDelete).toHaveBeenCalled()

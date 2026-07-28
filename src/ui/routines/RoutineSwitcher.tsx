@@ -8,7 +8,6 @@ export type RoutineSwitcherProps = {
   active: Routine
   /** Ordered as the overview lists them, so the arrows walk the same sequence. */
   ordered: Routine[]
-  onNew: () => void
   /** Opens the tile overview, which is how a routine is switched. */
   onOpenOverview: () => void
   /** Opens the About modal, which carries the build stamp. */
@@ -17,7 +16,7 @@ export type RoutineSwitcherProps = {
   children?: ReactNode
 }
 
-export function RoutineSwitcher({ active, ordered, onNew, onOpenOverview, onOpenAbout, children }: RoutineSwitcherProps) {
+export function RoutineSwitcher({ active, ordered, onOpenOverview, onOpenAbout, children }: RoutineSwitcherProps) {
   // Step to the neighbouring routine without opening the overview. Wraps, so a
   // pair can be flipped between with one arrow.
   const at = ordered.findIndex((r) => r.id === active.id)
@@ -56,19 +55,9 @@ export function RoutineSwitcher({ active, ordered, onNew, onOpenOverview, onOpen
         {active.name}
       </button>
 
-
-      <button
-        type="button"
-        onClick={async () => {
-          const name = window.prompt('Name for the copy', `${active.name} copy`)
-          if (name) await repo.duplicateRoutine(active.id, name)
-        }}
-      >
-        Duplicate
-      </button>
-
-      <button type="button" onClick={onNew}>New</button>
-
+      {/* Duplicate and New used to sit here, three buttons wide, competing with
+          the name they act on. They are one click deeper now, in the settings
+          panel that already owns everything else about a routine. */}
       {children}
     </div>
   )

@@ -22,7 +22,6 @@ function renderBar(active: Routine, props: Partial<Parameters<typeof RoutineSwit
     <RoutineSwitcher
       active={active}
       ordered={routines}
-      onNew={vi.fn()}
       onOpenOverview={vi.fn()}
       onOpenAbout={vi.fn()}
       {...props}
@@ -52,28 +51,10 @@ describe('RoutineSwitcher', () => {
     expect(onOpenAbout).toHaveBeenCalled()
   })
 
-  it('opens the new-routine modal via onNew', async () => {
-    const active = routines.find((r) => r.isActive)!
-    const onNew = vi.fn()
-    renderBar(active, { onNew })
-    await userEvent.click(screen.getByRole('button', { name: 'New' }))
-    expect(onNew).toHaveBeenCalled()
-  })
-
-  it('duplicates the active routine along with its instances', async () => {
-    const active = routines.find((r) => r.name === 'Summer 2026')!
-    await repo.setActiveRoutine(active.id)
-    renderBar((await db.routines.get(active.id))!)
-
-    vi.spyOn(window, 'prompt').mockReturnValue('Summer')
-    await userEvent.click(screen.getByRole('button', { name: /duplicate/i }))
-
-    await waitFor(async () => {
-      const copy = (await db.routines.toArray()).find((r) => r.name === 'Summer')
-      expect(copy).toBeDefined()
-      const copied = await db.instances.where('routineId').equals(copy!.id).count()
-      expect(copied).toBe(66)
-    })
+  it('carries no routine actions — those live in the settings panel', () => {
+    renderBar(routines.find((r) => r.isActive)!)
+    expect(screen.queryByRole('button', { name: 'New' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /duplicate/i })).not.toBeInTheDocument()
   })
 })
 

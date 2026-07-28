@@ -8,7 +8,7 @@ import { RoutineFileError, parseRoutineFile } from '@/data/routineFile'
 import {
   ROUTINE_SORTS, ROUTINE_SORT_LABELS, isRoutineSort,
 } from '@/domain/routineSort'
-import { SEASON_LABELS, groupRoutinesBySeason } from '@/domain/season'
+import { SEASON_LABELS, currentSeason, groupRoutinesBySeason } from '@/domain/season'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { RoutineTile } from './RoutineTile'
 import './routines.css'
@@ -33,6 +33,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   const templatesById = useMemo(() => new Map(templates.map((t) => [t.id, t])), [templates])
   const [sort, setSort] = usePersistentChoice('calendizer:routineSort', 'newest', isRoutineSort)
   const groups = useMemo(() => groupRoutinesBySeason(routines, sort), [routines, sort])
+  const season = currentSeason()
   const showToast = useUi((s) => s.showToast)
 
   useEffect(() => {
@@ -115,7 +116,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
         {groups.map((group) => (
           <section key={group.season} className="routine-overview__season">
             <h3>{SEASON_LABELS[group.season]}</h3>
-            {group.routines.length === 0 ? (
+            {group.routines.length === 0 && group.season !== season ? (
               <p className="routine-overview__empty">
                 No {SEASON_LABELS[group.season].toLowerCase()} routines yet.
               </p>
@@ -132,6 +133,19 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
                     onPick={(routineId) => void activate(routineId)}
                   />
                 ))}
+                {/* Only under the season you are actually in: a new routine
+                    belongs to now, and an invitation to start a winter week in
+                    July is an invitation to file it wrong. */}
+                {group.season === season && (
+                  <button
+                    type="button"
+                    className="routine-tile routine-tile--new"
+                    aria-label={`New ${SEASON_LABELS[group.season].toLowerCase()} routine`}
+                    onClick={onNew}
+                  >
+                    <span aria-hidden>+</span>
+                  </button>
+                )}
               </div>
             )}
           </section>

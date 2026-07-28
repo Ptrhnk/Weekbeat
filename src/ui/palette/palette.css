@@ -71,6 +71,13 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   background: color-mix(in oklab, var(--c) 28%, var(--surface));
   box-shadow: inset 4px 0 0 var(--c);
   color: var(--fg);
+  /* The library sits back until it is being read: twenty cards at full strength
+     is a wall of colour, and the week is the thing to look at. Hovering brings
+     one card up to its own colour and lifts it — run a pointer down the list
+     and it reads as a wave. */
+  filter: saturate(0.8);
+  transform-origin: left center;
+  transition: filter 0.12s ease-out, background 0.12s ease-out, transform 0.12s ease-out;
   font-size: 12px;
   font-weight: 600;
   cursor: grab;
@@ -80,8 +87,18 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 }
 
 /* Edit / archive / delete, revealed on hover over the right end of the card. */
+.template-card:hover {
+  background: color-mix(in oklab, var(--c) 48%, var(--surface));
+  filter: none;
+  z-index: 2;
+}
+
 .template-card--dragging {
   opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .template-card { transition: filter 0.12s ease-out, background 0.12s ease-out; }
 }
 
 .template-card--editing {

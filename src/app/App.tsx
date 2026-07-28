@@ -123,6 +123,7 @@ function Overlays({
         zebra={zebra}
         onZebraChange={onZebraChange}
         onClose={close}
+        onNew={() => open({ kind: 'new-routine' })}
         onDelete={async () => { await repo.deleteRoutine(routine.id); close() }}
       />
     )
@@ -366,7 +367,6 @@ export function App() {
         <RoutineSwitcher
           active={routine}
           ordered={orderedRoutines}
-          onNew={() => open({ kind: 'new-routine' })}
           onOpenOverview={() => open({ kind: 'routine-overview' })}
           onOpenAbout={() => open({ kind: 'about' })}
         >

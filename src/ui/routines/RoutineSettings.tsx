@@ -19,11 +19,13 @@ export type RoutineSettingsProps = {
   canDelete: boolean
   onClose: () => void
   onDelete: () => void
+  /** Opens the create dialog. Lived in the bar until the bar was thinned out. */
+  onNew: () => void
 }
 
 /** Autosaving routine settings: every control writes immediately; the panel closes
  *  on its × or a click away. */
-export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onClose, onDelete }: RoutineSettingsProps) {
+export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onClose, onDelete, onNew }: RoutineSettingsProps) {
   const [name, setName] = useState(routine.name)
   const [dayStart, setDayStart] = useState<number>(routine.dayStart)
   const [dayEnd, setDayEnd] = useState<number>(routine.dayEnd)
@@ -182,6 +184,17 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
           )}
 
           <div className="popover__actions">
+            <button type="button" onClick={() => { saveName(); onNew() }}>New routine</button>
+            <button
+              type="button"
+              onClick={async () => {
+                const name = window.prompt('Name for the copy', `${routine.name} copy`)
+                if (name) await repo.duplicateRoutine(routine.id, name)
+                onClose()
+              }}
+            >
+              Duplicate
+            </button>
             <button type="button" onClick={exportJson}>Export</button>
             <button type="button" onClick={exportIcs}>Export .ics</button>
             {canDelete && (

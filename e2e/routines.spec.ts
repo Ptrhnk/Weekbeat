@@ -1,9 +1,16 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { SEASON_LABELS, currentSeason, seasonOrder } from '../src/domain/season'
 
 /** Section order follows the calendar, so expectations are derived, not fixed. */
 const SEASON_HEADINGS = seasonOrder().map((s) => SEASON_LABELS[s])
 const OTHER_SEASON = currentSeason() === 'summer' ? 'winter' : 'summer'
+
+/** Creating a routine now starts from the overview's empty tile — the bar no
+ *  longer carries a New button. */
+async function startNewRoutine(page: Page) {
+  await page.getByRole('button', { name: /^Routine: / }).click()
+  await page.getByRole('button', { name: `New ${SEASON_LABELS[currentSeason()].toLowerCase()} routine` }).click()
+}
 
 /** Each test starts from a fresh seed — and a fresh sort choice, which lives in
  *  localStorage and would otherwise carry over between tests. */
@@ -21,7 +28,7 @@ test('the routine overview shows each routine as its own week and switches on cl
   // A second routine, so there is something to switch between. Creating it makes
   // it active, so the planner starts on "Second".
   // `exact` keeps this off the palette's "+ New activity" button.
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await startNewRoutine(page)
   await page.getByLabel('Name').fill('Second')
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByRole('button', { name: 'Routine: Second' })).toBeVisible()
@@ -51,7 +58,7 @@ test('the routine overview shows each routine as its own week and switches on cl
 
 test('the sort choice reorders the tiles and survives a reload', async ({ page }) => {
   // "Alpha" is created second, so it is the newest but sorts first by name.
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await startNewRoutine(page)
   await page.getByLabel('Name').fill('Alpha')
   await page.getByRole('button', { name: 'Create' }).click()
   await expect(page.getByRole('button', { name: 'Routine: Alpha' })).toBeVisible()
@@ -82,7 +89,7 @@ test('routines split into seasonal sections, the current season leading', async 
   // shelves are in use; the dialog starts in the season the calendar is in, so
   // this has to be switched.
   const otherLabel = SEASON_LABELS[OTHER_SEASON]
-  await page.getByRole('button', { name: 'New', exact: true }).click()
+  await startNewRoutine(page)
   await page.getByLabel('Name').fill('Across')
   await page.getByRole('group', { name: 'Season' }).getByRole('button', { name: otherLabel }).click()
   await page.getByRole('button', { name: 'Create' }).click()
