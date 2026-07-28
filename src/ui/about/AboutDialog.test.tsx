@@ -62,6 +62,14 @@ describe('AboutDialog', () => {
     expect(screen.getByText('Alt-drag a block')).toBeInTheDocument()
   })
 
+  it('says how to install when the browser offers no prompt', async () => {
+    await renderAbout()
+    expect(screen.queryByRole('button', { name: 'Install Weekbeat' })).not.toBeInTheDocument()
+    // Chrome withholds the prompt from an app it already installed; the panel
+    // must not read as though installing were impossible.
+    expect(screen.getByText(/Install from your browser/)).toBeInTheDocument()
+  })
+
   it('offers the install once the browser says it can', async () => {
     await renderAbout()
     expect(screen.queryByRole('button', { name: 'Install Weekbeat' })).not.toBeInTheDocument()

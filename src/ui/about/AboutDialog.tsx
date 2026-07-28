@@ -113,6 +113,15 @@ export function AboutDialog({ onClose, tab: initialTab = 'about' }: AboutDialogP
                 To install: tap Share, then <strong>Add to Home Screen</strong>.
               </p>
             )}
+            {/* No prompt is not the same as no install. Safari and Firefox never
+                offer one, and Chrome withholds it for an app it already has
+                installed — which is exactly when someone goes looking. */}
+            {install.kind === 'none' && (
+              <p className="about__hint">
+                Install from your browser — the install icon in the address bar, or its
+                menu. Browsers hide it once the app is installed.
+              </p>
+            )}
             {install.kind === 'installed' && <p className="about__hint">Installed on this device.</p>}
           </div>
         ) : (
