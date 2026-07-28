@@ -135,6 +135,9 @@ test('extends an instance upward by dragging its top edge', async ({ page }) => 
     expect(after.y).toBeLessThan(before.y)              // top moved up
   }).toPass()
 
+  // The block paints the new shape from its own preview, so wait for the write
+  // behind it before reloading — otherwise the reload races the transaction.
+  await expect(workout).not.toHaveAttribute('data-saving', 'true')
   await page.reload()
   await expect(async () => {
     expect((await page.getByTestId('day-column-0')
@@ -158,6 +161,7 @@ test('resizes an instance by dragging its bottom edge', async ({ page }) => {
     expect((await workout.boundingBox())!.height).toBeGreaterThan(before)
   }).toPass()
 
+  await expect(workout).not.toHaveAttribute('data-saving', 'true')
   await page.reload()
   await expect(async () => {
     expect((await page.getByTestId('day-column-0')

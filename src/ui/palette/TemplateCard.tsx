@@ -91,7 +91,10 @@ export function TemplateCard({
           onClick={(e) => {
             e.stopPropagation()
             void repo.updateTemplate(template.id, { archived: true })
-              .then(() => useUi.getState().showToast(`Archived "${template.name}"`))
+              .then(() => useUi.getState().showToast(`Archived "${template.name}"`, {
+                label: 'Undo',
+                run: () => repo.updateTemplate(template.id, { archived: false }),
+              }))
           }}
         >
           <Archive size={14} />
@@ -109,7 +112,11 @@ export function TemplateCard({
                 : ''
             if (!window.confirm(`Delete "${template.name}"?${also}`)) return
             void repo.deleteTemplate(template.id)
-              .then(() => useUi.getState().showToast(`Deleted "${template.name}"`))
+              .then((deletedAt) => useUi.getState().showToast(`Deleted "${template.name}"`, {
+                label: 'Undo',
+                // Restoring by the stamp brings its placements back with it.
+                run: () => repo.restoreTemplate(template.id, deletedAt),
+              }))
           }}
         >
           <Trash2 size={14} />

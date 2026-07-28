@@ -18,7 +18,7 @@ beforeEach(async () => {
 })
 
 describe('TemplateEditor', () => {
-  it('saves the name on blur', async () => {
+  it('saves the name on Save, not before', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
 
@@ -26,32 +26,62 @@ describe('TemplateEditor', () => {
     await userEvent.clear(name)
     await userEvent.type(name, 'Bar hang')
     fireEvent.blur(name)
+    expect((await db.templates.get(template.id))?.name).toBe('Workout')
 
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.name).toBe('Bar hang'))
     expect(screen.queryByText(/apply the new duration/i)).not.toBeInTheDocument()
   })
 
-  it('blurs and saves the name when the panel itself is pressed', async () => {
+  it('discards the whole draft, writing nothing', async () => {
     const template = await workout()
-    render(<TemplateEditor template={template} onClose={vi.fn()} />)
-    const name = screen.getByLabelText('Name')
-    name.focus()
-    await userEvent.clear(name)
-    await userEvent.type(name, 'Bar hang')
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
 
-    // Press the panel background (not the input): the field blurs and commits.
-    fireEvent.pointerDown(screen.getByRole('dialog'))
-    expect(document.activeElement).not.toBe(name)
-    await waitFor(async () => expect((await db.templates.get(template.id))?.name).toBe('Bar hang'))
+    await userEvent.clear(screen.getByLabelText('Name'))
+    await userEvent.type(screen.getByLabelText('Name'), 'Bar hang')
+    await userEvent.click(screen.getByLabelText('colour #2563EB'))
+    await userEvent.click(screen.getByRole('button', { name: 'icon dumbbell' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+
+    const stored = await db.templates.get(template.id)
+    expect(stored?.name).toBe('Workout')
+    expect(stored?.color).toBe(template.color)
+    expect(stored?.icon).toBe(template.icon)
+    expect(onClose).toHaveBeenCalled()
   })
 
-  it('switches category and saves the icon on click, immediately', async () => {
+  it('abandons the draft on a click away, the same as Discard', async () => {
+    const template = await workout()
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+    await userEvent.click(screen.getByLabelText('colour #2563EB'))
+
+    // The listener is attached a tick after mount, so let that happen first.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    fireEvent.pointerDown(document.body)
+
+    expect(onClose).toHaveBeenCalled()
+    expect((await db.templates.get(template.id))?.color).toBe(template.color)
+  })
+
+  it('leaves Save disabled until something actually changes', async () => {
+    const template = await workout()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+
+    await userEvent.click(screen.getByLabelText('colour #2563EB'))
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+  })
+
+  it('switches category and saves the icon on Save', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     // piano lives in the Music & Art category, not the default (Workout's
     // dumbbell → Sport), so this also proves the tab switch.
     await userEvent.click(screen.getByRole('tab', { name: /music/i }))
     await userEvent.click(screen.getByRole('button', { name: 'icon piano' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('piano'))
   })
 
@@ -60,6 +90,7 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     // The grid shows icon names; pick one from the default (Sport) tab.
     await userEvent.click(screen.getByRole('button', { name: 'icon dumbbell' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('dumbbell'))
   })
 
@@ -72,14 +103,15 @@ describe('TemplateEditor', () => {
     expect(screen.getByTestId('icon-category-label')).toHaveTextContent('Sport')
   })
 
-  it('saves the colour on swatch click, immediately', async () => {
+  it('saves the colour on Save', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByLabelText('colour #2563EB'))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.color).toBe('#2563EB'))
   })
 
-  it('prompts for duration propagation only on close, not on every change', async () => {
+  it('prompts for duration propagation only on Save, not on every change', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
 

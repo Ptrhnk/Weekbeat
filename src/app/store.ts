@@ -17,8 +17,11 @@ type Editing =
  *  outline it and grow the outline as the modal's duration changes. */
 export type PendingPlacement = { weekday: number; startMin: number; durationMin: number }
 
+/** One thing a toast can offer to do — undoing what it is reporting. */
+export type ToastAction = { label: string; run: () => void | Promise<void> }
+
 /** `id` rises on every call so re-showing the same message restarts its timer. */
-export type Toast = { id: number; message: string }
+export type Toast = { id: number; message: string; action?: ToastAction }
 
 type UiState = {
   editing: Editing
@@ -45,7 +48,7 @@ type UiState = {
   clearTemplateSelection: () => void
   setDraggingId: (id: string | null) => void
   setPanelOffset: (offset: { x: number; y: number }) => void
-  showToast: (message: string) => void
+  showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
 }
 
@@ -81,6 +84,6 @@ export const useUi = create<UiState>((set) => ({
   })),
   setDraggingId: (id) => set({ draggingId: id }),
   setPanelOffset: (offset) => set({ panelOffset: offset }),
-  showToast: (message) => set((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, message } })),
+  showToast: (message, action) => set((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, message, action } })),
   dismissToast: () => set({ toast: null }),
 }))

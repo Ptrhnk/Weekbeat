@@ -19,6 +19,14 @@
   animation: toast-in 140ms ease-out;
 }
 
+.toast__action {
+  margin-left: 10px; padding: 2px 8px;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28); color: var(--fg);
+  font: inherit; cursor: pointer;
+}
+.toast__action:hover { border-color: var(--muted); }
+
 .toast kbd {
   font: inherit;
   padding: 1px 5px;

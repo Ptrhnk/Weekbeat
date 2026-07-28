@@ -158,16 +158,28 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
   const allCount = affectedInstances(placed, template.id, 'all').length
   const unmodifiedCount = affectedInstances(placed, template.id, 'unmodified').length
 
-  function saveNameIfChanged() {
-    if (name !== template.name) return repo.updateTemplate(template.id, { name })
-  }
+  const dirty =
+    name.trim() !== template.name ||
+    icon !== template.icon ||
+    color !== template.color ||
+    duration !== template.defaultDurationMin
 
-  // Name/icon/colour autosave as they change; the duration is deferred and only
-  // applied through the propagation prompt, which fires when the panel closes.
-  function requestClose() {
-    // Flush the name here too: a click-away can unmount the input before its own
-    // blur handler runs, which would otherwise drop an unsaved rename.
-    saveNameIfChanged()
+  /**
+   * Write the draft.
+   *
+   * Nothing in this panel touches the database until here — picking a colour to
+   * see how it looks, or trying an icon on, is not a decision, and an activity
+   * is shared by every routine that places it, so an accidental edit is felt
+   * everywhere. Discard therefore has something to discard, which it did not
+   * when each control saved itself.
+   */
+  function save() {
+    const patch: Parameters<typeof repo.updateTemplate>[1] = {}
+    if (name.trim() !== '' && name.trim() !== template.name) patch.name = name.trim()
+    if (icon !== template.icon) patch.icon = icon
+    if (color !== template.color) patch.color = color
+    if (Object.keys(patch).length > 0) void repo.updateTemplate(template.id, patch)
+
     if (duration !== template.defaultDurationMin) {
       // With no placed instances there is nothing to propagate to: just apply the
       // new default and close, no prompt.
@@ -178,24 +190,23 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
     onClose()
   }
 
-  // Click-away closes the panel (routing through requestClose so a dirty duration
-  // still prompts). A pointerdown on another editable card/block is left alone —
-  // its own onClick switches the editor to it. A ref holds the latest
-  // requestClose so the once-attached listener never flushes a stale name.
-  const requestCloseRef = useRef(requestClose)
-  requestCloseRef.current = requestClose
+  // Click-away leaves the draft where it was: the panel is one decision, taken
+  // with Save. Clicking another card switches the editor to it (its own onClick,
+  // hence the [data-editable] escape) and abandons this draft the same way.
   useEffect(() => {
     function onDown(event: PointerEvent) {
       const el = event.target as HTMLElement
       if (el.closest('[data-editable]')) return
-      requestCloseRef.current()
+      onCloseRef.current()
     }
     const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
     return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
   }, [])
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
 
-  // A press anywhere on the panel that is not the name field blurs it, committing
-  // an in-progress rename via the input's onBlur, then starts a panel drag.
+  // A press anywhere on the panel that is not the name field blurs it, then
+  // starts a panel drag.
   function onPanelPointerDown(event: ReactPointerEvent<HTMLElement>) {
     if (!(event.target as HTMLElement).closest('input, textarea')) {
       (document.activeElement as HTMLElement | null)?.blur()
@@ -236,6 +247,11 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
           <button type="button" onClick={() => applyDuration('none')}>
             Template only
           </button>
+          {/* The name/icon/colour are already written by the time this shows;
+              backing out here declines the duration change, nothing else. */}
+          <button type="button" onClick={() => { setPrompting(false); onClose() }}>
+            Cancel
+          </button>
         </div>
       </div>
     )
@@ -247,7 +263,7 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
       role="dialog"
       aria-label="Edit template"
       onPointerDown={onPanelPointerDown}
-      onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); requestClose() } }}
+      onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); save() } }}
       style={panelDrag.style}
       data-editable="panel"
     >
@@ -257,21 +273,19 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
           aria-label="Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
-          onBlur={saveNameIfChanged}
         />
       </div>
 
       <DurationPicker value={duration} onChange={setDuration} />
 
-      <IconChoices
-        value={icon}
-        onPick={(next) => { setIcon(next); repo.updateTemplate(template.id, { icon: next }) }}
-      />
+      <IconChoices value={icon} onPick={setIcon} />
 
-      <Swatches
-        value={color}
-        onPick={(next) => { setColor(next); repo.updateTemplate(template.id, { color: next }) }}
-      />
+      <Swatches value={color} onPick={setColor} />
+
+      <div className="popover__actions">
+        <button type="button" onClick={onClose}>Discard</button>
+        <button type="button" disabled={!dirty} onClick={save}>Save</button>
+      </div>
     </div>
   )
 }

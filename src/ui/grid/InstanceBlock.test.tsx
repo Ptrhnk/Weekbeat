@@ -87,3 +87,4 @@ describe('InstanceBlock selection', () => {
     expect(block.className).toContain('instance-block--selected')
   })
 })
+

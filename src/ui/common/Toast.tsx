@@ -3,6 +3,8 @@ import { useUi } from '@/app/store'
 import './toast.css'
 
 const DISMISS_AFTER_MS = 3200
+/** An offer to undo is only useful if it outlasts the surprise that prompted it. */
+const DISMISS_ACTIONABLE_AFTER_MS = 7000
 
 /**
  * A single transient hint at the bottom of the screen. Keyed on the toast id so
@@ -13,18 +15,32 @@ export function Toast() {
   const toast = useUi((s) => s.toast)
   const dismissToast = useUi((s) => s.dismissToast)
   const id = toast?.id
+  const actionable = toast?.action !== undefined
 
   useEffect(() => {
     if (id === undefined) return
-    const timer = setTimeout(dismissToast, DISMISS_AFTER_MS)
+    const timer = setTimeout(dismissToast, actionable ? DISMISS_ACTIONABLE_AFTER_MS : DISMISS_AFTER_MS)
     return () => clearTimeout(timer)
-  }, [id, dismissToast])
+  }, [id, actionable, dismissToast])
 
   if (!toast) return null
 
   return (
     <div className="toast" role="status" onClick={dismissToast}>
       {toast.message}
+      {toast.action && (
+        <button
+          type="button"
+          className="toast__action"
+          onClick={(event) => {
+            event.stopPropagation()
+            void toast.action!.run()
+            dismissToast()
+          }}
+        >
+          {toast.action.label}
+        </button>
+      )}
     </div>
   )
 }

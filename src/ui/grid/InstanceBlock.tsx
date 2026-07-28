@@ -80,19 +80,43 @@ export function InstanceBlock({
     setPreview({ startMin, durationMin: end - startMin })
   }
 
+  // Set for as long as a resize write is in flight. Releasing the pointer
+  // capture fires lostpointercapture right after pointerup, and that used to
+  // wipe the preview while the write was still on its way to Dexie — the block
+  // repainted its old size for a frame or two before the live query delivered
+  // the new one, which read as a blink back to the previous duration.
+  //
+  // The ref is what the handlers read; the state only publishes `data-saving`,
+  // since the preview now decouples what is painted from what is stored and
+  // nothing else would say which of the two you are looking at.
+  const committing = useRef(false)
+  const [saving, setSaving] = useState(false)
+
   function cancelResize() {
     resizeStart.current = null
+    if (committing.current) return
     setPreview(null)
   }
 
   async function commitResize(persist: (p: Preview) => Promise<void>) {
     const next = preview
-    cancelResize()
-    if (!next || (next.startMin === instance.startMin && next.durationMin === instance.durationMin)) return
+    resizeStart.current = null
+    if (!next || (next.startMin === instance.startMin && next.durationMin === instance.durationMin)) {
+      setPreview(null)
+      return
+    }
+    // The preview stays on screen until the stored geometry catches up with it;
+    // the effect above drops it when that lands.
+    committing.current = true
+    setSaving(true)
     try {
       await persist(next)
     } catch {
-      // Rejected by the day's bounds; the block simply snaps back.
+      // Rejected by the day's bounds; the block snaps back to what is stored.
+      setPreview(null)
+    } finally {
+      committing.current = false
+      setSaving(false)
     }
   }
 
@@ -116,6 +140,7 @@ export function InstanceBlock({
       data-instance-id={instance.id}
       data-editable="instance"
       data-testid={`instance-${instance.id}`}
+      data-saving={saving || undefined}
       style={{
         top: `${topFor(bounds, shownStart)}px`,
         height: `${heightFor(shownDuration)}px`,

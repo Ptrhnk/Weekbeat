@@ -257,7 +257,8 @@ export async function mergeDuplicateActivities(
   return { groups, removed, movedInstances }
 }
 
-export async function deleteTemplate(id: string): Promise<void> {
+/** Returns the stamp it wrote, which `restoreTemplate` needs to undo it. */
+export async function deleteTemplate(id: string): Promise<number> {
   await requireTemplate(id)
   const deletedAt = now()
   await db.transaction('rw', db.templates, db.instances, async () => {
@@ -266,6 +267,28 @@ export async function deleteTemplate(id: string): Promise<void> {
       .filter((i) => i.deletedAt === null)   // never restamp an existing tombstone
     for (const instance of affected) {
       await db.instances.update(instance.id, touched({ deletedAt }))
+    }
+  })
+  return deletedAt
+}
+
+/**
+ * Undo one `deleteTemplate`, activity and placements alike.
+ *
+ * Keyed on the stamp that delete wrote, so it only lifts the tombstones that
+ * call made — placements the user had already deleted by hand stay deleted,
+ * which they would not if this simply revived everything pointing at the
+ * activity.
+ */
+export async function restoreTemplate(id: string, deletedAt: number): Promise<void> {
+  await db.transaction('rw', db.templates, db.instances, async () => {
+    const template = await db.templates.get(id)
+    if (!template) return
+    await db.templates.update(id, touched({ deletedAt: null }))
+    const affected = (await db.instances.where('templateId').equals(id).toArray())
+      .filter((i) => i.deletedAt === deletedAt)
+    for (const instance of affected) {
+      await db.instances.update(instance.id, touched({ deletedAt: null }))
     }
   })
 }

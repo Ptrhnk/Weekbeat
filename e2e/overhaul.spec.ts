@@ -187,18 +187,27 @@ test('shows a drop indicator while dragging an instance', async ({ page }) => {
   await expect(page.locator('.drop-indicator')).toHaveCount(0)
 })
 
-test('template editor autosaves the name and closes on click-away', async ({ page }) => {
+test('template editor saves the name on Save', async ({ page }) => {
   const piano = page.locator('[data-testid^="template-card-"]', { hasText: 'Piano' })
   await piano.click()
 
-  const name = page.getByLabel('Name')
-  await name.fill('Pianko')
+  await page.getByLabel('Name').fill('Pianko')
+  await page.getByRole('button', { name: 'Save' }).click()
+
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.locator('[data-testid^="template-card-"]', { hasText: 'Pianko' })).toHaveCount(1)
+})
+
+test('a click away abandons the edit rather than applying it', async ({ page }) => {
+  await page.locator('[data-testid^="template-card-"]', { hasText: 'Piano' }).click()
+  await page.getByLabel('Name').fill('Pianko')
   // Click away on empty grid space — not another editable — closes the panel.
   // 17:00 on Friday, an empty slot between Serralves and the evening workout.
   await page.getByTestId('day-column-4').click({ position: { x: 4, y: 530 } })
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(page.locator('[data-testid^="template-card-"]', { hasText: 'Pianko' })).toHaveCount(1)
+  await expect(page.locator('[data-testid^="template-card-"]', { hasText: 'Piano' })).toHaveCount(1)
+  await expect(page.locator('[data-testid^="template-card-"]', { hasText: 'Pianko' })).toHaveCount(0)
 })
 
 test('clicking another card switches the editor to it', async ({ page }) => {
