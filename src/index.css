@@ -3,15 +3,14 @@
   color-scheme: dark;
 
   /* One navy, anchored on the logo's own #16223f, stepped up from a near-black
-     page. The previous theme ran two blues that never quite agreed — a violet
-     #0f1a3e page under #172554 columns — while instance fills mixed into a
-     third, hardcoded #16223f. Blocks read subtly off-hue against the grid they
-     sat in. Everything is now one hue at four depths, and the fills mix into
-     var(--surface) rather than a literal. */
-  --bg: #0a0f1e;
-  --surface: #131c33;
-  --surface-2: #1c2745;
-  --surface-3: #27355a;
+     page. The columns ARE the logo navy — every activity fill is mixed into
+     them, so the week is literally painted on the mark. The page is one step
+     under it: dark enough to frame the grid, still navy rather than the
+     near-black it was, which read as a hole with a calendar floating in it. */
+  --bg: #0e1628;
+  --surface: #16223f;
+  --surface-2: #1f2c4d;
+  --surface-3: #2b3a63;
   --line: rgba(255, 255, 255, 0.16);
   --line-faint: rgba(255, 255, 255, 0.08);
   --fg: #eef2ff;

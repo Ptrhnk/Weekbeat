@@ -71,13 +71,12 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   background: color-mix(in oklab, var(--c) 28%, var(--surface));
   box-shadow: inset 4px 0 0 var(--c);
   color: var(--fg);
-  /* The library sits back until it is being read: twenty cards at full strength
-     is a wall of colour, and the week is the thing to look at. Hovering brings
-     one card up to its own colour and lifts it — run a pointer down the list
-     and it reads as a wave. */
-  filter: saturate(0.8);
-  transform-origin: left center;
-  transition: filter 0.12s ease-out, background 0.12s ease-out, transform 0.12s ease-out;
+  /* Nothing here is held back. Dimming the whole library to make one card
+     matter drained the colour out of the thing colour is for, and left the
+     sidebar looking switched off. The hover simply gives: more of the card's
+     own colour, and more room — height only, so the column keeps its edge and
+     the text never stretches. Run a pointer down the list and it waves. */
+  transition: background 0.12s ease-out, padding 0.12s ease-out;
   font-size: 12px;
   font-weight: 600;
   cursor: grab;
@@ -88,8 +87,9 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 
 /* Edit / archive / delete, revealed on hover over the right end of the card. */
 .template-card:hover {
-  background: color-mix(in oklab, var(--c) 48%, var(--surface));
-  filter: none;
+  background: color-mix(in oklab, var(--c) 50%, var(--surface));
+  padding-top: 11px;
+  padding-bottom: 11px;
   z-index: 2;
 }
 
@@ -98,7 +98,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .template-card { transition: filter 0.12s ease-out, background 0.12s ease-out; }
+  .template-card { transition: background 0.12s ease-out; }
 }
 
 .template-card--editing {

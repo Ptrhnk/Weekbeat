@@ -2,7 +2,6 @@ import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import { useState, type KeyboardEvent } from 'react'
 import { useUi } from '@/app/store'
-import { useReducedMotion } from '@/app/useMediaQuery'
 import * as repo from '@/data/repo'
 import type { Template } from '@/domain/types'
 import { ContextMenu } from '@/ui/common/ContextMenu'
@@ -39,9 +38,6 @@ export function TemplateCard({
   onEdit, onAdditiveSelect, onRangeSelect,
 }: TemplateCardProps) {
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
-  const [hover, setHover] = useState(false)
-  // The lift is an inline transform, so the CSS media query cannot reach it.
-  const still = useReducedMotion()
 
   function archive() {
     void repo.updateTemplate(template.id, { archived: true })
@@ -104,17 +100,11 @@ export function TemplateCard({
       data-editable="template"
       data-testid={`template-card-${template.id}`}
       title={compact ? template.name : undefined}
-      onPointerEnter={() => setHover(true)}
-      onPointerLeave={() => setHover(false)}
       style={{
         // The fill and rail are derived from this in CSS, exactly as a grid
         // block derives its own.
         ['--c' as string]: template.color,
-        // dnd-kit owns `transform` through an inline style, which a stylesheet
-        // :hover rule could never outrank — so the lift is composed here, after
-        // whatever the sortable is doing to the card.
-        transform: [CSS.Transform.toString(transform), hover && !isDragging && !still ? 'scale(1.04)' : '']
-          .filter(Boolean).join(' ') || undefined,
+        transform: CSS.Transform.toString(transform),
         transition,
       }}
       onClick={(event) => {
