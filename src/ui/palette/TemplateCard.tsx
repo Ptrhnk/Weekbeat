@@ -100,7 +100,9 @@ export function TemplateCard({
       data-editable="template"
       data-testid={`template-card-${template.id}`}
       title={compact ? template.name : undefined}
-      style={{ background: template.color, transform: CSS.Transform.toString(transform), transition }}
+      // The fill and rail are derived from this in CSS, exactly as a grid block
+      // derives its own.
+      style={{ ['--c' as string]: template.color, transform: CSS.Transform.toString(transform), transition }}
       onClick={(event) => {
         // Same grammar as the grid: plain opens, Cmd/Ctrl adds one, Shift takes
         // the run between.

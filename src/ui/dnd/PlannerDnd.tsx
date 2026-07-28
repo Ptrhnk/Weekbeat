@@ -193,7 +193,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
         {activeDrag && activeDrag.kind === 'instance' ? (
           <div
             className="drag-ghost drag-ghost--block"
-            style={{ height: activeDrag.heightPx, background: activeDrag.color }}
+            style={{ height: activeDrag.heightPx, ['--c' as string]: activeDrag.color }}
           >
             {altActive && <span className="drag-ghost__copy" aria-hidden>＋</span>}
             {activeDrag.icon && <Icon name={activeDrag.icon} size={15} />} {activeDrag.name}

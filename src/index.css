@@ -2,11 +2,16 @@
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
 
-  /* Dark navy theme, anchored on the app icon's #172554. */
-  --bg: #0f1a3e;
-  --surface: #172554;
-  --surface-2: #223163;
-  --surface-3: #2c3d7a;
+  /* One navy, anchored on the logo's own #16223f, stepped up from a near-black
+     page. The previous theme ran two blues that never quite agreed — a violet
+     #0f1a3e page under #172554 columns — while instance fills mixed into a
+     third, hardcoded #16223f. Blocks read subtly off-hue against the grid they
+     sat in. Everything is now one hue at four depths, and the fills mix into
+     var(--surface) rather than a literal. */
+  --bg: #0a0f1e;
+  --surface: #131c33;
+  --surface-2: #1c2745;
+  --surface-3: #27355a;
   --line: rgba(255, 255, 255, 0.16);
   --line-faint: rgba(255, 255, 255, 0.08);
   --fg: #eef2ff;
@@ -33,14 +38,15 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
   pointer-events: none;
 }
 
-/* An instance dragged from the grid keeps its real height and colour, just a
-   touch darker than where it sits. */
+/* An instance dragged from the grid keeps its real height and its block's own
+   fill, a touch darker than where it sits — the same recipe the grid uses, so
+   the ghost is recognisably the thing being moved. */
 .drag-ghost--block {
   width: 150px;
-  color: #fff;
+  background: color-mix(in oklab, var(--c) 32%, var(--surface));
+  box-shadow: inset 4px 0 0 var(--c);
   border-color: rgba(0, 0, 0, 0.35);
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.45);
-  filter: brightness(0.85);
+  filter: brightness(0.9);
   overflow: visible;
   position: relative;
 }

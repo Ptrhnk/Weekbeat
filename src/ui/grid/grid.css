@@ -26,6 +26,13 @@
   position: relative;
 }
 
+/* Saturday and Sunday sit a shade back. The week has no column rules, so
+   without this the weekend is found by counting across from Monday. */
+.day-column[data-weekday="5"],
+.day-column[data-weekday="6"] {
+  background: color-mix(in srgb, var(--bg) 70%, var(--surface));
+}
+
 .time-gutter__label {
   height: var(--row-height);
   padding-right: 6px;
@@ -50,7 +57,7 @@
    the way across Sunday. Out-of-bounds day cells keep their hatch instead. */
 .week-grid--zebra .day-column__slot--odd-slot:not(.day-column__slot--out-of-bounds),
 .week-grid--zebra .time-gutter__label--odd-slot {
-  background: rgba(255, 255, 255, 0.035);
+  background: rgba(255, 255, 255, 0.045);
 }
 
 /* Hover a placeable empty cell: reveal its day + time, centred in the cell. */
@@ -91,7 +98,7 @@
   border: 2px solid transparent;
   border-radius: 8px;
   /* Muted fill from the template colour, with a solid colour rail down the left. */
-  background: color-mix(in srgb, var(--c) 30%, #16223f);
+  background: color-mix(in oklab, var(--c) 32%, var(--surface));
   background-clip: padding-box;
   box-shadow: inset 4px 0 0 var(--c);
   padding: 5px 8px 5px 12px;
