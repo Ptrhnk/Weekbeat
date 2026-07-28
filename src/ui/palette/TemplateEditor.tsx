@@ -137,10 +137,12 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
 
 export type TemplateEditorProps = {
   template: Template
+  /** The open routine, so a duration change can be confined to it. */
+  routineId?: string
   onClose: () => void
 }
 
-export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
+export function TemplateEditor({ template, routineId, onClose }: TemplateEditorProps) {
   const [name, setName] = useState(template.name)
   const [icon, setIcon] = useState(template.icon)
   const [color, setColor] = useState(template.color)
@@ -157,6 +159,9 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
 
   const allCount = affectedInstances(placed, template.id, 'all').length
   const unmodifiedCount = affectedInstances(placed, template.id, 'unmodified').length
+  const hereCount = routineId
+    ? affectedInstances(placed.filter((i) => i.routineId === routineId), template.id, 'all').length
+    : 0
 
   const dirty =
     name.trim() !== template.name ||
@@ -214,8 +219,10 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
     panelDrag.onPointerDown(event)
   }
 
-  async function applyDuration(mode: PropagationMode) {
-    const { clamped } = await repo.changeTemplateDuration(template.id, duration, mode)
+  async function applyDuration(mode: PropagationMode, hereOnly = false) {
+    const { clamped } = await repo.changeTemplateDuration(
+      template.id, duration, mode, hereOnly && routineId ? { routineId } : undefined,
+    )
     if (clamped.length > 0) {
       window.alert(`${clamped.length} instance(s) were shortened to fit their day.`)
     }
@@ -244,6 +251,13 @@ export function TemplateEditor({ template, onClose }: TemplateEditorProps) {
           <button type="button" onClick={() => applyDuration('all')}>
             All {allCount} instances
           </button>
+          {/* The library is shared, so "all" reaches weeks the user is not
+              looking at. This is the same change kept to the open one. */}
+          {routineId && hereCount > 0 && hereCount < allCount && (
+            <button type="button" onClick={() => applyDuration('all', true)}>
+              This routine only ({hereCount})
+            </button>
+          )}
           <button type="button" onClick={() => applyDuration('none')}>
             Template only
           </button>

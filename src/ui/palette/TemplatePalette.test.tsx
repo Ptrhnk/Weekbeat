@@ -1,15 +1,16 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
-import type { Instance, Template } from '@/domain/types'
+import type { Instance, Routine, Template } from '@/domain/types'
 import { TemplatePalette } from './TemplatePalette'
 
 let templates: Template[]
 let instances: Instance[]
+let routine: Routine
 
 beforeEach(async () => {
   localStorage.clear() // reset the persisted palette-collapsed flag between tests
@@ -18,6 +19,7 @@ beforeEach(async () => {
   await seedIfEmpty()
   templates = (await db.templates.toArray()).filter((t) => !t.archived)
   instances = await db.instances.toArray()
+  routine = (await db.routines.toArray())[0]!
 })
 
 describe('TemplatePalette', () => {
@@ -63,12 +65,22 @@ describe('TemplatePalette', () => {
     expect(screen.getAllByText('1h').length).toBeGreaterThan(0) // durations still shown
   })
 
-  it('archives from the card hover actions, no questions asked', async () => {
+  /** Right-click a card and return its menu. */
+  async function openMenu(name: string) {
+    const card = screen.getByTestId(
+      `template-card-${templates.find((t) => t.name === name)!.id}`,
+    )
+    fireEvent.contextMenu(card, { clientX: 40, clientY: 40 })
+    return screen.getByRole('menu', { name: `Actions for ${name}` })
+  }
+
+  it('archives from the context menu, no questions asked', async () => {
     const piano = templates.find((t) => t.name === 'Piano')!
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
 
+    const menu = await openMenu('Piano')
     // Archiving is reversible, so it just happens.
-    await userEvent.click(screen.getByRole('button', { name: `archive ${piano.name}` }))
+    await userEvent.click(within(menu).getByRole('menuitem', { name: 'Archive' }))
     await waitFor(async () => expect((await db.templates.get(piano.id))?.archived).toBe(true))
   })
 
@@ -77,12 +89,12 @@ describe('TemplatePalette', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
 
-    await userEvent.click(screen.getByRole('button', { name: `delete ${book.name}` }))
+    await userEvent.click(within(await openMenu('Book')).getByRole('menuitem', { name: 'Delete' }))
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Book'))
     expect((await db.templates.get(book.id))?.deletedAt).toBeNull()
 
     confirm.mockReturnValue(true)
-    await userEvent.click(screen.getByRole('button', { name: `delete ${book.name}` }))
+    await userEvent.click(within(await openMenu('Book')).getByRole('menuitem', { name: 'Delete' }))
     await waitFor(async () => expect((await db.templates.get(book.id))?.deletedAt).not.toBeNull())
   })
 
@@ -95,8 +107,41 @@ describe('TemplatePalette', () => {
     const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
 
-    await userEvent.click(screen.getByRole('button', { name: `delete ${work.name}` }))
+    await userEvent.click(within(await openMenu('Work')).getByRole('menuitem', { name: 'Delete' }))
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining(`placed ${placements} times`))
+  })
+
+  it('pushes the activity duration onto every instance from the menu', async () => {
+    const work = templates.find((t) => t.name === 'Work')!
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+
+    const menu = await openMenu('Work')
+    await userEvent.click(within(menu).getByRole('menuitem', { name: /Set every instance to/ }))
+
+    await waitFor(async () => {
+      const placed = (await db.instances.toArray())
+        .filter((i) => i.templateId === work.id && i.deletedAt === null)
+      expect(placed.length).toBeGreaterThan(1)
+      expect(placed.every((i) => i.durationMin === work.defaultDurationMin)).toBe(true)
+    })
+  })
+
+  it('offers the routine-scoped propagation only when a routine is open', async () => {
+    const { unmount } = render(
+      <TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />,
+    )
+    expect(within(await openMenu('Work')).queryByRole('menuitem', { name: /this routine/i }))
+      .not.toBeInTheDocument()
+    unmount()
+
+    render(
+      <TemplatePalette
+        templates={templates} instances={instances} routineId={routine.id}
+        onEdit={vi.fn()} onNew={vi.fn()}
+      />,
+    )
+    expect(within(await openMenu('Work')).getByRole('menuitem', { name: /this routine/i }))
+      .toBeInTheDocument()
   })
 
   it('filters archived templates out of its main list even when passed them', async () => {

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
 import * as repo from './repo'
+import { seedIfEmpty } from './seed'
 import type { Min, Template, Weekday } from '@/domain/types'
 
 beforeEach(async () => {
@@ -941,5 +942,67 @@ describe('addInstanceRun', () => {
       routineId: routine.id, templateIds: [a.id], weekday: 0 as Weekday, startMin: 600 as Min,
     })
     expect(result).toEqual({ added: 1, skipped: 0 })
+  })
+})
+
+describe('scoping a duration change', () => {
+  it('touches only the named routine, but still moves the activity default', async () => {
+    await seedIfEmpty()
+    const here = (await db.routines.toArray()).find((r) => r.isActive)!
+    const template = (await db.templates.toArray()).find((t) => t.name === 'Workout')!
+    const other = await repo.createRoutine({ name: 'Winter' })
+    const elsewhere = await repo.addInstance({
+      routineId: other.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+
+    await repo.changeTemplateDuration(template.id, 120, 'all', { routineId: here.id })
+
+    const rows = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
+    expect(rows.filter((i) => i.routineId === here.id).every((i) => i.durationMin === 120)).toBe(true)
+    expect((await db.instances.get(elsewhere.id))?.durationMin).toBe(elsewhere.durationMin)
+    expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120)
+  })
+
+  it('reaches every routine when no scope is given', async () => {
+    await seedIfEmpty()
+    const template = (await db.templates.toArray()).find((t) => t.name === 'Workout')!
+    const other = await repo.createRoutine({ name: 'Winter' })
+    const elsewhere = await repo.addInstance({
+      routineId: other.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+
+    await repo.changeTemplateDuration(template.id, 120, 'all')
+    expect((await db.instances.get(elsewhere.id))?.durationMin).toBe(120)
+  })
+})
+
+describe('restoreTemplate', () => {
+  it('brings back the activity and the placements that went with it', async () => {
+    await seedIfEmpty()
+    const template = (await db.templates.toArray()).find((t) => t.name === 'Workout')!
+    const before = (await db.instances.toArray())
+      .filter((i) => i.templateId === template.id && i.deletedAt === null).length
+    expect(before).toBeGreaterThan(0)
+
+    const deletedAt = await repo.deleteTemplate(template.id)
+    await repo.restoreTemplate(template.id, deletedAt)
+
+    expect((await db.templates.get(template.id))?.deletedAt).toBeNull()
+    expect((await db.instances.toArray())
+      .filter((i) => i.templateId === template.id && i.deletedAt === null).length).toBe(before)
+  })
+
+  it('leaves placements the user had already deleted where they were', async () => {
+    await seedIfEmpty()
+    const template = (await db.templates.toArray()).find((t) => t.name === 'Workout')!
+    const [victim] = (await db.instances.toArray())
+      .filter((i) => i.templateId === template.id && i.deletedAt === null)
+    await repo.deleteInstance(victim!.id)
+
+    const deletedAt = await repo.deleteTemplate(template.id)
+    await repo.restoreTemplate(template.id, deletedAt)
+
+    // Undoing the activity delete is not an undo of everything before it.
+    expect((await db.instances.get(victim!.id))?.deletedAt).not.toBeNull()
   })
 })

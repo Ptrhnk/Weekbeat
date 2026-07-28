@@ -1,10 +1,10 @@
 import { useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { Archive, Trash2 } from 'lucide-react'
-import type { KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent } from 'react'
 import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
 import type { Template } from '@/domain/types'
+import { ContextMenu } from '@/ui/common/ContextMenu'
 import { heightFor } from '@/ui/grid/geometry'
 import { encodeDrag } from '@/ui/dnd/ids'
 import { Icon } from '@/ui/icons/icons'
@@ -25,6 +25,8 @@ export type TemplateCardProps = {
   compact?: boolean
   /** Placements in the active routine, named in the delete confirmation. */
   placed?: number
+  /** The open routine, so the menu can offer to propagate within it alone. */
+  routineId?: string
   selected?: boolean
   onEdit: (templateId: string) => void
   onAdditiveSelect?: (templateId: string) => void
@@ -32,9 +34,44 @@ export type TemplateCardProps = {
 }
 
 export function TemplateCard({
-  template, editing, compact, placed = 0, selected,
+  template, editing, compact, placed = 0, routineId, selected,
   onEdit, onAdditiveSelect, onRangeSelect,
 }: TemplateCardProps) {
+  const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
+
+  function archive() {
+    void repo.updateTemplate(template.id, { archived: true })
+      .then(() => useUi.getState().showToast(`Archived "${template.name}"`, {
+        label: 'Undo',
+        run: () => repo.updateTemplate(template.id, { archived: false }),
+      }))
+  }
+
+  function remove() {
+    // Deleting an activity takes every placement of it with it, across every
+    // routine. Archiving is the reversible neighbour, and the toast offers the
+    // way back, but the count is worth seeing before the fact rather than after.
+    const also = placed === 1 ? '\n\nIt is placed once in this week.'
+      : placed > 1 ? `\n\nIt is placed ${placed} times in this week.`
+        : ''
+    if (!window.confirm(`Delete "${template.name}"?${also}`)) return
+    void repo.deleteTemplate(template.id)
+      .then((deletedAt) => useUi.getState().showToast(`Deleted "${template.name}"`, {
+        label: 'Undo',
+        // Restoring by the stamp brings its placements back with it.
+        run: () => repo.restoreTemplate(template.id, deletedAt),
+      }))
+  }
+
+  /** Push this activity's default length onto the instances already placed. */
+  function propagate(scope?: { routineId: string }) {
+    void repo.changeTemplateDuration(template.id, template.defaultDurationMin, 'all', scope)
+      .then(({ clamped }) => useUi.getState().showToast(
+        clamped.length > 0
+          ? `Set every "${template.name}" to ${formatDuration(template.defaultDurationMin)} — ${clamped.length} shortened to fit the day`
+          : `Set every "${template.name}" to ${formatDuration(template.defaultDurationMin)}`,
+      ))
+  }
   // useSortable makes the card both draggable (onto the grid, or to reorder) and
   // a reorder target, and drives the make-room animation while dragging.
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
@@ -74,6 +111,15 @@ export function TemplateCard({
       onKeyDown={(event: KeyboardEvent) => {
         if (event.key === 'Enter' || event.key === ' ') onEdit(template.id)
       }}
+      // Right-click (and long-press, which browsers report the same way) opens
+      // the actions. They used to be icons that appeared on hover, which meant
+      // delete sat one hover away from the card you meant to edit — and left
+      // nowhere to put anything else.
+      onContextMenu={(event) => {
+        event.preventDefault()
+        event.stopPropagation()
+        setMenuAt({ x: event.clientX, y: event.clientY })
+      }}
       {...listeners}
       {...attributes}
     >
@@ -81,47 +127,25 @@ export function TemplateCard({
       {!compact && <span className="template-card__name">{template.name}</span>}
       <span className="template-card__duration">{formatDuration(template.defaultDurationMin)}</span>
 
-      {/* Hover actions. The container stops pointerdown so pressing an icon never
-          starts a card drag; each click stops propagation so it never opens the
-          editor. */}
-      <div className="template-card__actions" onPointerDown={(e) => e.stopPropagation()}>
-        <button
-          type="button"
-          aria-label={`archive ${template.name}`}
-          onClick={(e) => {
-            e.stopPropagation()
-            void repo.updateTemplate(template.id, { archived: true })
-              .then(() => useUi.getState().showToast(`Archived "${template.name}"`, {
-                label: 'Undo',
-                run: () => repo.updateTemplate(template.id, { archived: false }),
-              }))
-          }}
-        >
-          <Archive size={14} />
-        </button>
-        <button
-          type="button"
-          aria-label={`delete ${template.name}`}
-          onClick={(e) => {
-            e.stopPropagation()
-            // Deleting an activity takes every placement of it with it, across
-            // every routine — and the button sits one hover away from the card
-            // you meant to edit. Archiving is the reversible neighbour.
-            const also = placed === 1 ? '\n\nIt is placed once in this week.'
-              : placed > 1 ? `\n\nIt is placed ${placed} times in this week.`
-                : ''
-            if (!window.confirm(`Delete "${template.name}"?${also}`)) return
-            void repo.deleteTemplate(template.id)
-              .then((deletedAt) => useUi.getState().showToast(`Deleted "${template.name}"`, {
-                label: 'Undo',
-                // Restoring by the stamp brings its placements back with it.
-                run: () => repo.restoreTemplate(template.id, deletedAt),
-              }))
-          }}
-        >
-          <Trash2 size={14} />
-        </button>
-      </div>
+      {menuAt && (
+        <ContextMenu
+          at={menuAt}
+          label={`Actions for ${template.name}`}
+          onClose={() => setMenuAt(null)}
+          items={[
+            {
+              label: `Set every instance to ${formatDuration(template.defaultDurationMin)}`,
+              onSelect: () => propagate(),
+            },
+            ...(routineId ? [{
+              label: `Set this routine's instances to ${formatDuration(template.defaultDurationMin)}`,
+              onSelect: () => propagate({ routineId }),
+            }] : []),
+            { label: 'Archive', onSelect: archive },
+            { label: 'Delete', onSelect: remove, danger: true },
+          ]}
+        />
+      )}
     </div>
   )
 }

@@ -1,0 +1,31 @@
+.context-menu {
+  position: fixed;
+  /* Above the palette, the grid and its panels. */
+  z-index: 70;
+  min-width: 190px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.context-menu__item {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--fg);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.context-menu__item:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); }
+.context-menu__item:disabled { color: var(--muted); cursor: default; }
+.context-menu__item--danger { color: var(--danger); }
+.context-menu__item--danger:hover:not(:disabled) { background: rgba(244, 63, 94, 0.16); }

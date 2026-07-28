@@ -12,8 +12,6 @@
 .palette--collapsed .template-card { justify-content: space-between; gap: 4px; padding: 6px; }
 .palette--collapsed .template-card__duration { margin-left: 0; }
 /* The rail is too narrow for hover actions; archive/delete stay in the full list. */
-.palette--collapsed .template-card__actions { display: none; }
-
 /* The seam between the palette and the grid. A thin full-height strip holding
    the resize grip, with the collapse caret optically centred on top of it. */
 .palette-seam {
@@ -77,41 +75,6 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 }
 
 /* Edit / archive / delete, revealed on hover over the right end of the card. */
-.template-card__actions {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  transform: translateY(-50%);
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.1s;
-}
-.template-card:hover .template-card__actions,
-.template-card:focus-within .template-card__actions { opacity: 1; pointer-events: auto; }
-/* The actions sit over the right end, so hide the duration on hover — otherwise it
-   peeks through the gap between the two round buttons. */
-.template-card:hover .template-card__duration,
-.template-card:focus-within .template-card__duration { opacity: 0; }
-/* …but the collapsed rail hides those actions entirely, so there is nothing to
-   make room for and the duration stays readable. */
-.palette--collapsed .template-card:hover .template-card__duration,
-.palette--collapsed .template-card:focus-within .template-card__duration { opacity: 1; }
-.template-card__actions button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 0;
-  background: rgba(0, 0, 0, 0.4);
-  color: #fff;
-  cursor: pointer;
-}
-.template-card__actions button:hover { background: rgba(0, 0, 0, 0.6); }
-
 .template-card--dragging {
   opacity: 0.4;
 }

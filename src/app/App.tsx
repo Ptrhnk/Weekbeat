@@ -86,7 +86,7 @@ function Overlays({
     // Keyed on the id so switching template→template remounts with fresh local
     // state instead of keeping the previous template's name/icon/colour/duration.
     return template
-      ? <TemplateEditor key={template.id} template={template} onClose={close} />
+      ? <TemplateEditor key={template.id} template={template} routineId={routine.id} onClose={close} />
       : null
   }
 

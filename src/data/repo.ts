@@ -123,6 +123,8 @@ export async function changeTemplateDuration(
   templateId: string,
   newDurationMin: number,
   mode: PropagationMode,
+  /** Confine the propagation to one routine; the default is every routine. */
+  scope?: { routineId: string },
 ): Promise<{ clamped: string[] }> {
   // Validated here as well as in the domain: with no live routine the loop below
   // never runs, and an invalid duration would reach the template unchecked.
@@ -135,7 +137,12 @@ export async function changeTemplateDuration(
   await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
     await db.templates.update(templateId, touched({ defaultDurationMin: newDurationMin }))
 
-    const routines = (await db.routines.toArray()).filter((r) => r.deletedAt === null)
+    const routines = (await db.routines.toArray())
+      .filter((r) => r.deletedAt === null)
+      // The library is global, so a duration change reaches every week that
+      // places the activity. Scoping it is how you fix this week's rhythm
+      // without touching the routine you keep for the other half of the year.
+      .filter((r) => scope === undefined || r.id === scope.routineId)
     const collected: string[] = []
     for (const routine of routines) {
       const instances = await liveInstances(routine.id)

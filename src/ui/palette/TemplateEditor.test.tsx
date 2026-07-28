@@ -4,6 +4,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
+import { SLOT } from '@/domain/time'
+import type { Min, Weekday } from '@/domain/types'
 import { ICON_CATEGORIES, suggestIcon } from '@/ui/icons/icons'
 import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
 
@@ -279,5 +281,48 @@ describe('NewTemplateDialog', () => {
       expect(created?.color).toBe('#2563EB')
       expect(created?.defaultDurationMin).toBe(120)
     })
+  })
+})
+
+describe('scoping a duration change to one routine', () => {
+  it('offers it, and leaves the other routine alone', async () => {
+    const template = await workout()
+    const here = (await db.routines.toArray()).find((r) => r.isActive)!
+    // A second routine placing the same activity is what makes the scope matter.
+    const other = await repo.createRoutine({ name: 'Winter' })
+    const elsewhere = await repo.addInstance({
+      routineId: other.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min,
+    })
+
+    render(<TemplateEditor template={template} routineId={here.id} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: /this routine only/i }))
+
+    await waitFor(async () => {
+      const mine = (await db.instances.toArray())
+        .filter((i) => i.routineId === here.id && i.templateId === template.id)
+      expect(mine.every((i) => i.durationMin === template.defaultDurationMin + SLOT)).toBe(true)
+    })
+    // The other week keeps the length it had, even though the activity is shared.
+    expect((await db.instances.get(elsewhere.id))?.durationMin).toBe(elsewhere.durationMin)
+    // The template default still moves — it is one activity.
+    expect((await db.templates.get(template.id))?.defaultDurationMin)
+      .toBe(template.defaultDurationMin + SLOT)
+  })
+
+  it('hides the option when every placement is already in this routine', async () => {
+    const template = await workout()
+    const here = (await db.routines.toArray()).find((r) => r.isActive)!
+
+    render(<TemplateEditor template={template} routineId={here.id} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    expect(await screen.findByText(/apply the new duration/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /this routine only/i })).not.toBeInTheDocument()
   })
 })

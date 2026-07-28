@@ -139,6 +139,7 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
             editing={editingTemplateId === template.id}
             compact={collapsed}
             placed={placedCount.get(template.id) ?? 0}
+            routineId={routineId}
             selected={selection.includes(template.id)}
             onEdit={(id) => { clearSelection(); onEdit(id) }}
             onAdditiveSelect={additiveSelect}
