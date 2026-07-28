@@ -24,6 +24,7 @@ function renderBar(active: Routine, props: Partial<Parameters<typeof RoutineSwit
       ordered={routines}
       onNew={vi.fn()}
       onOpenOverview={vi.fn()}
+      onOpenAbout={vi.fn()}
       {...props}
     />,
   )
@@ -42,6 +43,13 @@ describe('RoutineSwitcher', () => {
     renderBar(active, { onOpenOverview })
     await userEvent.click(screen.getByRole('button', { name: `Routine: ${active.name}` }))
     expect(onOpenOverview).toHaveBeenCalled()
+  })
+
+  it('opens About from the logo', async () => {
+    const onOpenAbout = vi.fn()
+    renderBar(routines.find((r) => r.isActive)!, { onOpenAbout })
+    await userEvent.click(screen.getByRole('button', { name: 'About Weekbeat' }))
+    expect(onOpenAbout).toHaveBeenCalled()
   })
 
   it('opens the new-routine modal via onNew', async () => {

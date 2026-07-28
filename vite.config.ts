@@ -1,11 +1,26 @@
 import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
 import { fileURLToPath, URL } from 'node:url'
+
+/** Cloudflare Pages hands the SHA down as an env var; a local build asks git. */
+function commit(): string {
+  const fromCi = process.env.CF_PAGES_COMMIT_SHA ?? process.env.GITHUB_SHA
+  if (fromCi) return fromCi.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD', { encoding: 'utf8' }).trim()
+  } catch {
+    return 'dev'
+  }
+}
 
 export default defineConfig({
   // Baked in at build time so a deployed page can say which build it is.
-  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
+  define: {
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+    __BUILD_COMMIT__: JSON.stringify(commit()),
+  },
   server: {
     // Allow the quick-tunnel host used for phone demos (cloudflared/ngrok).
     allowedHosts: ['.trycloudflare.com', '.ngrok-free.app', '.ngrok.app'],

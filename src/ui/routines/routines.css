@@ -5,8 +5,14 @@
   margin-bottom: 12px;
   font-size: 13px;
 }
-/* The block mark stands in for "the routine"; sits just before the label. */
-.routine-bar__logo { display: block; border-radius: 5px; flex: none; }
+/* The block mark stands in for "the routine"; sits just before the label, and
+   opens About. Bare until hovered, like the step carets. */
+.routine-bar .routine-bar__logo {
+  display: block; flex: none; padding: 2px; border-radius: 7px;
+  border: none; background: none; cursor: pointer; line-height: 0;
+}
+.routine-bar .routine-bar__logo:hover { background: var(--surface-2); }
+.routine-bar .routine-bar__logo img { display: block; border-radius: 5px; }
 .routine-bar select {
   padding: 4px 6px; border: 1px solid var(--line); border-radius: 5px;
   background: var(--surface-2); color: var(--fg);
@@ -22,12 +28,6 @@
   background: rgba(0, 0, 0, 0.25); color: var(--fg);
 }
 .settings__error { color: var(--danger); font-size: 12px; margin: 0 0 8px; }
-
-/* Build stamp: present but quiet — it is for checking a deploy, not for reading. */
-.routine-bar__build {
-  flex: none; font-size: 10px; color: var(--muted);
-  font-variant-numeric: tabular-nums; white-space: nowrap;
-}
 
 /* Step to the neighbouring routine without opening the overview. Both arrows
    sit together, left of the name, so they read as one control rather than

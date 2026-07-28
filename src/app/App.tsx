@@ -26,6 +26,7 @@ import { FirstRoutine } from '@/ui/routines/FirstRoutine'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
 import { RoutineOverview } from '@/ui/routines/RoutineOverview'
 import { RoutineSettings } from '@/ui/routines/RoutineSettings'
+import { AboutDialog } from '@/ui/about/AboutDialog'
 import { RoutineSwitcher } from '@/ui/routines/RoutineSwitcher'
 import { ClaimDialog } from '@/ui/sync/ClaimDialog'
 import { SyncControl } from '@/ui/sync/SyncControl'
@@ -110,6 +111,9 @@ function Overlays({
         onNew={() => open({ kind: 'new-routine' })}
       />
     )
+  }
+  if (editing.kind === 'about') {
+    return <AboutDialog onClose={close} />
   }
   if (editing.kind === 'routine-settings') {
     return (
@@ -364,6 +368,7 @@ export function App() {
           ordered={orderedRoutines}
           onNew={() => open({ kind: 'new-routine' })}
           onOpenOverview={() => open({ kind: 'routine-overview' })}
+          onOpenAbout={() => open({ kind: 'about' })}
         >
           <SyncControl state={syncState} />
         </RoutineSwitcher>

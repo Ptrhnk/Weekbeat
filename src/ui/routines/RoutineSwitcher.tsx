@@ -11,20 +11,13 @@ export type RoutineSwitcherProps = {
   onNew: () => void
   /** Opens the tile overview, which is how a routine is switched. */
   onOpenOverview: () => void
+  /** Opens the About modal, which carries the build stamp. */
+  onOpenAbout: () => void
   /** Extra controls pinned to the trailing end of the bar. */
   children?: ReactNode
 }
 
-/** "28 Jul 00:05" — short enough for the bar, precise enough to compare deploys. */
-function buildStamp(): string {
-  const at = new Date(__BUILD_TIME__)
-  if (Number.isNaN(at.getTime())) return 'dev'
-  return at.toLocaleString(undefined, {
-    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit',
-  })
-}
-
-export function RoutineSwitcher({ active, ordered, onNew, onOpenOverview, children }: RoutineSwitcherProps) {
+export function RoutineSwitcher({ active, ordered, onNew, onOpenOverview, onOpenAbout, children }: RoutineSwitcherProps) {
   // Step to the neighbouring routine without opening the overview. Wraps, so a
   // pair can be flipped between with one arrow.
   const at = ordered.findIndex((r) => r.id === active.id)
@@ -36,19 +29,11 @@ export function RoutineSwitcher({ active, ordered, onNew, onOpenOverview, childr
 
   return (
     <div className="routine-bar">
-      <img
-        className="routine-bar__logo"
-        src="/logo.svg"
-        alt=""
-        width={22}
-        height={22}
-        title={`Built ${new Date(__BUILD_TIME__).toLocaleString()}`}
-      />
-      {/* Visible rather than hidden in a tooltip: the point is to tell at a
-          glance whether the deploy you are looking at is the one you pushed. */}
-      <span className="routine-bar__build" title={new Date(__BUILD_TIME__).toLocaleString()}>
-        {buildStamp()}
-      </span>
+      {/* The mark is the way into About, where the build stamp lives — it used
+          to sit in the bar, where it was noise for everyone but the deployer. */}
+      <button type="button" className="routine-bar__logo" aria-label="About Weekbeat" onClick={onOpenAbout}>
+        <img src="/logo.svg" alt="" width={22} height={22} />
+      </button>
       {ordered.length > 1 && (
         <div className="routine-bar__steps">
           <button type="button" aria-label="Previous routine" onClick={() => step(-1)}>
