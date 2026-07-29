@@ -984,8 +984,7 @@ describe('restoreTemplate', () => {
       .filter((i) => i.templateId === template.id && i.deletedAt === null).length
     expect(before).toBeGreaterThan(0)
 
-    const deletedAt = await repo.deleteTemplate(template.id)
-    await repo.restoreTemplate(template.id, deletedAt)
+    await repo.restoreTemplate(await repo.deleteTemplate(template.id))
 
     expect((await db.templates.get(template.id))?.deletedAt).toBeNull()
     expect((await db.instances.toArray())
@@ -999,8 +998,12 @@ describe('restoreTemplate', () => {
       .filter((i) => i.templateId === template.id && i.deletedAt === null)
     await repo.deleteInstance(victim!.id)
 
-    const deletedAt = await repo.deleteTemplate(template.id)
-    await repo.restoreTemplate(template.id, deletedAt)
+    const deletion = await repo.deleteTemplate(template.id)
+    // The hand-deleted row is not part of what this call buried — which a
+    // timestamp could not tell you, since both stamps land in the same
+    // millisecond often enough to matter.
+    expect(deletion.instanceIds).not.toContain(victim!.id)
+    await repo.restoreTemplate(deletion)
 
     // Undoing the activity delete is not an undo of everything before it.
     expect((await db.instances.get(victim!.id))?.deletedAt).not.toBeNull()

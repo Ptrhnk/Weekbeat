@@ -264,38 +264,40 @@ export async function mergeDuplicateActivities(
   return { groups, removed, movedInstances }
 }
 
-/** Returns the stamp it wrote, which `restoreTemplate` needs to undo it. */
-export async function deleteTemplate(id: string): Promise<number> {
+/** Exactly what one `deleteTemplate` buried, so `restoreTemplate` can undo that
+ *  call and nothing else. */
+export type TemplateDeletion = { templateId: string; deletedAt: number; instanceIds: string[] }
+
+export async function deleteTemplate(id: string): Promise<TemplateDeletion> {
   await requireTemplate(id)
   const deletedAt = now()
+  const instanceIds: string[] = []
   await db.transaction('rw', db.templates, db.instances, async () => {
     await db.templates.update(id, touched({ deletedAt }))
     const affected = (await db.instances.where('templateId').equals(id).toArray())
       .filter((i) => i.deletedAt === null)   // never restamp an existing tombstone
     for (const instance of affected) {
       await db.instances.update(instance.id, touched({ deletedAt }))
+      instanceIds.push(instance.id)
     }
   })
-  return deletedAt
+  return { templateId: id, deletedAt, instanceIds }
 }
 
 /**
  * Undo one `deleteTemplate`, activity and placements alike.
  *
- * Keyed on the stamp that delete wrote, so it only lifts the tombstones that
- * call made — placements the user had already deleted by hand stay deleted,
- * which they would not if this simply revived everything pointing at the
- * activity.
+ * Works from the ids that call buried rather than from its timestamp: a
+ * placement the user deleted by hand in the same millisecond carries the same
+ * stamp, and matching on it would quietly resurrect that too.
  */
-export async function restoreTemplate(id: string, deletedAt: number): Promise<void> {
+export async function restoreTemplate(deletion: TemplateDeletion): Promise<void> {
   await db.transaction('rw', db.templates, db.instances, async () => {
-    const template = await db.templates.get(id)
+    const template = await db.templates.get(deletion.templateId)
     if (!template) return
-    await db.templates.update(id, touched({ deletedAt: null }))
-    const affected = (await db.instances.where('templateId').equals(id).toArray())
-      .filter((i) => i.deletedAt === deletedAt)
-    for (const instance of affected) {
-      await db.instances.update(instance.id, touched({ deletedAt: null }))
+    await db.templates.update(deletion.templateId, touched({ deletedAt: null }))
+    for (const instanceId of deletion.instanceIds) {
+      await db.instances.update(instanceId, touched({ deletedAt: null }))
     }
   })
 }

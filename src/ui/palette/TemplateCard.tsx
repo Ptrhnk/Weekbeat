@@ -56,10 +56,10 @@ export function TemplateCard({
         : ''
     if (!window.confirm(`Delete "${template.name}"?${also}`)) return
     void repo.deleteTemplate(template.id)
-      .then((deletedAt) => useUi.getState().showToast(`Deleted "${template.name}"`, {
+      .then((deletion) => useUi.getState().showToast(`Deleted "${template.name}"`, {
         label: 'Undo',
-        // Restoring by the stamp brings its placements back with it.
-        run: () => repo.restoreTemplate(template.id, deletedAt),
+        // The deletion carries its placements, so they come back with it.
+        run: () => repo.restoreTemplate(deletion),
       }))
   }
 

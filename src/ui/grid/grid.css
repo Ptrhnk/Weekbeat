@@ -99,10 +99,9 @@
      slab with hairlines scratched across it. */
   border: 3px solid transparent;
   border-radius: 8px;
-  /* Muted fill from the template colour, with a solid colour rail down the left. */
+  /* Muted fill from the template colour; the rail is drawn by ::before below. */
   background: color-mix(in oklab, var(--c) 32%, var(--surface));
   background-clip: padding-box;
-  box-shadow: inset 4px 0 0 var(--c);
   padding: 5px 8px 5px 12px;
   transition: background 0.12s ease-out;
   overflow: hidden;
@@ -110,6 +109,24 @@
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
   line-height: 1.2;
   cursor: pointer;
+}
+
+/* The colour rail. It used to be an inset box-shadow, which paints inside the
+   BORDER box — so it bled straight through the transparent gutter and the rails
+   of two stacked blocks met, welding a column of placements into one strip down
+   its left edge. An absolutely positioned child is laid out against the padding
+   box instead, so the rail stops where the fill stops and every gutter is the
+   same 6px, whichever side of the block it is on. */
+.instance-block::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 5px 0 0 5px;
+  background: var(--c);
+  pointer-events: none;
 }
 
 .instance-block__title {
@@ -150,19 +167,19 @@
 .instance-block--moving { opacity: 0.45; }
 
 /* Clicking a template pulses every instance it drives: an expanding ring in the
-   template's own colour, layered over the standing left-rail shadow. */
+   template's own colour. */
 @keyframes instance-pulse {
-  0%   { box-shadow: inset 4px 0 0 var(--c), 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); }
-  70%  { box-shadow: inset 4px 0 0 var(--c), 0 0 0 7px color-mix(in srgb, var(--c) 0%, transparent); }
-  100% { box-shadow: inset 4px 0 0 var(--c), 0 0 0 0 color-mix(in srgb, var(--c) 0%, transparent); }
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 60%, transparent); }
+  70%  { box-shadow: 0 0 0 7px color-mix(in srgb, var(--c) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--c) 0%, transparent); }
 }
 .instance-block--pulsing { animation: instance-pulse 1.4s ease-out infinite; z-index: 4; }
 @media (prefers-reduced-motion: reduce) {
   .instance-block--pulsing { animation: none; outline: 2px solid var(--c); outline-offset: 1px; }
 }
-.instance-block--editing { outline: 3px solid #ffffff; outline-offset: -2px; z-index: 3; }
-.instance-block--selected { outline: 3px dashed #facc15; outline-offset: -2px; z-index: 2; }
-/* Cell highlights are drawn by a pseudo-element inset 2px, matching the gutter
+.instance-block--editing { outline: 3px solid #ffffff; outline-offset: -3px; z-index: 3; }
+.instance-block--selected { outline: 3px dashed #facc15; outline-offset: -3px; z-index: 2; }
+/* Cell highlights are drawn by a pseudo-element inset 3px, matching the gutter
    the instance blocks sit in — a lit slot lines up with the block that would
    land in it instead of running edge to edge. */
 .day-column__slot::before {

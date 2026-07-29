@@ -97,10 +97,10 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
       const label = names.length === 1 ? `"${names[0]}"` : `${names.length} activities`
       if (!window.confirm(`Delete ${label}? Their placements go too.`)) return
 
-      void Promise.all(selection.map(async (id) => ({ id, deletedAt: await repo.deleteTemplate(id) })))
-        .then((deleted) => showToast(`Deleted ${label}`, {
+      void Promise.all(selection.map((id) => repo.deleteTemplate(id)))
+        .then((deletions) => showToast(`Deleted ${label}`, {
           label: 'Undo',
-          run: async () => { await Promise.all(deleted.map((d) => repo.restoreTemplate(d.id, d.deletedAt))) },
+          run: async () => { await Promise.all(deletions.map((d) => repo.restoreTemplate(d))) },
         }))
       clearSelection()
     }
