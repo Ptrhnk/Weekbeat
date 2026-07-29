@@ -5,6 +5,7 @@ import { useUi } from '@/app/store'
 import { ROW_HEIGHT } from '@/ui/grid/geometry'
 import { Icon } from '@/ui/icons/icons'
 import { nearestByTop, type Droppableish } from './collision'
+import { SLOT } from '@/domain/time'
 import { decodeDrag, decodeSlot } from './ids'
 import { performDrop } from './useDropAction'
 import './dnd.css'
@@ -21,6 +22,9 @@ type DragData = {
   heightPx?: number
   icon?: string
   name?: string
+  /** Instance drags only: where the grabbed block currently sits. */
+  weekday?: number
+  startMin?: number
 }
 
 type DropRect = { top: number; left: number; width: number }
@@ -51,17 +55,20 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   const selection = useUi((s) => s.selection)
   const templateSelection = useUi((s) => s.templateSelection)
   const showToast = useUi((s) => s.showToast)
-  const setDraggingId = useUi((s) => s.setDraggingId)
+  const setDragShift = useUi((s) => s.setDragShift)
 
   // Holding Alt/Option turns a drag into a duplicate. The ref is read at drop
-  // time; the state drives the copy badge; the body class drives the copy cursor.
+  // time; the body class drives the copy cursor, which is now the only thing
+  // announcing the mode — the badge lived on the instance ghost, and instances
+  // no longer have one.
   const altRef = useRef(false)
-  const [altActive, setAltActive] = useState(false)
+  const columnWidth = useRef(0)
+  /** The move drawn on the grid, which is also the move the drop performs. */
+  const shiftRef = useRef<{ ids: string[]; dWeekday: number; dStart: number } | null>(null)
   useEffect(() => {
     const set = (alt: boolean) => {
       if (altRef.current === alt) return
       altRef.current = alt
-      setAltActive(alt)
       document.body.classList.toggle('alt-drag', alt)
     }
     const fromKey = (event: KeyboardEvent) => set(event.altKey)
@@ -93,19 +100,47 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   function onDragStart(event: DragStartEvent) {
     setError(null)
     setDropRect(null)
+    // One column's width, measured once, so the horizontal delta can be read in
+    // days. Measuring per move would read a grid that is being redrawn.
+    const column = document.querySelector('.day-column')
+    columnWidth.current = column ? column.getBoundingClientRect().width : 0
     // No modifier read here: the pointerdown that started this drag already went
     // through the capture listener above.
     // Draggables supply their own render data, so the overlay never has to reach
     // back into the DOM.
     setActiveDrag((event.active.data.current as DragData) ?? { label: 'Moving…' })
-    const source = decodeDrag(String(event.active.id))
-    setDraggingId(source?.kind === 'instance' ? source.instanceId : null)
+    shiftRef.current = null
+    setDragShift(null)
   }
 
   function onDragMove(event: DragMoveEvent) {
     // Only over a grid slot: a template dragged onto another card is a palette
     // reorder, and outlining a duration there would be nonsense.
     const overSlot = event.over && decodeSlot(String(event.over.id))
+    const active = decodeDrag(String(event.active.id))
+
+    // An instance drag moves the block itself, exactly as the arrow keys do:
+    // no ghost floating over the week, no landing outline underneath, nothing
+    // dimmed. The grid redraws the selection shifted by this delta.
+    //
+    // The delta comes from the pointer, not from what the drag is over. Moving
+    // the real block changes the DOM that dnd-kit measures its collisions
+    // against, so asking "which slot am I over?" feeds the answer back into
+    // itself and the block chases its own tail. The pointer is the one thing
+    // the redraw cannot move.
+    if (active?.kind === 'instance') {
+      const isGroup = selection.length > 1 && selection.includes(active.instanceId)
+      const shift = {
+        ids: isGroup ? selection : [active.instanceId],
+        dWeekday: columnWidth.current > 0 ? Math.round(event.delta.x / columnWidth.current) : 0,
+        dStart: Math.round(event.delta.y / ROW_HEIGHT) * SLOT,
+      }
+      shiftRef.current = shift
+      setDragShift(shift.dWeekday === 0 && shift.dStart === 0 ? null : shift)
+      setDropRect(null)
+      return
+    }
+
     if (overSlot && event.over) {
       const r = event.over.rect
       setDropRect({ top: r.top, left: r.left, width: r.width })
@@ -117,40 +152,45 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   async function onDragEnd(event: DragEndEvent) {
     setActiveDrag(null)
     setDropRect(null)
-    setDraggingId(null)
+    // Held until the write lands, so the block does not snap back to where it
+    // was for the frame between letting go and the store catching up.
+    const clearShift = () => setDragShift(null)
     const activeId = String(event.active.id)
+    const active = decodeDrag(activeId)
     const overId = event.over ? String(event.over.id) : null
-    if (!overId) return
+    // An instance carries its own delta; everything else needs a target.
+    if (!overId && active?.kind !== 'instance') { clearShift(); return }
 
     // A template dropped onto another template reorders the palette; anything
     // else (template or instance onto a grid slot) is a placement.
-    const active = decodeDrag(activeId)
-    const over = decodeDrag(overId)
+    const over = overId ? decodeDrag(overId) : null
     if (active?.kind === 'template' && over?.kind === 'template') {
       await repo.moveTemplateOrder(active.templateId, over.templateId)
+      clearShift()
       return
     }
 
-    // An instance dropped on a slot moves (or, with Alt held, duplicates). When
-    // it belongs to a 2+ selection the whole group goes; otherwise just it. Both
-    // are all-or-nothing and shift by the grabbed block's delta.
-    const target = decodeSlot(overId)
-    if (active?.kind === 'instance' && target) {
-      const isGroup = selection.length > 1 && selection.includes(active.instanceId)
-      const ids = isGroup ? selection : [active.instanceId]
-      const origin = await repo.getInstance(active.instanceId)
-      const dWeekday = target.weekday - origin.weekday
-      const dStart = target.startMin - origin.startMin
+    // An instance drop performs exactly the move the grid has been drawing —
+    // the same delta, so what you let go of is what you get. When the grabbed
+    // block belongs to a 2+ selection the whole group goes; both are
+    // all-or-nothing.
+    if (active?.kind === 'instance') {
+      const shift = shiftRef.current
+      if (!shift || (shift.dWeekday === 0 && shift.dStart === 0)) { clearShift(); return }
+      const { ids, dWeekday, dStart } = shift
       try {
         if (altRef.current) await repo.copyInstances(ids, dWeekday, dStart)
         else await repo.moveInstances(ids, dWeekday, dStart)
       } catch (e) {
         setError(e instanceof Error ? e.message : String(e))
       }
+      clearShift()
       return
     }
 
     // Everything else — a template placed onto a slot.
+    clearShift()
+    if (!overId) return
     const result = await performDrop(routineId, activeId, overId, templateSelection)
     if (!result.ok) { setError(result.message); return }
     if (result.added && result.added > 1) {
@@ -171,7 +211,9 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       onDragStart={onDragStart}
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
-      onDragCancel={() => { setActiveDrag(null); setDropRect(null); setDraggingId(null) }}
+      onDragCancel={() => {
+        setActiveDrag(null); setDropRect(null); shiftRef.current = null; setDragShift(null)
+      }}
     >
       {children}
       {activeDrag && dropRect && (
@@ -189,16 +231,10 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
           }}
         />
       )}
+      {/* Only templates get a ghost. An instance is moved, not copied onto the
+          cursor, so there is nothing to float. */}
       <DragOverlay dropAnimation={null}>
-        {activeDrag && activeDrag.kind === 'instance' ? (
-          <div
-            className="drag-ghost drag-ghost--block"
-            style={{ height: activeDrag.heightPx, ['--c' as string]: activeDrag.color }}
-          >
-            {altActive && <span className="drag-ghost__copy" aria-hidden>＋</span>}
-            {activeDrag.icon && <Icon name={activeDrag.icon} size={15} />} {activeDrag.name}
-          </div>
-        ) : activeDrag ? (
+        {activeDrag && activeDrag.kind === 'instance' ? null : activeDrag ? (
           <div className="drag-ghost">
             {activeDrag.icon
               ? <><Icon name={activeDrag.icon} size={15} /> {activeDrag.name}</>

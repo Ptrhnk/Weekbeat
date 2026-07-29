@@ -169,22 +169,28 @@ test('arrow keys move the selected instance, Backspace removes it', async ({ pag
   await expect(page.getByTestId('day-column-1').getByText('Workout')).toHaveCount(0)
 })
 
-test('shows a drop indicator while dragging an instance', async ({ page }) => {
+test('dragging an instance moves the block itself, with nothing floating over it', async ({ page }) => {
   const workout = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Workout' })
   const a = (await workout.boundingBox())!
+
   await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
   await page.mouse.down()
   await page.mouse.move(a.x + a.width / 2 + 10, a.y + a.height / 2 + 40, { steps: 5 })
-  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 120, { steps: 5 })
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2 + 128, { steps: 5 }) // four rows
 
-  await expect(page.locator('.drop-indicator')).toBeVisible()
-  // It outlines the space the block will occupy, not the 30-minute slot it is
-  // aimed at: Workout runs 90 minutes, so the indicator is the block's height.
-  expect((await page.locator('.drop-indicator').boundingBox())!.height)
-    .toBeCloseTo(a.height, 0)
-
-  await page.mouse.up()
+  // The block has walked down the column, the way an arrow-key move would leave
+  // it: no landing outline underneath, no ghost on the cursor, not dimmed.
+  await expect(async () => {
+    expect((await workout.boundingBox())!.y).toBeGreaterThan(a.y + 100)
+  }).toPass()
   await expect(page.locator('.drop-indicator')).toHaveCount(0)
+  await expect(page.locator('.drag-ghost--block')).toHaveCount(0)
+
+  // Letting go performs the move the grid was already showing.
+  await page.mouse.up()
+  await expect(async () => {
+    expect((await workout.boundingBox())!.y).toBeCloseTo(a.y + 128, -1)
+  }).toPass()
 })
 
 test('template editor saves the name on Save', async ({ page }) => {

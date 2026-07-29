@@ -19,7 +19,6 @@ export type BlockProps = {
   editing?: boolean
   pulsing?: boolean
   selected?: boolean
-  moving?: boolean
   onSelect?: (instanceId: string) => void
   onAdditiveSelect?: (instanceId: string) => void
   onRangeSelect?: (instanceId: string) => void
@@ -27,7 +26,7 @@ export type BlockProps = {
 
 export function InstanceBlock({
   instance, template, bounds, lane, lanes,
-  editing, pulsing, selected, moving, onSelect, onAdditiveSelect, onRangeSelect,
+  editing, pulsing, selected, onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
 
@@ -42,6 +41,10 @@ export function InstanceBlock({
       heightPx: heightFor(instance.durationMin),
       icon: template.icon,
       name: template.name,
+      // Where this block starts, so a drag can work out its delta without
+      // going back to the database mid-gesture.
+      weekday: instance.weekday,
+      startMin: instance.startMin,
     },
   })
 
@@ -136,7 +139,6 @@ export function InstanceBlock({
     editing ? 'instance-block--editing' : '',
     pulsing ? 'instance-block--pulsing' : '',
     selected ? 'instance-block--selected' : '',
-    moving ? 'instance-block--moving' : '',
   ].filter(Boolean).join(' ')
 
 

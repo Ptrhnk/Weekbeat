@@ -95,9 +95,7 @@
      gutter between neighbours without shifting the block off its slot. The
      background must be clipped to the padding box or it paints straight through
      the transparent border and no gutter appears at all. */
-  /* 3px, not 2: at two, a column of back-to-back blocks read as one packed
-     slab with hairlines scratched across it. */
-  border: 3px solid transparent;
+  border: 2px solid transparent;
   border-radius: 8px;
   /* Muted fill from the template colour; the rail is drawn by ::before below. */
   background: color-mix(in oklab, var(--c) 44%, var(--surface));
@@ -120,14 +118,16 @@
 .instance-block::before {
   content: '';
   position: absolute;
-  /* Held 2px off the fill's edge on every side, so the stripe sits inside the
+  /* Held 3px off the fill's edge on every side, so the stripe sits inside the
      block rather than forming its edge. Flush, it read as a border — and two
      blocks stacked in a column made one unbroken line down the week. */
-  left: 2px;
-  top: 2px;
-  bottom: 2px;
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
   width: 4px;
-  border-radius: 3px;
+  /* Square where it meets the block's left edge, rounded on the inside only —
+     a stripe standing against the edge, not a floating pill. */
+  border-radius: 0 3px 3px 0;
   background: var(--c);
   pointer-events: none;
 }
@@ -158,8 +158,9 @@
   font-variant-numeric: tabular-nums;
 }
 
-.instance-block--dragging { opacity: 0.35; }
-.instance-block--moving { opacity: 0.45; }
+/* A dragged instance is not dimmed: it IS the block, drawn where the drag is
+   proposing to put it. Fading it would fade the only thing being read. */
+.instance-block--dragging { z-index: 5; }
 
 /* Clicking a template pulses every instance it drives: an expanding ring in the
    template's own colour. */
@@ -172,15 +173,15 @@
 @media (prefers-reduced-motion: reduce) {
   .instance-block--pulsing { animation: none; outline: 2px solid var(--c); outline-offset: 1px; }
 }
-.instance-block--editing { outline: 3px solid #ffffff; outline-offset: -3px; z-index: 3; }
-.instance-block--selected { outline: 3px dashed #facc15; outline-offset: -3px; z-index: 2; }
-/* Cell highlights are drawn by a pseudo-element inset 3px, matching the gutter
+.instance-block--editing { outline: 3px solid #ffffff; outline-offset: -2px; z-index: 3; }
+.instance-block--selected { outline: 3px dashed #facc15; outline-offset: -2px; z-index: 2; }
+/* Cell highlights are drawn by a pseudo-element inset 2px, matching the gutter
    the instance blocks sit in — a lit slot lines up with the block that would
    land in it instead of running edge to edge. */
 .day-column__slot::before {
   content: '';
   position: absolute;
-  inset: 3px;
+  inset: 2px;
   border-radius: 6px;
   pointer-events: none;
   background: transparent;

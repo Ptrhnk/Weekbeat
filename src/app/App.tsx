@@ -140,7 +140,7 @@ export function App() {
   const editing = useUi((s) => s.editing)
   const selection = useUi((s) => s.selection)
   const anchorId = useUi((s) => s.anchorId)
-  const draggingId = useUi((s) => s.draggingId)
+  const dragShift = useUi((s) => s.dragShift)
   const setSelection = useUi((s) => s.setSelection)
   const setAnchor = useUi((s) => s.setAnchor)
   const clearSelection = useUi((s) => s.clearSelection)
@@ -162,12 +162,6 @@ export function App() {
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
   const editingTemplateId = editing.kind === 'template' ? editing.templateId : undefined
-  // The rest of a group follows a drag only when the grabbed block is part of it.
-  const movingIds =
-    draggingId && selection.length > 1 && selection.includes(draggingId)
-      ? selection.filter((id) => id !== draggingId)
-      : []
-
   // Plain click opens the editor and drops the anchor here. Cmd/Ctrl-click adds to
   // the group, seeding it from whatever is already selected or being edited so the
   // current item joins the next. Shift-click selects the range from the anchor.
@@ -449,7 +443,7 @@ export function App() {
               pulseTemplateId={editingTemplateId}
               pendingPlacement={pendingPlacement}
               selection={selection}
-              movingIds={movingIds}
+              dragShift={dragShift}
               onSelectInstance={selectInstance}
               onAdditiveSelectInstance={additiveSelectInstance}
               onRangeSelectInstance={rangeSelectInstance}

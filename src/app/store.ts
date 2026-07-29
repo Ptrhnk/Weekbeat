@@ -20,6 +20,9 @@ export type PendingPlacement = { weekday: number; startMin: number; durationMin:
 /** One thing a toast can offer to do — undoing what it is reporting. */
 export type ToastAction = { label: string; run: () => void | Promise<void> }
 
+/** Which instances a drag is carrying, and how far — in whole days and minutes. */
+export type DragShift = { ids: string[]; dWeekday: number; dStart: number }
+
 /** `id` rises on every call so re-showing the same message restarts its timer. */
 export type Toast = { id: number; message: string; action?: ToastAction }
 
@@ -32,8 +35,12 @@ type UiState = {
   /** Selected palette activities, and the anchor for their shift range. */
   templateSelection: string[]
   templateAnchorId: string | null
-  /** The instance currently being dragged, so the grid can dim the rest of a moving group. */
-  draggingId: string | null
+  /**
+   * The move a drag is currently proposing, as a delta. The grid draws its
+   * blocks shifted by it, so a drag moves the real block exactly as the arrow
+   * keys do rather than floating a copy over a landing outline.
+   */
+  dragShift: DragShift | null
   /** Where the user has dragged the floating panel; shared so it survives close/open. */
   panelOffset: { x: number; y: number }
   toast: Toast | null
@@ -46,7 +53,7 @@ type UiState = {
   setTemplateSelection: (ids: string[]) => void
   setTemplateAnchor: (id: string | null) => void
   clearTemplateSelection: () => void
-  setDraggingId: (id: string | null) => void
+  setDragShift: (shift: DragShift | null) => void
   setPanelOffset: (offset: { x: number; y: number }) => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
@@ -59,7 +66,7 @@ export const useUi = create<UiState>((set) => ({
   anchorId: null,
   templateSelection: [],
   templateAnchorId: null,
-  draggingId: null,
+  dragShift: null,
   panelOffset: { x: 0, y: 0 },
   toast: null,
   // Opening an editor is a single-item interaction, so it drops any group
@@ -82,7 +89,7 @@ export const useUi = create<UiState>((set) => ({
     selection: [], anchorId: null,
     editing: s.editing.kind === 'batch' ? { kind: 'none' } : s.editing,
   })),
-  setDraggingId: (id) => set({ draggingId: id }),
+  setDragShift: (dragShift) => set({ dragShift }),
   setPanelOffset: (offset) => set({ panelOffset: offset }),
   showToast: (message, action) => set((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, message, action } })),
   dismissToast: () => set({ toast: null }),

@@ -19,7 +19,6 @@ export type DayColumnProps = {
   pulseTemplateId?: string
   pendingPlacement?: PendingPlacement | null
   selection?: string[]
-  movingIds?: string[]
   /** Pixel offset of the current-time line, or null when now is outside the grid. */
   nowTop?: number | null
   isToday?: boolean
@@ -54,7 +53,7 @@ function SlotCell({
 
 export function DayColumn({
   routine, weekday, instances, templatesById, gridBounds,
-  editingInstanceId, pulseTemplateId, pendingPlacement, selection, movingIds, nowTop, isToday,
+  editingInstanceId, pulseTemplateId, pendingPlacement, selection, nowTop, isToday,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: DayColumnProps) {
   const own = dayBounds(routine, weekday)
@@ -104,7 +103,6 @@ export function DayColumn({
             editing={editingInstanceId === instance.id}
             pulsing={pulseTemplateId != null && instance.templateId === pulseTemplateId}
             selected={selection?.includes(instance.id)}
-            moving={movingIds?.includes(instance.id)}
             onSelect={onSelectInstance}
             onAdditiveSelect={onAdditiveSelectInstance}
             onRangeSelect={onRangeSelectInstance}

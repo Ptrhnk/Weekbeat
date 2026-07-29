@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { PendingPlacement } from '@/app/store'
+import type { DragShift, PendingPlacement } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
 import { format } from '@/domain/time'
-import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template } from '@/domain/types'
+import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
 import { DayColumn } from './DayColumn'
 import { TimeGutter } from './TimeGutter'
 import { ROW_HEIGHT, topFor } from './geometry'
@@ -23,8 +23,8 @@ export type WeekGridProps = {
   /** Empty-slot target while the New Activity modal is open; drawn as a growing outline. */
   pendingPlacement?: PendingPlacement | null
   selection?: string[]
-  /** Selected instances that follow the current group drag, dimmed in place. */
-  movingIds?: string[]
+  /** The move a drag is proposing; blocks are drawn shifted by it. */
+  dragShift?: DragShift | null
   onSelectInstance?: (instanceId: string) => void
   onAdditiveSelectInstance?: (instanceId: string) => void
   onRangeSelectInstance?: (instanceId: string) => void
@@ -32,7 +32,7 @@ export type WeekGridProps = {
 
 export function WeekGrid({
   routine, templates, instances, zebra = true, creating = false,
-  editingInstanceId, pulseTemplateId, pendingPlacement, selection, movingIds,
+  editingInstanceId, pulseTemplateId, pendingPlacement, selection, dragShift,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: WeekGridProps) {
   const templatesById = useMemo(
@@ -55,6 +55,24 @@ export function WeekGrid({
     const id = setInterval(() => tick((t) => t + 1), 60_000)
     return () => clearInterval(id)
   }, [])
+  // A drag in progress is drawn on the blocks themselves: the same instances,
+  // shifted, exactly as an arrow-key move would leave them. Clamped to the
+  // board so a group whose far end falls off the week still renders somewhere
+  // truthful — the drop itself is what refuses an illegal move.
+  const shown = useMemo(() => {
+    if (!dragShift || dragShift.ids.length === 0) return instances
+    const carried = new Set(dragShift.ids)
+    return instances.map((instance) => {
+      if (!carried.has(instance.id)) return instance
+      const weekday = Math.min(Math.max(instance.weekday + dragShift.dWeekday, 0), 6) as Weekday
+      const latest = gridBounds.end - instance.durationMin
+      const startMin = Math.min(
+        Math.max(instance.startMin + dragShift.dStart, gridBounds.start), Math.max(latest, gridBounds.start),
+      ) as Min
+      return { ...instance, weekday, startMin }
+    })
+  }, [instances, dragShift, gridBounds])
+
   const now = localNow(routine.timezone)
   const nowVisible = now.nowMin >= gridBounds.start && now.nowMin < gridBounds.end
   const nowTop = nowVisible ? topFor(gridBounds, now.nowMin as Min) : null
@@ -89,14 +107,13 @@ export function WeekGrid({
           key={weekday}
           routine={routine}
           weekday={weekday}
-          instances={instances}
+          instances={shown}
           templatesById={templatesById}
           gridBounds={gridBounds}
           editingInstanceId={editingInstanceId}
           pulseTemplateId={pulseTemplateId}
           pendingPlacement={pendingPlacement}
           selection={selection}
-          movingIds={movingIds}
           nowTop={nowTop}
           isToday={now.weekday === weekday}
           onSelectInstance={onSelectInstance}
