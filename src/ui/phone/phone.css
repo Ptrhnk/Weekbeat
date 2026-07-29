@@ -43,7 +43,12 @@
 }
 .phone__day { position: relative; border: 1px solid var(--line); }
 .phone__slot {
-  height: 28px; border-top: 1px solid var(--line-faint);
+  /* Read from the container, never restated: the blocks are positioned by
+     geometry.ts at ROW_HEIGHT per slot, and a row of any other height drifts
+     them further from the time they name with every hour down the day. This
+     was 28px against a 32px block, so 18:00 landed nearly two rows low. */
+  height: var(--row-height);
+  border-top: 1px solid var(--line-faint);
   display: flex; align-items: center; padding-left: 4px;
   font-size: 10px; color: var(--muted); background: none; width: 100%; text-align: left;
 }

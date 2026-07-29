@@ -5,7 +5,7 @@ import { assignLanes } from '@/domain/layout'
 import { format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
 import { InstanceBlock } from '@/ui/grid/InstanceBlock'
-import { slotStarts } from '@/ui/grid/geometry'
+import { ROW_HEIGHT, slotStarts } from '@/ui/grid/geometry'
 import { SlotSheet } from '@/ui/suggester/SlotSheet'
 import { NowBanner } from './NowBanner'
 import './phone.css'
@@ -34,7 +34,9 @@ export function PhoneWeek({
 
   return (
     <DndContext>
-      <div className="phone">
+      {/* Same contract as WeekGrid: the row height comes from geometry.ts, where
+          the block positions are computed from it. */}
+      <div className="phone" style={{ ['--row-height' as string]: `${ROW_HEIGHT}px` }}>
         <NowBanner routine={routine} instances={instances} templatesById={templatesById} />
 
         <div className="phone__nav">

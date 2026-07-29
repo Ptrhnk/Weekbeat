@@ -148,6 +148,9 @@ export function InstanceBlock({
       ref={setNodeRef}
       className={className}
       data-instance-id={instance.id}
+      // The row this block claims. Positioning is done in pixels, so without
+      // this nothing in the DOM says which time it is supposed to sit on.
+      data-instance-start={shownStart}
       data-editable="instance"
       data-testid={`instance-${instance.id}`}
       data-saving={saving || undefined}
