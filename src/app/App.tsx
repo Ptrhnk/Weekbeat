@@ -21,6 +21,7 @@ import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import {
   MAX_PALETTE_WIDTH, MIN_PALETTE_WIDTH, usePaletteWidth,
 } from '@/ui/palette/usePaletteWidth'
+import { PhoneBar } from '@/ui/phone/PhoneBar'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
 import { FirstRoutine } from '@/ui/routines/FirstRoutine'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
@@ -339,6 +340,13 @@ export function App() {
   if (phone) {
     return (
       <>
+        <PhoneBar
+          routine={routine}
+          sync={syncState}
+          onOpenRoutines={() => open({ kind: 'routine-overview' })}
+          onOpenSettings={() => open({ kind: 'routine-settings' })}
+          onOpenAbout={() => open({ kind: 'about' })}
+        />
         <PhoneWeek
           routine={routine}
           templates={templates}

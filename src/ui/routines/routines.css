@@ -226,6 +226,16 @@
 }
 .routine-overview__head button:hover { background: var(--surface-3); }
 
+/* On a phone the four controls cannot share a row with the title. The sort
+   segment takes its own line and spreads, rather than being squeezed until its
+   labels clip. */
+@media (max-width: 620px) {
+  .routine-overview__head { flex-wrap: wrap; }
+  .routine-overview__head h2 { margin-right: auto; }
+  .routine-overview__sort { order: 1; width: 100%; margin-right: 0; }
+  .routine-overview__head .routine-overview__sort-btn { flex: 1; }
+}
+
 .routine-overview__season + .routine-overview__season { margin-top: 20px; }
 .routine-overview__season h3 {
   margin: 0 0 8px; font-size: 11px; font-weight: 600;

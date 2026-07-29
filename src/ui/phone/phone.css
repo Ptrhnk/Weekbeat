@@ -1,4 +1,40 @@
 .phone { padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+
+/* The phone's only chrome: identity, which routine you are in, who you are
+   signed in as, and the way to settings. */
+.phone-bar {
+  display: flex; align-items: center; gap: 8px;
+  /* Sits above `.phone`, so it carries its own side padding rather than
+     inheriting the day view's. */
+  padding: 8px 8px 0;
+  min-width: 0;
+}
+.phone-bar__logo {
+  flex: none; display: block; padding: 2px; line-height: 0;
+  border: none; border-radius: 7px; background: none; cursor: pointer;
+}
+.phone-bar__logo img { display: block; border-radius: 5px; }
+
+.phone-bar__routine {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; justify-content: center; gap: 4px;
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg);
+  font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.phone-bar__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.phone-bar__settings {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; padding: 0;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg); cursor: pointer;
+}
+
+/* One row on a 390px screen: the avatar says who is signed in, and the address
+   it stands for is a tap away in the account controls. */
+.phone-bar .sync-control { flex: none; }
+.phone-bar .sync-control__who { display: none; }
 .phone__nav { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .phone__nav h2 { flex: 1; text-align: center; margin: 0; font-size: 16px; }
 .phone__nav button {
