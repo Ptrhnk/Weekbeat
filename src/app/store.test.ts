@@ -37,3 +37,22 @@ describe('selection', () => {
     expect(useUi.getState().editing.kind).toBe('none')
   })
 })
+
+describe('a drop keeps drawing itself until the write lands', () => {
+  it('settles the shift instead of dropping it', () => {
+    const shift = { ids: ['a'], dWeekday: 1, dStart: 30 }
+    useUi.getState().setDragShift(shift)
+    useUi.getState().settleDragShift()
+
+    // Still on screen, and marked as waiting: clearing it the moment the write
+    // resolved put the block back at its old position for the frame or two
+    // before the live query delivered the new one.
+    expect(useUi.getState().dragShift).toEqual({ ...shift, settling: true })
+  })
+
+  it('has nothing to settle when no drag is in flight', () => {
+    useUi.getState().setDragShift(null)
+    useUi.getState().settleDragShift()
+    expect(useUi.getState().dragShift).toBeNull()
+  })
+})

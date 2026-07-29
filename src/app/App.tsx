@@ -141,6 +141,7 @@ export function App() {
   const selection = useUi((s) => s.selection)
   const anchorId = useUi((s) => s.anchorId)
   const dragShift = useUi((s) => s.dragShift)
+  const setDragShift = useUi((s) => s.setDragShift)
   const setSelection = useUi((s) => s.setSelection)
   const setAnchor = useUi((s) => s.setAnchor)
   const clearSelection = useUi((s) => s.clearSelection)
@@ -159,6 +160,13 @@ export function App() {
     () => groupRoutinesBySeason(routines, 'newest').flatMap((g) => g.routines),
     [routines],
   )
+
+  // A dropped move keeps drawing itself until the write comes back through the
+  // live query. This is that arrival: the instances changed, so the shift has
+  // been baked into them and can go.
+  useEffect(() => {
+    if (useUi.getState().dragShift?.settling) setDragShift(null)
+  }, [instances, setDragShift])
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
   const editingTemplateId = editing.kind === 'template' ? editing.templateId : undefined

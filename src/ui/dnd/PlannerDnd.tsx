@@ -56,6 +56,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   const templateSelection = useUi((s) => s.templateSelection)
   const showToast = useUi((s) => s.showToast)
   const setDragShift = useUi((s) => s.setDragShift)
+  const settleDragShift = useUi((s) => s.settleDragShift)
 
   // Holding Alt/Option turns a drag into a duplicate. The ref is read at drop
   // time; the body class drives the copy cursor, which is now the only thing
@@ -181,10 +182,13 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       try {
         if (altRef.current) await repo.copyInstances(ids, dWeekday, dStart)
         else await repo.moveInstances(ids, dWeekday, dStart)
+        // Stays on screen until the stored rows arrive; App clears it then.
+        settleDragShift()
       } catch (e) {
+        // Refused — the block belongs back where it was, immediately.
         setError(e instanceof Error ? e.message : String(e))
+        clearShift()
       }
-      clearShift()
       return
     }
 
