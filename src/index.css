@@ -42,7 +42,7 @@ input, textarea, [contenteditable] { -webkit-user-select: text; user-select: tex
    the ghost is recognisably the thing being moved. */
 .drag-ghost--block {
   width: 150px;
-  background: color-mix(in oklab, var(--c) 32%, var(--surface));
+  background: color-mix(in oklab, var(--c) 44%, var(--surface));
   box-shadow: inset 4px 0 0 var(--c);
   border-color: rgba(0, 0, 0, 0.35);
   filter: brightness(0.9);

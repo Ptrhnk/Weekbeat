@@ -68,7 +68,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
      saturated fills shouted over the week it was there to serve, and the same
      activity looked like two different things on either side of the seam.
      Colour identifies the activity; it no longer competes for the eye. */
-  background: color-mix(in oklab, var(--c) 28%, var(--surface));
+  background: color-mix(in oklab, var(--c) 44%, var(--surface));
   box-shadow: inset 4px 0 0 var(--c);
   color: var(--fg);
   /* Nothing here is held back. Dimming the whole library to make one card
@@ -87,7 +87,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 
 /* Edit / archive / delete, revealed on hover over the right end of the card. */
 .template-card:hover {
-  background: color-mix(in oklab, var(--c) 50%, var(--surface));
+  background: color-mix(in oklab, var(--c) 64%, var(--surface));
   padding-top: 11px;
   padding-bottom: 11px;
   z-index: 2;

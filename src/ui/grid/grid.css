@@ -100,7 +100,7 @@
   border: 3px solid transparent;
   border-radius: 8px;
   /* Muted fill from the template colour; the rail is drawn by ::before below. */
-  background: color-mix(in oklab, var(--c) 32%, var(--surface));
+  background: color-mix(in oklab, var(--c) 44%, var(--surface));
   background-clip: padding-box;
   padding: 5px 8px 5px 12px;
   transition: background 0.12s ease-out;
@@ -120,11 +120,14 @@
 .instance-block::before {
   content: '';
   position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
+  /* Held 2px off the fill's edge on every side, so the stripe sits inside the
+     block rather than forming its edge. Flush, it read as a border — and two
+     blocks stacked in a column made one unbroken line down the week. */
+  left: 2px;
+  top: 2px;
+  bottom: 2px;
   width: 4px;
-  border-radius: 5px 0 0 5px;
+  border-radius: 3px;
   background: var(--c);
   pointer-events: none;
 }
