@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react'
 import type { PendingPlacement } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { localNow } from '@/domain/now'
-import { standoutInstances } from '@/domain/rhythm'
 import { format } from '@/domain/time'
 import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template } from '@/domain/types'
 import { DayColumn } from './DayColumn'
@@ -56,9 +55,6 @@ export function WeekGrid({
     const id = setInterval(() => tick((t) => t + 1), 60_000)
     return () => clearInterval(id)
   }, [])
-  // What repeats across the week recedes; what does not is what the eye is for.
-  const standoutIds = useMemo(() => standoutInstances(instances), [instances])
-
   const now = localNow(routine.timezone)
   const nowVisible = now.nowMin >= gridBounds.start && now.nowMin < gridBounds.end
   const nowTop = nowVisible ? topFor(gridBounds, now.nowMin as Min) : null
@@ -101,7 +97,6 @@ export function WeekGrid({
           pendingPlacement={pendingPlacement}
           selection={selection}
           movingIds={movingIds}
-          standoutIds={standoutIds}
           nowTop={nowTop}
           isToday={now.weekday === weekday}
           onSelectInstance={onSelectInstance}

@@ -146,14 +146,6 @@
 .instance-block--lg .instance-block__title { font-size: 15px; letter-spacing: -0.01em; }
 .instance-block--lg .instance-block__time { font-size: 12px; margin-top: 3px; }
 
-/* Outside the week's rhythm (domain/rhythm.ts): the Tuesday-only thing among
-   five identical breakfasts. Fill only — the whitened rail it also carried put
-   a hard edge on exactly the blocks that already stood out, which read as an
-   outline rather than as emphasis. The repeats keep the fill they always had,
-   so nothing is dimmed to make this work. */
-.instance-block--standout {
-  background: color-mix(in oklab, var(--c) 52%, var(--surface));
-}
 .instance-block__icon { display: inline-flex; align-items: center; flex: none; }
 .instance-block__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .instance-block__time {

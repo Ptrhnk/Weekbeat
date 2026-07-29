@@ -20,8 +20,6 @@ export type BlockProps = {
   pulsing?: boolean
   selected?: boolean
   moving?: boolean
-  /** Not part of the week's rhythm — see domain/rhythm.ts. Drawn to be found. */
-  standout?: boolean
   onSelect?: (instanceId: string) => void
   onAdditiveSelect?: (instanceId: string) => void
   onRangeSelect?: (instanceId: string) => void
@@ -29,7 +27,7 @@ export type BlockProps = {
 
 export function InstanceBlock({
   instance, template, bounds, lane, lanes,
-  editing, pulsing, selected, moving, standout, onSelect, onAdditiveSelect, onRangeSelect,
+  editing, pulsing, selected, moving, onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
 
@@ -133,7 +131,6 @@ export function InstanceBlock({
   const className = [
     'instance-block',
     `instance-block--${weight}`,
-    standout ? 'instance-block--standout' : '',
     lanes > 1 ? 'instance-block--overlapping' : '',
     isDragging ? 'instance-block--dragging' : '',
     editing ? 'instance-block--editing' : '',

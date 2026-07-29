@@ -4,7 +4,6 @@ import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { ROW_HEIGHT } from './geometry'
-import { standoutInstances } from '@/domain/rhythm'
 import { WeekGrid } from './WeekGrid'
 
 let routine: Routine
@@ -132,24 +131,6 @@ describe('WeekGrid', () => {
 })
 
 describe('reading the week', () => {
-  it('marks what falls outside the rhythm, and leaves the rhythm alone', async () => {
-    const routine = (await db.routines.toArray()).find((r) => r.isActive)!
-    const templates = await db.templates.toArray()
-    const instances = (await db.instances.toArray()).filter((i) => i.deletedAt === null)
-    const standout = standoutInstances(instances)
-    // The seed has both kinds; otherwise this proves nothing.
-    expect(standout.size).toBeGreaterThan(0)
-    expect(standout.size).toBeLessThan(instances.length)
-
-    render(<WeekGrid routine={routine} templates={templates} instances={instances} />)
-
-    for (const instance of instances) {
-      const block = screen.queryByTestId(`instance-${instance.id}`)
-      if (!block) continue
-      expect(block.className.includes('instance-block--standout')).toBe(standout.has(instance.id))
-    }
-  })
-
   it('gives a block type in proportion to the time it covers', async () => {
     const routine = (await db.routines.toArray()).find((r) => r.isActive)!
     const templates = await db.templates.toArray()
