@@ -161,12 +161,20 @@ export function App() {
     [routines],
   )
 
-  // A dropped move keeps drawing itself until the write comes back through the
-  // live query. This is that arrival: the instances changed, so the shift has
-  // been baked into them and can go.
+  // A dropped move keeps drawing itself until the rows it wrote come back
+  // through the live query. Checking the positions rather than counting
+  // updates: the query can emit either side of the write's own promise, and a
+  // shift retired on the wrong emission is one applied twice.
   useEffect(() => {
-    if (useUi.getState().dragShift?.settling) setDragShift(null)
-  }, [instances, setDragShift])
+    const settling = dragShift?.settling
+    if (!settling) return
+    const landed = instances.filter((i) => i.deletedAt === null)
+    const arrived = Object.entries(settling).every(([id, at]) => {
+      const row = landed.find((i) => i.id === id)
+      return row === undefined || (row.weekday === at.weekday && row.startMin === at.startMin)
+    })
+    if (arrived) setDragShift(null)
+  }, [instances, dragShift, setDragShift])
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined
   const editingTemplateId = editing.kind === 'template' ? editing.templateId : undefined

@@ -20,15 +20,29 @@ export type PendingPlacement = { weekday: number; startMin: number; durationMin:
 /** One thing a toast can offer to do — undoing what it is reporting. */
 export type ToastAction = { label: string; run: () => void | Promise<void> }
 
+/** Where a dropped instance is expected to land, so the draw can retire itself. */
+export type DragTargets = Record<string, { weekday: number; startMin: number }>
+
 /**
  * Which instances a drag is carrying, and how far — in whole days and minutes.
  *
- * `settling` marks the window between letting go and the stored rows catching
+ * `settling` holds the window between letting go and the stored rows catching
  * up. The shift stays drawn through it: dropping it the moment the write
- * resolves put the block back where it started for the frame or two before the
+ * resolved put the block back where it started for the frame or two before the
  * live query delivered its new home, which read as a blink backwards.
+ *
+ * It carries the positions it is waiting for rather than a flag, because the
+ * live query can emit either side of the write's own promise. Waiting for "the
+ * next update" therefore misses as often as it hits, and a missed one leaves
+ * the shift drawn on top of rows that already moved — the same offset applied
+ * twice.
  */
-export type DragShift = { ids: string[]; dWeekday: number; dStart: number; settling?: boolean }
+export type DragShift = {
+  ids: string[]
+  dWeekday: number
+  dStart: number
+  settling?: DragTargets
+}
 
 /** `id` rises on every call so re-showing the same message restarts its timer. */
 export type Toast = { id: number; message: string; action?: ToastAction }
@@ -61,8 +75,8 @@ type UiState = {
   setTemplateAnchor: (id: string | null) => void
   clearTemplateSelection: () => void
   setDragShift: (shift: DragShift | null) => void
-  /** Keep the shift drawn until the stored rows arrive. */
-  settleDragShift: () => void
+  /** Keep the shift drawn until the stored rows reach these positions. */
+  settleDragShift: (targets: DragTargets) => void
   setPanelOffset: (offset: { x: number; y: number }) => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
@@ -99,8 +113,8 @@ export const useUi = create<UiState>((set) => ({
     editing: s.editing.kind === 'batch' ? { kind: 'none' } : s.editing,
   })),
   setDragShift: (dragShift) => set({ dragShift }),
-  settleDragShift: () => set((s) => ({
-    dragShift: s.dragShift ? { ...s.dragShift, settling: true } : null,
+  settleDragShift: (targets) => set((s) => ({
+    dragShift: s.dragShift ? { ...s.dragShift, settling: targets } : null,
   })),
   setPanelOffset: (offset) => set({ panelOffset: offset }),
   showToast: (message, action) => set((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, message, action } })),

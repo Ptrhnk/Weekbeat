@@ -67,13 +67,36 @@ describe('TemplateEditor', () => {
     expect((await db.templates.get(template.id))?.color).toBe(template.color)
   })
 
-  it('leaves Save disabled until something actually changes', async () => {
+  it('leaves Save and Discard disabled until something actually changes', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
 
     await userEvent.click(screen.getByLabelText('colour #2563EB'))
     expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Discard' })).toBeEnabled()
+  })
+
+  it('always offers a way out, even with both actions dead', async () => {
+    const template = await workout()
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+
+    await userEvent.click(screen.getByRole('button', { name: 'close' }))
+    expect(onClose).toHaveBeenCalled()
+  })
+
+  it('closes on Save', async () => {
+    const template = await workout()
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+
+    await userEvent.clear(screen.getByLabelText('Name'))
+    await userEvent.type(screen.getByLabelText('Name'), 'Bar hang')
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
   })
 
   it('switches category and saves the icon on Save', async () => {

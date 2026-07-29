@@ -39,20 +39,22 @@ describe('selection', () => {
 })
 
 describe('a drop keeps drawing itself until the write lands', () => {
-  it('settles the shift instead of dropping it', () => {
+  it('keeps the shift drawn, holding the positions it is waiting for', () => {
     const shift = { ids: ['a'], dWeekday: 1, dStart: 30 }
+    const targets = { a: { weekday: 2, startMin: 630 } }
     useUi.getState().setDragShift(shift)
-    useUi.getState().settleDragShift()
+    useUi.getState().settleDragShift(targets)
 
-    // Still on screen, and marked as waiting: clearing it the moment the write
-    // resolved put the block back at its old position for the frame or two
-    // before the live query delivered the new one.
-    expect(useUi.getState().dragShift).toEqual({ ...shift, settling: true })
+    // Still on screen: clearing it the moment the write resolved put the block
+    // back at its old position for the frame or two before the live query
+    // delivered the new one. The positions are what retires it, because the
+    // query can emit either side of that promise.
+    expect(useUi.getState().dragShift).toEqual({ ...shift, settling: targets })
   })
 
   it('has nothing to settle when no drag is in flight', () => {
     useUi.getState().setDragShift(null)
-    useUi.getState().settleDragShift()
+    useUi.getState().settleDragShift({ a: { weekday: 0, startMin: 540 } })
     expect(useUi.getState().dragShift).toBeNull()
   })
 })

@@ -125,7 +125,10 @@
   top: 3px;
   bottom: 3px;
   width: 4px;
-  border-radius: 999px;
+  /* Left corners as round as they can be, right corners square. The browser
+     clamps a radius to what the box can carry, so 999px on a 4px-wide stripe
+     comes out as a semicircular cap rather than a pill. */
+  border-radius: 999px 0 0 999px;
   background: var(--c);
   pointer-events: none;
 }
@@ -236,7 +239,10 @@
   transform: translateY(-50%);
   z-index: 5;
   padding: 1px 5px;
-  border-radius: 999px;
+  /* Left corners as round as they can be, right corners square. The browser
+     clamps a radius to what the box can carry, so 999px on a 4px-wide stripe
+     comes out as a semicircular cap rather than a pill. */
+  border-radius: 999px 0 0 999px;
   background: #ef4444;
   color: #fff;
   font-size: 10px;
@@ -266,7 +272,10 @@
   gap: 12px;
   align-items: center;
   padding: 8px 14px;
-  border-radius: 999px;
+  /* Left corners as round as they can be, right corners square. The browser
+     clamps a radius to what the box can carry, so 999px on a 4px-wide stripe
+     comes out as a semicircular cap rather than a pill. */
+  border-radius: 999px 0 0 999px;
   background: #1e293b;
   color: #f8fafc;
   z-index: 10000;
@@ -277,7 +286,10 @@
   background: #facc15;
   color: #0f172a;
   border: 0;
-  border-radius: 999px;
+  /* Left corners as round as they can be, right corners square. The browser
+     clamps a radius to what the box can carry, so 999px on a 4px-wide stripe
+     comes out as a semicircular cap rather than a pill. */
+  border-radius: 999px 0 0 999px;
   padding: 4px 12px;
   cursor: pointer;
 }

@@ -281,6 +281,10 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
       style={panelDrag.style}
       data-editable="panel"
     >
+      {/* Save and Discard both go dead on a clean draft, so the panel needs a
+          way out that never does. */}
+      <button type="button" className="popover__close" aria-label="close" onClick={onClose}>×</button>
+
       <div className="editor__identity">
         <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
         <input
@@ -297,7 +301,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
       <Swatches value={color} onPick={setColor} />
 
       <div className="popover__actions">
-        <button type="button" onClick={onClose}>Discard</button>
+        <button type="button" disabled={!dirty} onClick={onClose}>Discard</button>
         <button type="button" disabled={!dirty} onClick={save}>Save</button>
       </div>
     </div>

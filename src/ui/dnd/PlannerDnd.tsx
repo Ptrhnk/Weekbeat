@@ -180,10 +180,23 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       if (!shift || (shift.dWeekday === 0 && shift.dStart === 0)) { clearShift(); return }
       const { ids, dWeekday, dStart } = shift
       try {
-        if (altRef.current) await repo.copyInstances(ids, dWeekday, dStart)
-        else await repo.moveInstances(ids, dWeekday, dStart)
-        // Stays on screen until the stored rows arrive; App clears it then.
-        settleDragShift()
+        if (altRef.current) {
+          // A copy leaves the originals where they are, so there is nothing to
+          // keep drawing once it lands.
+          await repo.copyInstances(ids, dWeekday, dStart)
+          clearShift()
+          return
+        }
+        // Read before the write: these are the positions the grid is already
+        // drawing, and what App waits for before it stops drawing them.
+        const before = await Promise.all(ids.map((id) => repo.getInstance(id)))
+        const targets = Object.fromEntries(before.map((i) => [i.id, {
+          weekday: i.weekday + dWeekday,
+          startMin: i.startMin + dStart,
+        }]))
+        await repo.moveInstances(ids, dWeekday, dStart)
+        // Stays on screen until the stored rows say so; App clears it then.
+        settleDragShift(targets)
       } catch (e) {
         // Refused — the block belongs back where it was, immediately.
         setError(e instanceof Error ? e.message : String(e))
