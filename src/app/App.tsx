@@ -22,6 +22,7 @@ import {
   MAX_PALETTE_WIDTH, MIN_PALETTE_WIDTH, usePaletteWidth,
 } from '@/ui/palette/usePaletteWidth'
 import { PhoneBar } from '@/ui/phone/PhoneBar'
+import { PhoneInstanceSheet } from '@/ui/phone/PhoneInstanceSheet'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
 import { FirstRoutine } from '@/ui/routines/FirstRoutine'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
@@ -39,10 +40,12 @@ import { usePersistentToggle } from './usePersistentToggle'
 import { useRoutineData } from './useRoutineData'
 
 function Overlays({
-  routine, routines, templates, instances, zebra, onZebraChange,
+  routine, routines, templates, instances, zebra, onZebraChange, phone,
 }: {
   routine: Routine; routines: Routine[]; templates: Template[]; instances: Instance[]
   zebra: boolean; onZebraChange: (value: boolean) => void
+  /** Phone layout: the instance editor is a bottom sheet with steppers, not a popover. */
+  phone?: boolean
 }) {
   const editing = useUi((s) => s.editing)
   const close = useUi((s) => s.close)
@@ -71,6 +74,18 @@ function Overlays({
     const instance = instances.find((i) => i.id === editing.instanceId)
     const template = instance && templates.find((t) => t.id === instance.templateId)
     if (!instance || !template) return null
+    if (phone) {
+      return (
+        <PhoneInstanceSheet
+          key={instance.id}
+          routine={routine}
+          instance={instance}
+          template={template}
+          onClose={close}
+          onEditTemplate={() => open({ kind: 'template', templateId: template.id })}
+        />
+      )
+    }
     return (
       <InstancePopover
         key={instance.id}
@@ -365,7 +380,7 @@ export function App() {
           onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
         />
         <Overlays routine={routine} routines={routines} templates={templates} instances={instances}
-        zebra={zebra} onZebraChange={setZebra} />
+        zebra={zebra} onZebraChange={setZebra} phone />
         {syncState.pendingClaim && (
           <ClaimDialog
             claim={syncState.pendingClaim}

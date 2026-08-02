@@ -19,6 +19,12 @@ export type BlockProps = {
   editing?: boolean
   pulsing?: boolean
   selected?: boolean
+  /**
+   * Off on the phone, where a touch drag fights the page scroll and the resize
+   * handles are smaller than a fingertip: the block is then tap-to-select only,
+   * and moving/resizing is done from the instance sheet's steppers.
+   */
+  draggable?: boolean
   onSelect?: (instanceId: string) => void
   onAdditiveSelect?: (instanceId: string) => void
   onRangeSelect?: (instanceId: string) => void
@@ -26,12 +32,13 @@ export type BlockProps = {
 
 export function InstanceBlock({
   instance, template, bounds, lane, lanes,
-  editing, pulsing, selected, onSelect, onAdditiveSelect, onRangeSelect,
+  editing, pulsing, selected, draggable = true, onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
 
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
     id: encodeDrag({ kind: 'instance', instanceId: instance.id }),
+    disabled: !draggable,
     // The overlay renders the block at its real size from this, so a dragged
     // instance keeps its shape instead of collapsing to a label pill.
     data: {
@@ -168,8 +175,8 @@ export function InstanceBlock({
         else if (event.metaKey || event.ctrlKey) onAdditiveSelect?.(instance.id)
         else onSelect?.(instance.id)
       }}
-      {...listeners}
-      {...attributes}
+      {...(draggable ? listeners : {})}
+      {...(draggable ? attributes : {})}
       role="button"
       tabIndex={0}
       onKeyDown={(event) => {
@@ -185,26 +192,30 @@ export function InstanceBlock({
           {format(shownStart)}–{format(add(shownStart, shownDuration))}
         </div>
       )}
-      <div
-        className="instance-block__resize instance-block__resize--top"
-        data-testid={`resize-top-${instance.id}`}
-        aria-label="resize top"
-        onPointerDown={beginResize}
-        onPointerMove={onTopMove}
-        onPointerUp={() => commitResize((p) => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin))}
-        onPointerCancel={cancelResize}
-        onLostPointerCapture={cancelResize}
-      />
-      <div
-        className="instance-block__resize instance-block__resize--bottom"
-        data-testid={`resize-${instance.id}`}
-        aria-label="resize"
-        onPointerDown={beginResize}
-        onPointerMove={onBottomMove}
-        onPointerUp={() => commitResize((p) => repo.resizeInstance(instance.id, p.durationMin))}
-        onPointerCancel={cancelResize}
-        onLostPointerCapture={cancelResize}
-      />
+      {draggable && (
+        <>
+          <div
+            className="instance-block__resize instance-block__resize--top"
+            data-testid={`resize-top-${instance.id}`}
+            aria-label="resize top"
+            onPointerDown={beginResize}
+            onPointerMove={onTopMove}
+            onPointerUp={() => commitResize((p) => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin))}
+            onPointerCancel={cancelResize}
+            onLostPointerCapture={cancelResize}
+          />
+          <div
+            className="instance-block__resize instance-block__resize--bottom"
+            data-testid={`resize-${instance.id}`}
+            aria-label="resize"
+            onPointerDown={beginResize}
+            onPointerMove={onBottomMove}
+            onPointerUp={() => commitResize((p) => repo.resizeInstance(instance.id, p.durationMin))}
+            onPointerCancel={cancelResize}
+            onLostPointerCapture={cancelResize}
+          />
+        </>
+      )}
     </div>
   )
 }

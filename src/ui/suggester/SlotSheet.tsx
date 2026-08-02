@@ -37,13 +37,18 @@ export function SlotSheet({
     <div className="sheet" role="dialog" aria-label={`Add at ${format(startMin)}`}>
       {error && <p className="settings__error" role="alert">{error}</p>}
 
-      <input
-        className="sheet__search"
-        aria-label="Search"
-        placeholder="Search templates"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
+      {/* Search and the way out share a fixed row: only the list below scrolls,
+          so Cancel is reachable however many activities the routine has. */}
+      <div className="sheet__head">
+        <input
+          className="sheet__search"
+          aria-label="Search"
+          placeholder="Search templates"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <button type="button" className="sheet__cancel" onClick={onClose}>Cancel</button>
+      </div>
 
       <div className="sheet__list">
         {shown.map((template) => (
@@ -59,7 +64,6 @@ export function SlotSheet({
             <span className="template-card__duration">{formatDuration(template.defaultDurationMin)}</span>
           </button>
         ))}
-        <button type="button" className="palette__new" onClick={onClose}>Cancel</button>
       </div>
     </div>
   )

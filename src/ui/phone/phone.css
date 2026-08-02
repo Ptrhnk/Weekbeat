@@ -62,15 +62,63 @@
 
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0;
-  max-height: 70vh; overflow-y: auto;
+  /* A column with one scrolling child, not one scrolling box: the search and
+     Cancel stay on screen while the activity list runs under them. Cancel used
+     to sit past the end of the list, so a long list hid the only way out. */
+  display: flex; flex-direction: column;
+  max-height: 70vh; overflow: hidden;
   background: var(--surface); color: var(--fg);
   border-top-left-radius: 14px; border-top-right-radius: 14px;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
   z-index: 30;
 }
+.sheet__head { flex: none; display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
 .sheet__search {
-  width: 100%; padding: 8px; font-size: 16px; border: 1px solid var(--line);
-  border-radius: 8px; margin-bottom: 8px; background: rgba(0, 0, 0, 0.25); color: var(--fg);
+  flex: 1; min-width: 0; padding: 8px; font-size: 16px; border: 1px solid var(--line);
+  border-radius: 8px; background: rgba(0, 0, 0, 0.25); color: var(--fg);
 }
-.sheet__list { display: flex; flex-direction: column; gap: 6px; }
+.sheet__cancel {
+  flex: none; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg); font-size: 14px; cursor: pointer;
+}
+.sheet__list { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; }
+
+/* The phone's instance editor: the grid there is read-only, so this panel is
+   where a placement is changed. */
+.instance-sheet { gap: 8px; font-size: 13px; }
+.instance-sheet__head { display: flex; align-items: flex-start; gap: 8px; }
+.instance-sheet__title {
+  flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 6px;
+  margin: 0; font-weight: 700; font-size: 15px;
+}
+.instance-sheet__title > span:first-child { display: inline-flex; align-items: center; flex: none; }
+.instance-sheet__close {
+  flex: none; padding: 2px 8px; border: 0; background: transparent; color: inherit;
+  font-size: 22px; line-height: 1; cursor: pointer;
+}
+.instance-sheet__meta {
+  margin: -4px 0 4px; color: var(--muted); font-variant-numeric: tabular-nums;
+}
+.instance-sheet__row { display: flex; align-items: center; gap: 8px; }
+.instance-sheet__label { flex: none; width: 54px; color: var(--muted); font-size: 12px; }
+.instance-sheet__value {
+  flex: 1; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+/* 44px tall: a fingertip target, not a mouse one. */
+.instance-sheet__step {
+  flex: none; min-width: 62px; height: 44px; padding: 0 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg); font-size: 14px; cursor: pointer;
+}
+.instance-sheet__step:disabled { opacity: 0.35; cursor: default; }
+.instance-sheet__actions {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;
+}
+.instance-sheet__actions button {
+  flex: 1 1 45%; min-height: 40px; padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg); font-size: 13px; cursor: pointer;
+}
+.instance-sheet__danger { color: var(--danger); border-color: var(--danger) !important; }

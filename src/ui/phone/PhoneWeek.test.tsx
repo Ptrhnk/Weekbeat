@@ -70,6 +70,21 @@ describe('PhoneWeek', () => {
     expect(within(sheet).queryByRole('button', { name: /Piano/ })).not.toBeInTheDocument()
   })
 
+  it('leaves the blocks undraggable — no drag, no resize handles', () => {
+    renderPhone()
+    const block = document.querySelector('.phone [data-instance-id]')!
+    expect(block.getAttribute('aria-roledescription')).toBeNull()
+    expect(document.querySelector('.phone .instance-block__resize')).toBeNull()
+  })
+
+  it('keeps Cancel out of the scrolling list, so a long list never buries it', async () => {
+    renderPhone()
+    await userEvent.click(screen.getByTestId('slot-0-660'))
+    const cancel = await screen.findByRole('button', { name: 'Cancel' })
+    expect(cancel.closest('.sheet__list')).toBeNull()
+    expect(cancel.closest('.sheet__head')).not.toBeNull()
+  })
+
   it('reports a rejected placement', async () => {
     renderPhone()
     // Beach is 2h and Monday's day ends at 24:00, so 23:00 cannot hold it.

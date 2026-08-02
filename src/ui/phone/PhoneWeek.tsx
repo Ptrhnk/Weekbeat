@@ -33,6 +33,8 @@ export function PhoneWeek({
   const step = (delta: number) => setWeekday(((((weekday + delta) % 7) + 7) % 7) as Weekday)
 
   return (
+    // No drag-and-drop on the phone — the context is only here because
+    // InstanceBlock's useDraggable (disabled) still wants an ancestor.
     <DndContext>
       {/* Same contract as WeekGrid: the row height comes from geometry.ts, where
           the block positions are computed from it. */}
@@ -69,6 +71,9 @@ export function PhoneWeek({
                 bounds={bounds}
                 lane={lane}
                 lanes={lanes}
+                // Touch: tapping opens the instance sheet, which carries the
+                // move and resize controls the drag gestures used to.
+                draggable={false}
                 onSelect={onSelectInstance}
               />
             )
