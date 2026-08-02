@@ -1,11 +1,12 @@
 import { DndContext } from '@dnd-kit/core'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { dayBounds } from '@/domain/collision'
 import { assignLanes } from '@/domain/layout'
+import { localNow } from '@/domain/now'
 import { format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
 import { InstanceBlock } from '@/ui/grid/InstanceBlock'
-import { ROW_HEIGHT, slotStarts } from '@/ui/grid/geometry'
+import { ROW_HEIGHT, slotStarts, topFor } from '@/ui/grid/geometry'
 import { SlotSheet } from '@/ui/suggester/SlotSheet'
 import { NowBanner } from './NowBanner'
 import './phone.css'
@@ -31,6 +32,19 @@ export function PhoneWeek({
   // Parenthesised deliberately: `as` binds tighter than `%`, so dropping the
   // outer parens would assert on the literal 7 instead of the result.
   const step = (delta: number) => setWeekday(((((weekday + delta) % 7) + 7) % 7) as Weekday)
+
+  // The "now" line, same as the desktop grid: recompute each minute so it
+  // creeps down the day. Faint on the days it is only a reference for, solid
+  // with its clock on today.
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => tick((t) => t + 1), 60_000)
+    return () => clearInterval(id)
+  }, [])
+  const now = localNow(routine.timezone)
+  const isToday = now.weekday === weekday
+  const nowVisible = now.nowMin >= bounds.start && now.nowMin < bounds.end
+  const nowTop = nowVisible ? topFor(bounds, now.nowMin as Min) : null
 
   return (
     // No drag-and-drop on the phone — the context is only here because
@@ -78,6 +92,22 @@ export function PhoneWeek({
               />
             )
           })}
+
+          {/* Last, so it draws over the blocks it crosses. */}
+          {nowTop != null && (
+            <>
+              <div
+                className={`now-line${isToday ? ' now-line--today' : ''}`}
+                style={{ top: `${nowTop}px` }}
+                data-testid={isToday ? 'now-line-today' : undefined}
+              />
+              {isToday && (
+                <div className="phone__now-chip" style={{ top: `${nowTop}px` }} data-testid="now-chip">
+                  {format(now.nowMin as Min)}
+                </div>
+              )}
+            </>
+          )}
         </div>
 
         {slot !== null && (

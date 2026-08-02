@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import type { Instance, Routine, Template } from '@/domain/types'
@@ -83,6 +83,44 @@ describe('PhoneWeek', () => {
     const cancel = await screen.findByRole('button', { name: 'Cancel' })
     expect(cancel.closest('.sheet__list')).toBeNull()
     expect(cancel.closest('.sheet__head')).not.toBeNull()
+  })
+
+  describe('the now line', () => {
+    // 14:30 on a Tuesday in the routine's own zone, inside a 09:00–00:30 day.
+    const TUESDAY_AFTERNOON = new Date('2026-07-28T14:30:00+02:00')
+
+    beforeEach(() => { vi.useFakeTimers() })
+    afterEach(() => { vi.useRealTimers() })
+
+    function renderAt(weekday: 0 | 1, at: Date) {
+      vi.setSystemTime(at)
+      return render(
+        <PhoneWeek
+          routine={{ ...routine, timezone: 'Europe/Prague' }}
+          templates={templates}
+          instances={instances}
+          initialWeekday={weekday}
+        />,
+      )
+    }
+
+    it('marks today with the solid line and its clock', () => {
+      renderAt(1, TUESDAY_AFTERNOON)
+      expect(screen.getByTestId('now-line-today')).toBeInTheDocument()
+      expect(screen.getByTestId('now-chip')).toHaveTextContent('14:30')
+    })
+
+    it('draws it faint, without the clock, on any other day', () => {
+      const { container } = renderAt(0, TUESDAY_AFTERNOON)
+      expect(container.querySelector('.now-line')).toBeInTheDocument()
+      expect(container.querySelector('.now-line--today')).toBeNull()
+      expect(screen.queryByTestId('now-chip')).not.toBeInTheDocument()
+    })
+
+    it('stays away when now falls outside the day', () => {
+      const { container } = renderAt(1, new Date('2026-07-28T04:00:00+02:00'))
+      expect(container.querySelector('.now-line')).toBeNull()
+    })
   })
 
   it('reports a rejected placement', async () => {

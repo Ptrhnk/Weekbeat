@@ -54,6 +54,21 @@
 }
 .phone__slot--out-of-bounds { background: rgba(255, 255, 255, 0.03); }
 
+/* The clock the now-line points at. The desktop parks it in the time gutter;
+   the phone has none, so it rides the right-hand edge of the day instead. */
+.phone__now-chip {
+  position: absolute; right: 0;
+  transform: translateY(-50%);
+  z-index: 5; pointer-events: none;
+  padding: 1px 5px;
+  /* Left corners as round as they can be, right corners square — the same cap
+     the gutter chip wears, mirrored to the side it sits on. */
+  border-radius: 999px 0 0 999px;
+  background: #ef4444; color: #fff;
+  font-size: 10px; font-weight: 700; line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+}
+
 .now-banner {
   background: var(--surface-3); color: #fff; border-radius: 8px;
   padding: 8px 10px; margin-bottom: 8px; font-size: 13px;
