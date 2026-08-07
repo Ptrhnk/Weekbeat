@@ -293,6 +293,12 @@ describe('NewTemplateDialog', () => {
     })
   })
 
+  it('opens on the name handed to it, icon already suggested', async () => {
+    render(<NewTemplateDialog name="coffee" onClose={vi.fn()} />)
+    expect(screen.getByLabelText('Name')).toHaveValue('coffee')
+    expect(screen.getByRole('button', { name: 'icon coffee' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('creates with the chosen colour and duration preset', async () => {
     render(<NewTemplateDialog onClose={vi.fn()} />)
     await userEvent.type(screen.getByLabelText('Name'), 'Swim')

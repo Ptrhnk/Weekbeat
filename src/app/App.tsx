@@ -7,10 +7,10 @@ import { localNow } from '@/domain/now'
 import { groupRoutinesBySeason } from '@/domain/season'
 import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
-import type { Instance, Routine, Template, Weekday } from '@/domain/types'
+import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 import { BatchInstancePanel } from '@/ui/instance/BatchInstancePanel'
 import { Toast } from '@/ui/common/Toast'
-import { MODIFIER_LABEL, useModifierKey } from '@/ui/common/useModifierKey'
+import { useModifierKey } from '@/ui/common/useModifierKey'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { SelectionBadge } from '@/ui/grid/SelectionBadge'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
@@ -24,6 +24,7 @@ import {
 import { PhoneBar } from '@/ui/phone/PhoneBar'
 import { PhoneInstanceSheet } from '@/ui/phone/PhoneInstanceSheet'
 import { PhoneWeek } from '@/ui/phone/PhoneWeek'
+import { SlotPopover } from '@/ui/suggester/SlotPopover'
 import { FirstRoutine } from '@/ui/routines/FirstRoutine'
 import { NewRoutineDialog } from '@/ui/routines/NewRoutineDialog'
 import { RoutineOverview } from '@/ui/routines/RoutineOverview'
@@ -111,8 +112,26 @@ function Overlays({
     return <BatchInstancePanel instanceIds={selection} onClose={close} onClear={clearSelection} />
   }
 
+  if (editing.kind === 'slot') {
+    // The phone runs its own sheet from inside PhoneWeek, which owns the tapped
+    // slot; this branch is the desktop popover only.
+    if (phone) return null
+    const at = { weekday: editing.weekday, startMin: editing.startMin }
+    return (
+      <SlotPopover
+        routine={routine}
+        weekday={editing.weekday as Weekday}
+        startMin={editing.startMin as Min}
+        templates={templates}
+        instances={instances}
+        onClose={close}
+        onCreate={(name) => open({ kind: 'new-template', at, name })}
+      />
+    )
+  }
+
   if (editing.kind === 'new-template') {
-    return <NewTemplateDialog routineId={routine.id} at={editing.at} onClose={close} />
+    return <NewTemplateDialog routineId={routine.id} at={editing.at} name={editing.name} onClose={close} />
   }
   if (editing.kind === 'new-routine') {
     return <NewRoutineDialog onClose={close} />
@@ -163,7 +182,6 @@ export function App() {
   const close = useUi((s) => s.close)
   const pendingPlacement = useUi((s) => s.pendingPlacement)
   const setPendingPlacement = useUi((s) => s.setPendingPlacement)
-  const showToast = useUi((s) => s.showToast)
   // Cmd/Ctrl arms the grid for creating: cursor and slot hover change with it.
   const creating = useModifierKey()
   const phone = usePhoneLayout()
@@ -223,11 +241,12 @@ export function App() {
       if (hadSelection) { clearSelection(); return }
       if (hadEditor) { close(); return }
       if (!slot) return
-      // A bare click on the week is almost always a miss — the way to fill a
-      // slot is to drag an activity onto it. Say so instead of opening a modal
-      // the user did not ask for; ⌘/Ctrl is the deliberate "create here".
+      // A bare click asks "what goes here?" — the suggester answers it with the
+      // activities usually done around then, and takes a name it has never seen
+      // to the New Activity dialog. ⌘/Ctrl skips straight to that dialog, for
+      // when the answer is known to be something new.
       if (!withModifier) {
-        showToast(`Drag and drop an activity from the list — or ${MODIFIER_LABEL}-click an empty slot to create one here.`)
+        open({ kind: 'slot', ...slot })
         return
       }
       open({ kind: 'new-template', at: slot })
@@ -333,6 +352,9 @@ export function App() {
       const ui = useUi.getState()
       const pending = ui.pendingPlacement
       if (!pending) return
+      // The suggester draws the same sketch, but there the arrows belong to its
+      // list. Only the New Activity dialog lets them move the slot.
+      if (ui.editing.kind === 'slot') return
 
       // Shift + up/down resizes the sketch from its bottom edge; the start stays put.
       if (event.shiftKey) {

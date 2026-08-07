@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canPlace, dayBounds, findConflicts, fitsInBounds, overlaps } from './collision'
+import { canPlace, dayBounds, durationThatFits, findConflicts, fitsInBounds, overlaps } from './collision'
 import type { Instance, Min, Routine, Weekday } from './types'
 
 const routine: Routine = {
@@ -19,6 +19,27 @@ function inst(over: Partial<Instance> & { id: string }): Instance {
     ...over,
   }
 }
+
+describe('durationThatFits', () => {
+  it('leaves a length that fits alone', () => {
+    expect(durationThatFits(routine, 0 as Weekday, 600 as Min, 90)).toBe(90)
+  })
+
+  it('trims a length that would run past the end of the day', () => {
+    // The day ends at 23:30, so 23:00 has half an hour in it.
+    expect(durationThatFits(routine, 0 as Weekday, 1380 as Min, 90)).toBe(30)
+  })
+
+  it('never goes below a single slot', () => {
+    expect(durationThatFits(routine, 0 as Weekday, 1410 as Min, 90)).toBe(30)
+  })
+
+  it("reads the weekday's own end when it has one", () => {
+    const short: Routine = { ...routine, dayOverrides: { 2: { end: 1200 as Min } } }
+    expect(durationThatFits(short, 2 as Weekday, 1170 as Min, 120)).toBe(30)
+    expect(durationThatFits(short, 0 as Weekday, 1170 as Min, 120)).toBe(120)
+  })
+})
 
 describe('overlaps', () => {
   it('detects a true overlap', () => {

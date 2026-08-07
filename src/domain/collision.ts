@@ -29,6 +29,21 @@ export function dayBounds(routine: Routine, weekday: Weekday): { start: Min; end
   }
 }
 
+/**
+ * How long a block starting here may be: what was wanted, or the room left
+ * before the day ends, whichever is shorter.
+ *
+ * The floor is one `SLOT`, and it is never reached in practice — a slot only
+ * exists where a whole slot fits — but placing something too short to be legal
+ * would be a worse answer than placing something that overruns by a minute.
+ */
+export function durationThatFits(
+  routine: Routine, weekday: Weekday, startMin: Min, wanted: number,
+): number {
+  const room = dayBounds(routine, weekday).end - startMin
+  return Math.max(SLOT, Math.min(wanted, room))
+}
+
 export function fitsInBounds(routine: Routine, weekday: Weekday, span: Span): boolean {
   const { start, end } = dayBounds(routine, weekday)
   return span.start >= start && span.start + span.duration <= end

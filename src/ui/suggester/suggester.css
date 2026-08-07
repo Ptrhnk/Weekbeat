@@ -1,0 +1,52 @@
+/* The activity suggester: one list, two shells. The phone wraps it in a bottom
+   sheet (.sheet, phone.css), the desktop in a popover anchored at the slot
+   (.slot-popover, below). Everything shared lives here. */
+
+/* A column with one scrolling child: the search row and Cancel hold still while
+   the activity list runs under them. `min-height: 0` is what lets the list
+   shrink instead of pushing the column past its shell. */
+.suggester { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+
+.suggester__head {
+  flex: none; display: flex; gap: 8px; align-items: center; margin-bottom: 8px;
+}
+.suggester__search {
+  flex: 1; min-width: 0; padding: 8px; border: 1px solid var(--line);
+  border-radius: 8px; background: rgba(0, 0, 0, 0.25); color: var(--fg);
+  /* 16px: anything smaller makes iOS Safari zoom the page on focus. */
+  font-size: 16px;
+}
+.suggester__cancel {
+  flex: none; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg); font-size: 14px; cursor: pointer;
+}
+.suggester__list {
+  flex: 1; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+}
+
+/* The keyboard's place in the list. A ring rather than a colour change: every
+   row already carries its activity's colour, and dimming the others would make
+   the list read as disabled. */
+.suggester__row--on { outline: 2px solid var(--fg); outline-offset: -2px; }
+
+.suggester__create {
+  flex: none; padding: 10px; text-align: left; cursor: pointer;
+  border: 1px dashed var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg); font-size: 14px;
+}
+
+/* Desktop: a card beside the slot that was clicked, so the week stays in view
+   while the choice is made. Positioned by SlotPopover. */
+.slot-popover {
+  position: fixed; z-index: 40; width: 260px;
+  /* Never taller than the window it is pinned inside; the list takes the cut. */
+  max-height: min(340px, calc(100vh - 16px));
+  display: flex; flex-direction: column; overflow: hidden;
+  padding: 10px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--surface); color: var(--fg);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+}
+.slot-popover__slot {
+  flex: none; margin: 0 0 6px; font-size: 12px; opacity: 0.7;
+}

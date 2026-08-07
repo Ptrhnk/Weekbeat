@@ -1,5 +1,6 @@
 import { DndContext } from '@dnd-kit/core'
 import { useEffect, useMemo, useState } from 'react'
+import { useUi } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { assignLanes } from '@/domain/layout'
 import { localNow } from '@/domain/now'
@@ -112,12 +113,18 @@ export function PhoneWeek({
 
         {slot !== null && (
           <SlotSheet
-            routineId={routine.id}
+            routine={routine}
             weekday={weekday}
             startMin={slot}
             templates={templates}
             instances={instances}
             onClose={() => setSlot(null)}
+            onCreate={(name) => {
+              // The dialog belongs to the overlay layer, not to the sheet, so
+              // the sheet steps aside and hands the slot and the typed name on.
+              setSlot(null)
+              useUi.getState().open({ kind: 'new-template', at: { weekday, startMin: slot }, name })
+            }}
           />
         )}
       </div>

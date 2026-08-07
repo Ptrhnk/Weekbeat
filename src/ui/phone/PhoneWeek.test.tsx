@@ -81,8 +81,8 @@ describe('PhoneWeek', () => {
     renderPhone()
     await userEvent.click(screen.getByTestId('slot-0-660'))
     const cancel = await screen.findByRole('button', { name: 'Cancel' })
-    expect(cancel.closest('.sheet__list')).toBeNull()
-    expect(cancel.closest('.sheet__head')).not.toBeNull()
+    expect(cancel.closest('.suggester__list')).toBeNull()
+    expect(cancel.closest('.suggester__head')).not.toBeNull()
   })
 
   describe('the now line', () => {
@@ -123,12 +123,18 @@ describe('PhoneWeek', () => {
     })
   })
 
-  it('reports a rejected placement', async () => {
+  it('trims a placement that would run past the end of the day', async () => {
     renderPhone()
-    // Beach is 2h and Monday's day ends at 24:00, so 23:00 cannot hold it.
+    // Beach is 2h and Monday's day ends at 00:30, so 23:00 holds only 90m of
+    // it — a shorter block is a better answer than a refusal.
     await userEvent.click(screen.getByTestId('slot-0-1380'))
     const sheet = await screen.findByRole('dialog')
     await userEvent.click(within(sheet).getByRole('button', { name: /Beach/ }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(/bounds/i)
+
+    await waitFor(async () => {
+      const added = (await db.instances.toArray()).find((i) => i.weekday === 0 && i.startMin === 1380)
+      expect(added?.durationMin).toBe(90)
+    })
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })

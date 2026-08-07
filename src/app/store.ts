@@ -3,10 +3,15 @@ import { create } from 'zustand'
 type Editing =
   | { kind: 'none' }
   | { kind: 'template'; templateId: string }
-  /** `at` targets an empty grid slot: on create, the activity is also placed there. */
-  | { kind: 'new-template'; at?: { weekday: number; startMin: number } }
+  /**
+   * `at` targets an empty grid slot: on create, the activity is also placed
+   * there. `name` seeds the field, carrying over what was typed into the
+   * suggester before it turned out to name nothing yet.
+   */
+  | { kind: 'new-template'; at?: { weekday: number; startMin: number }; name?: string }
   | { kind: 'instance'; instanceId: string }
   | { kind: 'batch' }
+  /** The activity suggester, aimed at an empty slot the user clicked. */
   | { kind: 'slot'; weekday: number; startMin: number }
   | { kind: 'routine-settings' }
   | { kind: 'new-routine' }

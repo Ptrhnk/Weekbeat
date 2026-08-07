@@ -309,15 +309,18 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
 }
 
 export function NewTemplateDialog({
-  routineId, at, onClose,
+  routineId, at, name: initialName = '', onClose,
 }: {
   /** When opened from an empty grid slot, place the new activity there on create. */
   routineId?: string
   at?: { weekday: number; startMin: number }
+  /** What the suggester was searching for when it found nothing to offer. */
+  name?: string
   onClose: () => void
 }) {
-  const [name, setName] = useState('')
-  const [icon, setIcon] = useState('') // no icon until the name suggests one
+  const [name, setName] = useState(initialName)
+  // No icon until the name suggests one — including a name handed in.
+  const [icon, setIcon] = useState(() => (initialName ? suggestIcon(initialName) ?? '' : ''))
   const [iconChosen, setIconChosen] = useState(false)
   const [color, setColor] = useState(SWATCHES[0]!)
   const [localDuration, setLocalDuration] = useState(60)

@@ -26,6 +26,7 @@ export function buildStamp(iso: string = __BUILD_TIME__): string {
 const SHORTCUTS: [string, string][] = [
   ['Drag an activity onto the week', 'Place it'],
   ['Alt-drag a block', 'Duplicate instead of move'],
+  ['Click an empty slot', 'Suggest what usually goes there'],
   [`${MODIFIER_LABEL}-click an empty slot`, 'New activity there'],
   [`${MODIFIER_LABEL}-click blocks`, 'Add to the selection'],
   ['Shift-click a block', 'Select the range'],
