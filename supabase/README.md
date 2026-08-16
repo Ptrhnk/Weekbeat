@@ -56,6 +56,40 @@ URLs (per routine `publicToken`, rotatable in Routine settings):
 In `widget/weekbeat-widget.js` set `BASE_URL = <url>/functions/v1` and
 `TOKEN = <publicToken>`, paste into Scriptable, add the widget.
 
+## 6. Keepalive
+
+Supabase pauses a free-tier project after ~7 days with no activity, and deletes
+a paused one after ~90. Opening the app while signed in is enough traffic to
+reset the clock — `useSync` syncs on mount and every five minutes after — so in
+normal use this never bites. `.github/workflows/keepalive.yml` covers the weeks
+nobody opens it: every third day it asks PostgREST for one row and fails loudly
+if the answer isn't `200`.
+
+Connect it (once, and again if the secrets are ever lost):
+
+```
+gh secret set SUPABASE_URL --repo Ptrhnk/Weekbeat \
+  --body "https://xibxqmqzpnsjxscywxfd.supabase.co"
+gh secret set SUPABASE_ANON_KEY --repo Ptrhnk/Weekbeat \
+  --body "<anon key from Project Settings → API>"
+```
+
+Both values are public — the anon key ships in the browser bundle — so they're
+secrets here only to keep the project URL out of the file, not to protect
+anything. A fine-grained PAT needs **Secrets: write** on the repo for `gh` to
+set them; otherwise use Settings → Secrets and variables → Actions.
+
+Verify: Actions → **Supabase keepalive** → Run workflow. A green run means the
+credentials landed. If the anon key is ever rotated, or `templates` is renamed,
+the run turns red — that's the point.
+
+**If the repo is public**, GitHub disables scheduled workflows after 60 days
+with no repository activity, and emails a warning first. Re-enable from Actions
+→ **Supabase keepalive** → *Enable workflow* (a push also revives it). Private
+repos have no such rule; the job costs ~10 seconds of the free minutes a month.
+If the 60-day rule keeps catching you, move the same request to cron-job.org,
+which has no inactivity cutoff and emails on failure.
+
 ## Notes
 
 - The client is the source of truth; the server mirrors. Conflicts resolve

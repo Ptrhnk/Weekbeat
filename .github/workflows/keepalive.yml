@@ -1,0 +1,34 @@
+name: Supabase keepalive
+
+# Supabase pauses a free-tier project after ~7 days without activity. One
+# request every few days resets that clock. It hits PostgREST rather than an
+# Edge Function on purpose: the pause timer watches database traffic, and an
+# Edge Function invocation on its own may never touch the database.
+#
+# The query runs with the anon key, so RLS scopes it to nothing and it comes
+# back as an empty array. That is fine — the request itself is the point.
+
+on:
+  schedule:
+    - cron: '0 6 */3 * *' # 06:00 UTC, every third day
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping PostgREST
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+          status=$(curl -sS -o /dev/null -w '%{http_code}' \
+            --retry 3 --retry-delay 10 --max-time 30 \
+            "$SUPABASE_URL/rest/v1/templates?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "HTTP $status"
+          # 200 is the healthy answer; anything else means the project is
+          # paused, the key rotated, or the schema moved — all worth a failure.
+          test "$status" = "200"
