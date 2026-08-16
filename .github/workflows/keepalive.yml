@@ -10,7 +10,13 @@ name: Supabase keepalive
 
 on:
   schedule:
-    - cron: '0 6 */3 * *' # 06:00 UTC, every third day
+    # Two slots at unrelated hours, splitting an irregular set of days between
+    # them, so no two pings are the same distance apart. The widest gap is
+    # under five days, which leaves room for the sleep below and for GitHub
+    # running a schedule late. Odd minutes on purpose: the scheduler queues
+    # hardest on the hour, so :00 is the one time worth avoiding.
+    - cron: '37 4 2,11,20,28 * *'
+    - cron: '52 15 6,15,24 * *'
   workflow_dispatch:
 
 jobs:
@@ -27,6 +33,12 @@ jobs:
           # empty key reads as a plain 401 and looks like a rotated credential.
           test -n "$SUPABASE_URL" || { echo "secret SUPABASE_URL is empty"; exit 1; }
           test -n "$SUPABASE_ANON_KEY" || { echo "secret SUPABASE_ANON_KEY is empty"; exit 1; }
+
+          # Scatter the request inside the half hour after the slot. A manual
+          # run wants its answer now, so only the schedule waits.
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
+            sleep $((RANDOM % 1800))
+          fi
 
           body=$(curl -sS -w '\n%{http_code}' \
             --retry 3 --retry-delay 10 --max-time 30 \
