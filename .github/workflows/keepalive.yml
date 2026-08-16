@@ -23,12 +23,22 @@ jobs:
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
           set -euo pipefail
-          status=$(curl -sS -o /dev/null -w '%{http_code}' \
+          # Say which input is missing before spending a request on it — an
+          # empty key reads as a plain 401 and looks like a rotated credential.
+          test -n "$SUPABASE_URL" || { echo "secret SUPABASE_URL is empty"; exit 1; }
+          test -n "$SUPABASE_ANON_KEY" || { echo "secret SUPABASE_ANON_KEY is empty"; exit 1; }
+
+          body=$(curl -sS -w '\n%{http_code}' \
             --retry 3 --retry-delay 10 --max-time 30 \
             "$SUPABASE_URL/rest/v1/templates?select=id&limit=1" \
             -H "apikey: $SUPABASE_ANON_KEY" \
             -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          status=${body##*$'\n'}
           echo "HTTP $status"
           # 200 is the healthy answer; anything else means the project is
           # paused, the key rotated, or the schema moved — all worth a failure.
-          test "$status" = "200"
+          # PostgREST explains itself in the body, so print it when it complains.
+          if [ "$status" != "200" ]; then
+            echo "${body%$'\n'*}"
+            exit 1
+          fi
