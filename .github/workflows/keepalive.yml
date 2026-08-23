@@ -1,22 +1,30 @@
 name: Supabase keepalive
 
-# Supabase pauses a free-tier project after ~7 days without activity. One
-# request every few days resets that clock. It hits PostgREST rather than an
-# Edge Function on purpose: the pause timer watches database traffic, and an
-# Edge Function invocation on its own may never touch the database.
+# Supabase pauses a free-tier project that goes a week without enough database
+# traffic, and deletes a paused one after ~90 days. The bar is not one request
+# per week: the docs ask for "a few user requests to the database each day over
+# the previous week", and the warning email lands about a week before the pause
+# would. An every-third-day ping is enough to keep the project running and still
+# short of the bar, so the warnings keep arriving — hence three times a day.
+#
+# It hits PostgREST rather than an Edge Function on purpose: the pause timer
+# watches database traffic, and an Edge Function invocation on its own may never
+# touch the database.
 #
 # The query runs with the anon key, so RLS scopes it to nothing and it comes
 # back as an empty array. That is fine — the request itself is the point.
 
 on:
   schedule:
-    # Two slots at unrelated hours, splitting an irregular set of days between
-    # them, so no two pings are the same distance apart. The widest gap is
-    # under five days, which leaves room for the sleep below and for GitHub
-    # running a schedule late. Odd minutes on purpose: the scheduler queues
-    # hardest on the hour, so :00 is the one time worth avoiding.
-    - cron: '37 4 2,11,20,28 * *'
-    - cron: '52 15 6,15,24 * *'
+    # Three unrelated hours a day, so a slot GitHub drops or runs hours late
+    # still leaves two. Odd minutes on purpose: the scheduler queues hardest on
+    # the hour, so :00 is the one time worth avoiding. Nothing sleeps to scatter
+    # the runs further — runner minutes are billed rounded up, and waiting out
+    # half an hour three times a day would spend a third of the monthly free
+    # allowance doing nothing.
+    - cron: '17 3 * * *'
+    - cron: '43 11 * * *'
+    - cron: '29 19 * * *'
   workflow_dispatch:
 
 jobs:
@@ -33,12 +41,6 @@ jobs:
           # empty key reads as a plain 401 and looks like a rotated credential.
           test -n "$SUPABASE_URL" || { echo "secret SUPABASE_URL is empty"; exit 1; }
           test -n "$SUPABASE_ANON_KEY" || { echo "secret SUPABASE_ANON_KEY is empty"; exit 1; }
-
-          # Scatter the request inside the half hour after the slot. A manual
-          # run wants its answer now, so only the schedule waits.
-          if [ "$GITHUB_EVENT_NAME" = "schedule" ]; then
-            sleep $((RANDOM % 1800))
-          fi
 
           body=$(curl -sS -w '\n%{http_code}' \
             --retry 3 --retry-delay 10 --max-time 30 \

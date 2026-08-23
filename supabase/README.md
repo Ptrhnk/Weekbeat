@@ -58,12 +58,20 @@ In `widget/weekbeat-widget.js` set `BASE_URL = <url>/functions/v1` and
 
 ## 6. Keepalive
 
-Supabase pauses a free-tier project after ~7 days with no activity, and deletes
-a paused one after ~90. Opening the app while signed in is enough traffic to
-reset the clock — `useSync` syncs on mount and every five minutes after — so in
-normal use this never bites. `.github/workflows/keepalive.yml` covers the weeks
-nobody opens it: every third day it asks PostgREST for one row and fails loudly
-if the answer isn't `200`.
+Supabase pauses a free-tier project after a week without enough activity, and
+deletes a paused one after ~90 days. "Enough" is more than one request a week:
+the [docs](https://supabase.com/docs/guides/platform/free-project-pausing) ask
+for *a few user requests to the database each day over the previous week*, and
+a warning email arrives about a week before the pause would. Opening the app
+while signed in clears that easily — `useSync` syncs on mount and every five
+minutes after — so in normal use this never comes up.
+
+`.github/workflows/keepalive.yml` covers the weeks nobody opens it: three times
+a day, at unrelated hours, it asks PostgREST for one row and fails loudly if the
+answer isn't `200`. Three a day rather than one is what the warning emails are
+asking for; three *runs* rather than one long one is because a slot GitHub drops
+or delays should not be the only ping that day. Each run is about ten seconds, so
+the job costs ~90 of the 2,000 free Actions minutes a month.
 
 Connect it (once, and again if the secrets are ever lost):
 
@@ -83,12 +91,13 @@ Verify: Actions → **Supabase keepalive** → Run workflow. A green run means t
 credentials landed. If the anon key is ever rotated, or `templates` is renamed,
 the run turns red — that's the point.
 
-**If the repo is public**, GitHub disables scheduled workflows after 60 days
-with no repository activity, and emails a warning first. Re-enable from Actions
-→ **Supabase keepalive** → *Enable workflow* (a push also revives it). Private
-repos have no such rule; the job costs ~10 seconds of the free minutes a month.
-If the 60-day rule keeps catching you, move the same request to cron-job.org,
-which has no inactivity cutoff and emails on failure.
+The repo is private today, so the schedule runs indefinitely. **If it is ever
+made public**, GitHub disables scheduled workflows after 60 days with no
+repository activity, and emails a warning first — re-enable from Actions →
+**Supabase keepalive** → *Enable workflow* (a push also revives it). Public
+repos get unlimited Actions minutes in exchange. If the 60-day rule keeps
+catching you, move the same request to cron-job.org, which has no inactivity
+cutoff and emails on failure.
 
 ## Notes
 
