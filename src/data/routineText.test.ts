@@ -108,6 +108,49 @@ describe('parseRoutineText', () => {
   })
 })
 
+describe('parseRoutineText — real replies (review fixes)', () => {
+  it('reads numbered lists, plus bullets and table rows', () => {
+    const text = 'Mon\n1. 07:00-08:00 Gym\n2) 09:00-10:00 Gym\n+ 11:00-12:00 Gym\n| 13:00-14:00 | Gym |\n|---|---|'
+    expect(blocks(text).map((b) => b.startMin)).toEqual([420, 540, 660, 780])
+  })
+
+  it('reports a line with a time range anywhere in it', () => {
+    const result = parseRoutineText('Mon\nThen 07:00-08:00 Gym', library, style)
+    expect(result.dropped).toEqual(['Then 07:00-08:00 Gym'])
+  })
+
+  it('switches day on a day line that carries a note', () => {
+    const text = 'Mon\n07:00-08:00 Gym\nTuesday (light day)\n09:00-10:00 Gym\n## Wednesday – rest\n10:00-11:00 Gym\nSo, here is the plan\n11:00-12:00 Gym'
+    expect(blocks(text).map((b) => b.weekday)).toEqual([0, 1, 2, 2])
+  })
+
+  it('keeps #, _ and * inside activity names', () => {
+    expect(blocks('Mon\n07:00-08:00 C# study\n08:00-09:00 self_care\n**09:00-10:00 Gym**').map((b) => b.name))
+      .toEqual(['C# study', 'self_care', 'Gym'])
+  })
+
+  it('accepts a separator between the time and the name', () => {
+    const text = 'Mon\n07:00 – 08:00 — Gym\n08:00-09:00: Gym\n09:00-10:00 | Gym'
+    expect(blocks(text).map((b) => b.name)).toEqual(['Gym', 'Gym', 'Gym'])
+  })
+
+  it('drops a 12-hour range instead of reading pm as part of the name', () => {
+    const result = parseRoutineText('Mon\n7:00-8:00 pm Gym', library, style)
+    expect(result.file.placements).toEqual([])
+    expect(result.dropped).toEqual(['7:00-8:00 pm Gym'])
+  })
+
+  it('files a block that starts after midnight under the night before', () => {
+    const text = 'Mon\n07:00-08:00 Gym\nTue\n00:30-01:30 Gym'
+    expect(blocks(text)).toEqual([
+      { name: 'Gym', weekday: 0, startMin: 420, durationMin: 60 },
+      { name: 'Gym', weekday: 0, startMin: 1470, durationMin: 60 },
+    ])
+    expect(parseRoutineText(text, library, style).file.routine.dayStart).toBe(420)
+    expect(blocks('Mon\n00:30-01:30 Gym')[0]).toMatchObject({ weekday: 6, startMin: 1470 })
+  })
+})
+
 describe('formatRoutineText', () => {
   const routine = { id: 'r', name: 'Week', deletedAt: null } as Routine
   const instance = (templateId: string, weekday: Weekday, startMin: number, durationMin: number) => ({
@@ -135,6 +178,18 @@ describe('round trip', () => {
   beforeEach(async () => {
     await db.delete()
     await db.open()
+  })
+
+  it('round-trips a block stored past midnight exactly', () => {
+    const routine = { id: 'r', name: 'Night', deletedAt: null } as Routine
+    const night = {
+      id: 'n', routineId: 'r', templateId: 't-Gym', weekday: 0 as Weekday, startMin: 1470 as Min,
+      durationMin: 60, customDuration: false, updatedAt: 0, deletedAt: null, dirty: false,
+    }
+    const morning = { ...night, id: 'm', startMin: 420 as Min }
+    const { file } = parseRoutineText(formatRoutineText(routine, library, [morning, night]), library, style)
+    expect(file.placements.map((p) => [p.weekday, p.startMin])).toEqual([[0, 420], [0, 1470]])
+    expect(file.routine.dayStart).toBe(420)
   })
 
   it('round-trips the seed routine', async () => {

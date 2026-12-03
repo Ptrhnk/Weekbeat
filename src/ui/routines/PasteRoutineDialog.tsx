@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
 import type { RoutineImport } from '@/data/repo'
@@ -48,8 +49,11 @@ export function PasteRoutineDialog({ templates, onClose, onCreated }: PasteRouti
     }
   }
 
-  return (
-    <div className="modal-overlay" onPointerDown={onClose}>
+  // Portalled to <body>: the overview's backdrop-filter would otherwise make
+  // this fixed overlay scroll with the overview. React still bubbles pointer
+  // events to the overview panel, whose stopPropagation keeps it open.
+  return createPortal(
+    <div className="modal-overlay paste-routine__overlay" onPointerDown={onClose}>
       <div
         className="popover popover--modal paste-routine"
         role="dialog"
@@ -93,6 +97,7 @@ export function PasteRoutineDialog({ templates, onClose, onCreated }: PasteRouti
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   )
 }

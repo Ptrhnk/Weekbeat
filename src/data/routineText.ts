@@ -46,17 +46,46 @@ const DAY_NAMES: string[][] = [
 const DAY_BY_NAME = new Map<string, Weekday>(
   DAY_NAMES.flatMap((names, day) => names.map((n) => [n, day as Weekday])),
 )
+/**
+ * A day line may carry a note ("Tuesday (light day)", "Wednesday – rest"). The
+ * Czech two-letter labels only ever match a whole line: as a prefix, "So, here's
+ * the plan" would turn into Saturday.
+ */
+const DAY_PREFIX_RE = new RegExp(
+  `^(${DAY_NAMES.flat().filter((n) => n.length > 2).join('|')})\\s*([:(\\-–—,]|$)`, 'iu',
+)
 
 const ROUTINE_RE = /^routine\s*:\s*(.+)$/i
-const BLOCK_RE = /^(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})\s+(.+)$/
+/** Optional separator before the name ("08:00 — Gym", "08:00: Gym"). A 12-hour
+ *  "pm" after the range is refused, not read as part of the name. */
+const BLOCK_RE = /^(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})(?!\s*[ap]\.?m\b)(?:\s*[:|·—–-])?\s+(\S.*)$/i
 const TIME_LIKE_RE = /^\d{1,2}([:.]\d{2}|\s*(am|pm)\b)/i
+const TIME_RANGE_RE = /\d{1,2}[:.]\d{2}\s*[-–—]\s*\d{1,2}[:.]\d{2}/
+/** 05:00 — a block that starts and ends before this belongs to the night before
+ *  (MAX_DAY_END − 24 h), the way the grid draws a day that runs past midnight. */
+const NIGHT_END = MAX_DAY_END - 1440
 
 /** Same rule as the file import, so " gym " lands on the library's "Gym". */
 const activityKey = (name: string) => name.trim().toLowerCase()
 
-/** Markdown Claude tends to wrap lines in (bold, headings, code fences, bullets) carries no meaning here. */
+/**
+ * Strip the markdown Claude wraps lines in: table pipes, bold, code ticks,
+ * headings, list markers. Only wrappers go — a '#' or '_' inside a name
+ * ("C# study", "self_care") is part of it.
+ */
 function clean(line: string): string {
-  return line.replace(/[*_#`]/g, '').trim().replace(/^[-•]\s*/, '')
+  let s = line.trim()
+  if (s.startsWith('|')) s = s.split('|').map((cell) => cell.trim()).filter(Boolean).join(' ')
+  s = s.replace(/`/g, '').replace(/\*\*|__/g, '').trim()
+  s = s.replace(/^#+\s*/, '').replace(/^(\d+[.)]|[-•+*])\s+/, '')
+  return s.replace(/^[*_](.+)[*_]$/, '$1').trim()
+}
+
+function dayOf(line: string): Weekday | undefined {
+  const exact = DAY_BY_NAME.get(line.replace(/:$/, '').trim().toLowerCase())
+  if (exact !== undefined) return exact
+  const prefix = DAY_PREFIX_RE.exec(line)
+  return prefix ? DAY_BY_NAME.get(prefix[1]!.toLowerCase()) : undefined
 }
 
 function minutes(hours: string, mins: string, isEnd: boolean): number | null {
@@ -88,7 +117,7 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
     const named = ROUTINE_RE.exec(line)
     if (named) { name ||= named[1]!.trim(); continue }
 
-    const weekday = DAY_BY_NAME.get(line.replace(/:$/, '').trim().toLowerCase())
+    const weekday = dayOf(line)
     if (weekday !== undefined) { day = weekday; continue }
 
     const match = BLOCK_RE.exec(line)
@@ -103,8 +132,20 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
         startMin: start,
         durationMin: end > start ? end - start : end + 1440 - start,
       })
-    } else if (TIME_LIKE_RE.test(line)) {
+    } else if (TIME_LIKE_RE.test(line) || TIME_RANGE_RE.test(line)) {
       dropped.push(raw.trim())
+    }
+  }
+
+  // After-midnight blocks are written under the next day; store them past
+  // midnight of the night before, so they don't drag the day's start to 00:00.
+  const evenings: Block[] = []
+  for (const b of blocks) {
+    if (b.startMin < NIGHT_END && b.startMin + b.durationMin <= NIGHT_END) {
+      b.weekday = ((b.weekday + 6) % 7) as Weekday
+      b.startMin += 1440
+    } else {
+      evenings.push(b)
     }
   }
 
@@ -152,8 +193,8 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
     }
   }
 
-  const dayStart = blocks.length
-    ? Math.floor(Math.min(...blocks.map((b) => b.startMin)) / 60) * 60
+  const dayStart = evenings.length
+    ? Math.floor(Math.min(...evenings.map((b) => b.startMin)) / 60) * 60
     : DEFAULT_DAY_START
   const dayEnd = blocks.length
     ? Math.min(MAX_DAY_END, Math.ceil(Math.max(...blocks.map((b) => b.startMin + b.durationMin)) / 60) * 60)

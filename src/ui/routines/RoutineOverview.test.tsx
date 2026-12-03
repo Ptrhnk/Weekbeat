@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/app/store'
@@ -331,9 +331,24 @@ describe('Paste from Claude', () => {
     const user = userEvent.setup()
     await user.click(screen.getByRole('button', { name: 'Paste from Claude' }))
     const dialog = screen.getByRole('dialog', { name: 'Paste from Claude' })
+    // Mounted outside the overview, whose backdrop-filter would otherwise make
+    // the dialog's fixed overlay scroll with the overview's content.
+    expect(dialog.closest('.routine-overview')).toBeNull()
     await user.click(within(dialog).getByLabelText("Claude's reply"))
     await user.paste('Routine: Pasted\nMon\n07:00-08:00 Workout')
     await user.click(within(dialog).getByRole('button', { name: 'Create routine' }))
     await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+})
+
+describe('Paste from Claude backdrop', () => {
+  it("closes only the dialog when its own backdrop is pressed", async () => {
+    const onClose = vi.fn()
+    renderOverview({ onClose })
+    await userEvent.click(screen.getByRole('button', { name: 'Paste from Claude' }))
+    const overlay = document.querySelector('.paste-routine__overlay')!
+    fireEvent.pointerDown(overlay)
+    expect(screen.queryByRole('dialog', { name: 'Paste from Claude' })).toBeNull()
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

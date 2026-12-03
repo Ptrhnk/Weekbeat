@@ -307,7 +307,9 @@
 
 
 
-/* Paste from Claude: a roomy box, since the paste is a whole chat reply. */
+/* Paste from Claude: a roomy box, since the paste is a whole chat reply. Above
+   the routine overview (z 50), which it is portalled out of. */
+.paste-routine__overlay { z-index: 60; }
 .paste-routine { width: min(520px, 94vw); }
 .paste-routine__text {
   width: 100%; box-sizing: border-box; resize: vertical; min-height: 160px;
