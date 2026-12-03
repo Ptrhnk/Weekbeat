@@ -15,13 +15,27 @@ const CHECK_EVERY_MS = 60 * 60 * 1000
  * rarely reload a resumed app, so a return to the foreground also checks.
  * Returns a stop function (tests; the app never stops watching).
  */
-export function watchForUpdates(registerSW: RegisterSW): () => void {
+export function watchForUpdates(
+  registerSW: RegisterSW,
+  reload: () => void = () => window.location.reload(),
+): () => void {
   let registration: ServiceWorkerRegistration | undefined
   const check = () => { void registration?.update().catch(() => {}) }
   const onVisible = () => { if (document.visibilityState === 'visible') check() }
 
-  const updateSW = registerSW({
-    onNeedRefresh: () => useUi.getState().setUpdateReady(() => void updateSW(true)),
+  // The plugin's own updateSW only reloads when this page is handed over to the
+  // new worker, which never happens to a page no worker controls (a hard
+  // reload, or the first deploy after switching to prompt mode). Waiting for
+  // the new worker to activate and then reloading works for every page.
+  const refresh = () => {
+    const waiting = registration?.waiting
+    if (!waiting) { reload(); return }
+    waiting.addEventListener('statechange', () => { if (waiting.state === 'activated') reload() })
+    waiting.postMessage({ type: 'SKIP_WAITING' })
+  }
+
+  registerSW({
+    onNeedRefresh: () => useUi.getState().setUpdateReady(refresh),
     onRegisteredSW: (_url, reg) => { registration = reg },
   })
   document.addEventListener('visibilitychange', onVisible)
