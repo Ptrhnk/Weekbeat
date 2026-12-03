@@ -1,5 +1,5 @@
 import { X } from 'lucide-react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useUi } from '@/app/store'
 import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
@@ -12,6 +12,7 @@ import {
 } from '@/domain/routineSort'
 import { SEASON_LABELS, currentSeason, groupRoutinesBySeason } from '@/domain/season'
 import type { Instance, Routine, Template } from '@/domain/types'
+import { PasteRoutineDialog } from './PasteRoutineDialog'
 import { RoutineTile } from './RoutineTile'
 import './routines.css'
 
@@ -37,6 +38,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   const groups = useMemo(() => groupRoutinesBySeason(routines, sort), [routines, sort])
   const season = currentSeason()
   const showToast = useUi((s) => s.showToast)
+  const [pasting, setPasting] = useState(false)
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -111,6 +113,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
           <button type="button" onClick={onNew}>+ New</button>
           <button type="button" onClick={() => fileInput.current?.click()}>Import</button>
           <button type="button" onClick={() => void copyForClaude()}>Copy for Claude</button>
+          <button type="button" onClick={() => setPasting(true)}>Paste from Claude</button>
           <input
             ref={fileInput}
             type="file"
@@ -128,6 +131,12 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
             <X size={16} />
           </button>
         </header>
+
+        {/* Inside the panel, whose stopPropagation keeps the overview open
+            while the dialog's own backdrop closes only the dialog. */}
+        {pasting && (
+          <PasteRoutineDialog templates={templates} onClose={() => setPasting(false)} onCreated={onClose} />
+        )}
 
         {/* Both sections are always drawn, empty or not — they are the shape of
             the screen, not a summary of what happens to exist. */}

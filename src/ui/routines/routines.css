@@ -306,3 +306,16 @@
 }
 
 
+
+/* Paste from Claude: a roomy box, since the paste is a whole chat reply. */
+.paste-routine { width: min(520px, 94vw); }
+.paste-routine__text {
+  width: 100%; box-sizing: border-box; resize: vertical; min-height: 160px;
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px;
+  background: rgba(0, 0, 0, 0.25); color: var(--fg);
+  font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.paste-routine__summary { font-size: 12px; min-height: 1.5em; margin-bottom: 8px; }
+.paste-routine__summary p { margin: 0 0 4px; }
+.paste-routine__warn { color: var(--muted); }
+.paste-routine__warn ul { margin: 2px 0 0; padding-left: 18px; font-family: ui-monospace, Menlo, monospace; }

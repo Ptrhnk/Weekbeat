@@ -323,3 +323,17 @@ describe('Copy for Claude', () => {
     await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/couldn.t copy/i))
   })
 })
+
+describe('Paste from Claude', () => {
+  it('opens the paste dialog and closes the overview once the routine exists', async () => {
+    const onClose = vi.fn()
+    renderOverview({ onClose })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('button', { name: 'Paste from Claude' }))
+    const dialog = screen.getByRole('dialog', { name: 'Paste from Claude' })
+    await user.click(within(dialog).getByLabelText("Claude's reply"))
+    await user.paste('Routine: Pasted\nMon\n07:00-08:00 Workout')
+    await user.click(within(dialog).getByRole('button', { name: 'Create routine' }))
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
+  })
+})
