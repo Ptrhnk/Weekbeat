@@ -4,7 +4,9 @@ import { useUi } from '@/app/store'
 import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
 import * as repo from '@/data/repo'
+import { buildClaudeInstructions } from '@/data/claudeInstructions'
 import { RoutineFileError, parseRoutineFile } from '@/data/routineFile'
+import { formatRoutineText } from '@/data/routineText'
 import {
   ROUTINE_SORTS, ROUTINE_SORT_LABELS, isRoutineSort,
 } from '@/domain/routineSort'
@@ -61,6 +63,21 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
     }
   }
 
+  // Hands a Claude chat the format plus the week as it stands, so the plan it
+  // settles on can come back through Paste from Claude.
+  async function copyForClaude() {
+    const routine = routines.find((r) => r.id === activeId)
+    const live = templates.filter((t) => t.deletedAt === null)
+    const current = routine ? formatRoutineText(routine, live, instancesByRoutine.get(activeId) ?? NONE) : ''
+    const activities = live.filter((t) => !t.archived).map((t) => t.name)
+    try {
+      await navigator.clipboard.writeText(buildClaudeInstructions({ activities, current }))
+      showToast('Copied — paste it into Claude')
+    } catch {
+      showToast("Couldn't copy to the clipboard")
+    }
+  }
+
   async function activate(routineId: string) {
     if (routineId !== activeId) await repo.setActiveRoutine(routineId)
     onClose()
@@ -93,6 +110,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
 
           <button type="button" onClick={onNew}>+ New</button>
           <button type="button" onClick={() => fileInput.current?.click()}>Import</button>
+          <button type="button" onClick={() => void copyForClaude()}>Copy for Claude</button>
           <input
             ref={fileInput}
             type="file"

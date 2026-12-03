@@ -296,3 +296,30 @@ describe('RoutineOverview sorting', () => {
     expect(tileOrder()).toEqual(['Beach', 'Legacy'])
   })
 })
+
+describe('Copy for Claude', () => {
+  let writeText: ReturnType<typeof vi.fn>
+
+  beforeEach(() => {
+    writeText = vi.fn().mockResolvedValue(undefined)
+    Object.assign(navigator, { clipboard: { writeText } })
+  })
+
+  it('copies instructions for Claude', async () => {
+    renderOverview()
+    const live = templates.find((t) => !t.archived && t.deletedAt === null)!
+    await userEvent.click(screen.getByRole('button', { name: 'Copy for Claude' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const copied = writeText.mock.calls[0]![0] as string
+    expect(copied).toContain(`Routine: ${active.name}`)
+    expect(copied).toContain(live.name)
+    await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/copied/i))
+  })
+
+  it('survives a clipboard the browser refuses', async () => {
+    writeText.mockRejectedValue(new Error('denied'))
+    renderOverview()
+    await userEvent.click(screen.getByRole('button', { name: 'Copy for Claude' }))
+    await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/couldn.t copy/i))
+  })
+})
