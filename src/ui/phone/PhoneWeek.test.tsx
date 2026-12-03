@@ -89,14 +89,20 @@ describe('PhoneWeek', () => {
     // 14:30 on a Tuesday in the routine's own zone, inside a 09:00–00:30 day.
     const TUESDAY_AFTERNOON = new Date('2026-07-28T14:30:00+02:00')
 
-    beforeEach(() => { vi.useFakeTimers() })
-    afterEach(() => { vi.useRealTimers() })
+    beforeEach(() => {
+      vi.useFakeTimers()
+      deviceZone('Europe/Prague')
+    })
+    afterEach(() => {
+      vi.useRealTimers()
+      vi.restoreAllMocks()
+    })
 
-    function renderAt(weekday: 0 | 1, at: Date) {
+    function renderAt(weekday: 0 | 1, at: Date, timezone = 'Europe/Prague') {
       vi.setSystemTime(at)
       return render(
         <PhoneWeek
-          routine={{ ...routine, timezone: 'Europe/Prague' }}
+          routine={{ ...routine, timezone }}
           templates={templates}
           instances={instances}
           initialWeekday={weekday}
@@ -115,6 +121,11 @@ describe('PhoneWeek', () => {
       expect(container.querySelector('.now-line')).toBeInTheDocument()
       expect(container.querySelector('.now-line--today')).toBeNull()
       expect(screen.queryByTestId('now-chip')).not.toBeInTheDocument()
+    })
+
+    it("follows the device's zone, not the one the routine was saved in", () => {
+      renderAt(1, TUESDAY_AFTERNOON, 'Europe/Lisbon')
+      expect(screen.getByTestId('now-chip')).toHaveTextContent('14:30')
     })
 
     it('stays away when now falls outside the day', () => {
@@ -138,3 +149,11 @@ describe('PhoneWeek', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 })
+
+/** Pretend the device sits in `timeZone`, whatever the machine running the tests says. */
+function deviceZone(timeZone: string) {
+  const real = Intl.DateTimeFormat.prototype.resolvedOptions
+  vi.spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions').mockImplementation(function (this: Intl.DateTimeFormat) {
+    return { ...real.call(this), timeZone }
+  })
+}

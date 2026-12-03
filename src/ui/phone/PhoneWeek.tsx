@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useUi } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { assignLanes } from '@/domain/layout'
-import { localNow } from '@/domain/now'
+import { deviceTimezone, localNow } from '@/domain/now'
 import { format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
 import { InstanceBlock } from '@/ui/grid/InstanceBlock'
@@ -42,7 +42,7 @@ export function PhoneWeek({
     const id = setInterval(() => tick((t) => t + 1), 60_000)
     return () => clearInterval(id)
   }, [])
-  const now = localNow(routine.timezone)
+  const now = localNow(deviceTimezone())
   const isToday = now.weekday === weekday
   const nowVisible = now.nowMin >= bounds.start && now.nowMin < bounds.end
   const nowTop = nowVisible ? topFor(bounds, now.nowMin as Min) : null
@@ -54,7 +54,7 @@ export function PhoneWeek({
       {/* Same contract as WeekGrid: the row height comes from geometry.ts, where
           the block positions are computed from it. */}
       <div className="phone" style={{ ['--row-height' as string]: `${ROW_HEIGHT}px` }}>
-        <NowBanner routine={routine} instances={instances} templatesById={templatesById} />
+        <NowBanner instances={instances} templatesById={templatesById} />
 
         <div className="phone__nav">
           <button type="button" aria-label="previous day" onClick={() => step(-1)}>‹</button>

@@ -9,6 +9,14 @@ export type NowState = {
 }
 
 /**
+ * The zone this device is set to. "Now" is always shown in it, so the app
+ * agrees with the clock on the screen wherever the routine was first made.
+ */
+export function deviceTimezone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone
+}
+
+/**
  * Resolve an instant into this app's weekday index and minute-of-day for a
  * given IANA zone. `Intl` is used rather than raw `Date` getters so the result
  * follows the routine's zone, not the host's.

@@ -1009,3 +1009,22 @@ describe('restoreTemplate', () => {
     expect((await db.instances.get(victim!.id))?.deletedAt).not.toBeNull()
   })
 })
+
+describe('followDeviceTimezone', () => {
+  it('moves every live routine to the device zone and leaves matching ones alone', async () => {
+    const away = await repo.createRoutine({ name: 'Porto', timezone: 'Europe/Lisbon' })
+    const home = await repo.createRoutine({ name: 'Prague', timezone: 'Europe/Prague' })
+    const gone = await repo.createRoutine({ name: 'Gone', timezone: 'Europe/Lisbon' })
+    await db.routines.update(gone.id, { deletedAt: 1 })
+    await db.routines.update(home.id, { dirty: false })
+    const homeBefore = (await db.routines.get(home.id))!
+
+    expect(await repo.followDeviceTimezone('Europe/Prague')).toBe(1)
+
+    const moved = (await db.routines.get(away.id))!
+    expect(moved.timezone).toBe('Europe/Prague')
+    expect(moved.dirty).toBe(true)
+    expect(await db.routines.get(home.id)).toEqual(homeBefore)
+    expect((await db.routines.get(gone.id))!.timezone).toBe('Europe/Lisbon')
+  })
+})

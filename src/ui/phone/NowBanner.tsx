@@ -1,11 +1,11 @@
-import { currentAndNext, localNow } from '@/domain/now'
+import { currentAndNext, deviceTimezone, localNow } from '@/domain/now'
 import { format } from '@/domain/time'
-import type { Instance, Routine, Template } from '@/domain/types'
+import type { Instance, Template } from '@/domain/types'
 
 export function NowBanner({
-  routine, instances, templatesById,
-}: { routine: Routine; instances: Instance[]; templatesById: Map<string, Template> }) {
-  const { weekday, nowMin } = localNow(routine.timezone)
+  instances, templatesById,
+}: { instances: Instance[]; templatesById: Map<string, Template> }) {
+  const { weekday, nowMin } = localNow(deviceTimezone())
   const { current, next, remainingMin } = currentAndNext(instances, weekday, nowMin)
 
   const label = (instance: Instance | undefined) => {

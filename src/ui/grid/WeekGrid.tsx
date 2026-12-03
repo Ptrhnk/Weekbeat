@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { DragShift, PendingPlacement } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
-import { localNow } from '@/domain/now'
+import { deviceTimezone, localNow } from '@/domain/now'
 import { format } from '@/domain/time'
 import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
 import { DayColumn } from './DayColumn'
@@ -73,7 +73,7 @@ export function WeekGrid({
     })
   }, [instances, dragShift, gridBounds])
 
-  const now = localNow(routine.timezone)
+  const now = localNow(deviceTimezone())
   const nowVisible = now.nowMin >= gridBounds.start && now.nowMin < gridBounds.end
   const nowTop = nowVisible ? topFor(gridBounds, now.nowMin as Min) : null
 

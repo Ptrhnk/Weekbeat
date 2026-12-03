@@ -484,6 +484,23 @@ export async function updateRoutine(
  * keyed by — so this is the revoke: every previously shared link stops
  * resolving, including calendar subscriptions already added on someone's phone.
  */
+/**
+ * Move every live routine to the device's zone. The app shows "now" in the
+ * device's zone already; this keeps the server-side /ics feed and /now widget,
+ * which only know the stored zone, telling the same time. Returns how many moved.
+ */
+export async function followDeviceTimezone(timezone: string): Promise<number> {
+  let moved = 0
+  await db.transaction('rw', db.routines, async () => {
+    for (const routine of await db.routines.toArray()) {
+      if (routine.deletedAt !== null || routine.timezone === timezone) continue
+      await db.routines.update(routine.id, touched({ timezone }))
+      moved++
+    }
+  })
+  return moved
+}
+
 export async function rotatePublicToken(id: string): Promise<string> {
   await requireRoutine(id)
   const publicToken = newToken()

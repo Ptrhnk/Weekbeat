@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import { seedEnabled, seedIfEmpty } from '@/data/seed'
 import { dayBounds } from '@/domain/collision'
-import { localNow } from '@/domain/now'
+import { deviceTimezone, localNow } from '@/domain/now'
 import { groupRoutinesBySeason } from '@/domain/season'
 import { instancesInRange } from '@/domain/selection'
 import { SLOT } from '@/domain/time'
@@ -193,6 +193,15 @@ export function App() {
     () => groupRoutinesBySeason(routines, 'newest').flatMap((g) => g.routines),
     [routines],
   )
+
+  // Routines follow the device's zone, including ones made elsewhere or synced in
+  // from another device, so the calendar feed and widget match the app's clock.
+  // A no-op once every routine already matches.
+  useEffect(() => {
+    if (routines.some((r) => r.deletedAt === null && r.timezone !== deviceTimezone())) {
+      void repo.followDeviceTimezone(deviceTimezone())
+    }
+  }, [routines])
 
   // A dropped move keeps drawing itself until the rows it wrote come back
   // through the live query. Checking the positions rather than counting
@@ -398,7 +407,7 @@ export function App() {
           routine={routine}
           templates={templates}
           instances={instances}
-          initialWeekday={localNow(routine.timezone).weekday}
+          initialWeekday={localNow(deviceTimezone()).weekday}
           onSelectInstance={(instanceId) => open({ kind: 'instance', instanceId })}
         />
         <Overlays routine={routine} routines={routines} templates={templates} instances={instances}
