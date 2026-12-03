@@ -14,6 +14,8 @@ const DISMISS_ACTIONABLE_AFTER_MS = 7000
 export function Toast() {
   const toast = useUi((s) => s.toast)
   const dismissToast = useUi((s) => s.dismissToast)
+  const updateReady = useUi((s) => s.updateReady)
+  const setUpdateReady = useUi((s) => s.setUpdateReady)
   const id = toast?.id
   const actionable = toast?.action !== undefined
 
@@ -22,6 +24,26 @@ export function Toast() {
     const timer = setTimeout(dismissToast, actionable ? DISMISS_ACTIONABLE_AFTER_MS : DISMISS_AFTER_MS)
     return () => clearTimeout(timer)
   }, [id, actionable, dismissToast])
+
+  // A waiting deploy is offered whenever nothing else is being said, and has no
+  // timer: it stays until Refresh, or until a tap puts it off for this visit.
+  if (!toast && updateReady) {
+    return (
+      <div className="toast" role="status" onClick={() => setUpdateReady(null)}>
+        New version available
+        <button
+          type="button"
+          className="toast__action"
+          onClick={(event) => {
+            event.stopPropagation()
+            updateReady()
+          }}
+        >
+          Refresh
+        </button>
+      </div>
+    )
+  }
 
   if (!toast) return null
 

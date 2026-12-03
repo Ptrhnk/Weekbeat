@@ -28,7 +28,9 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: 'autoUpdate',
+      // A new deploy waits for the user: src/app/pwaUpdate.ts offers a Refresh
+      // toast rather than swapping code under an open page.
+      registerType: 'prompt',
       includeAssets: ['apple-touch-icon-180x180.png', 'logo.svg', 'favicon-32.png'],
       manifest: {
         name: 'Weekbeat',

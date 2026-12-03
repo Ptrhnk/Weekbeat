@@ -85,6 +85,9 @@ type UiState = {
   setPanelOffset: (offset: { x: number; y: number }) => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
+  /** Reloads into a deployed version that is waiting; null while there is none. */
+  updateReady: (() => void) | null
+  setUpdateReady: (reload: (() => void) | null) => void
 }
 
 export const useUi = create<UiState>((set) => ({
@@ -124,4 +127,6 @@ export const useUi = create<UiState>((set) => ({
   setPanelOffset: (offset) => set({ panelOffset: offset }),
   showToast: (message, action) => set((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, message, action } })),
   dismissToast: () => set({ toast: null }),
+  updateReady: null,
+  setUpdateReady: (reload) => set({ updateReady: reload }),
 }))

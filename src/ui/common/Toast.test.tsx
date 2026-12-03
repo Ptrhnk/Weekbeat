@@ -5,7 +5,7 @@ import { useUi } from '@/app/store'
 import { Toast } from './Toast'
 
 beforeEach(() => {
-  useUi.setState({ toast: null })
+  useUi.setState({ toast: null, updateReady: null })
 })
 
 describe('Toast', () => {
@@ -52,5 +52,38 @@ describe('Toast', () => {
 
       expect(screen.getByRole('status')).toBeInTheDocument()
     })
+  })
+})
+
+describe('Toast — new version ready', () => {
+  it('offers a refresh and keeps offering it until acted on', async () => {
+    vi.useFakeTimers()
+    const reload = vi.fn()
+    render(<Toast />)
+    act(() => useUi.getState().setUpdateReady(reload))
+    expect(screen.getByRole('status')).toHaveTextContent('New version available')
+    act(() => { vi.advanceTimersByTime(60_000) })
+    expect(screen.getByRole('button', { name: 'Refresh' })).toBeInTheDocument()
+    vi.useRealTimers()
+    await userEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('steps aside for a passing toast and comes back after it', () => {
+    render(<Toast />)
+    act(() => useUi.getState().setUpdateReady(vi.fn()))
+    act(() => useUi.getState().showToast('Copied'))
+    expect(screen.getByRole('status')).toHaveTextContent('Copied')
+    act(() => useUi.getState().dismissToast())
+    expect(screen.getByRole('status')).toHaveTextContent('New version available')
+  })
+
+  it('puts the refresh off when the toast itself is tapped', async () => {
+    const reload = vi.fn()
+    render(<Toast />)
+    act(() => useUi.getState().setUpdateReady(reload))
+    await userEvent.click(screen.getByRole('status'))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
   })
 })
