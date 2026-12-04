@@ -40,10 +40,13 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
 
       {/* Icon and name are separate spans so getByText('Brusle') finds an element
           that owns exactly that text. */}
-      <p className="popover__title"><span><Icon name={template.icon} size={16} /></span> <span>{template.name}</span></p>
-      <p className="popover__meta">
-        {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
-      </p>
+      {/* Drawn like the block it came from: same fill, same colour edge. */}
+      <div className="popover__block" style={{ ['--c' as string]: template.color }}>
+        <p className="popover__title"><span><Icon name={template.icon} size={20} /></span> <span>{template.name}</span></p>
+        <p className="popover__meta">
+          {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
+        </p>
+      </div>
 
       <NoteField instance={instance} />
 

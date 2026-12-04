@@ -94,3 +94,25 @@
   border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--fg);
   font: inherit; resize: vertical; cursor: text;
 }
+
+/* The panel's header repeats its block from the grid: the activity's muted
+   fill and the crescent colour edge, so the panel reads as that block opened. */
+.popover__block {
+  position: relative;
+  overflow: hidden;
+  margin: 0 28px 12px 0;
+  padding: 8px 10px 8px 16px;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--c) 44%, var(--surface));
+  color: #fff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+}
+.popover__block::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 5px;
+  background: var(--c);
+}
+.popover__block .popover__title { font-size: 17px; gap: 8px; padding-right: 0; margin: 0 0 3px; }
+.popover__block .popover__meta { color: rgba(255, 255, 255, 0.82); margin: 0; }

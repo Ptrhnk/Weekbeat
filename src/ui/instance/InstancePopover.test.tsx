@@ -95,6 +95,16 @@ describe('InstancePopover', () => {
   })
 })
 
+describe('InstancePopover header', () => {
+  it('shows the activity in its own colour, like its block on the grid', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    const header = screen.getByText('Brusle').closest('.popover__block') as HTMLElement
+    expect(header).not.toBeNull()
+    expect(header.style.getPropertyValue('--c')).toBe(template.color)
+  })
+})
+
 describe('InstancePopover note', () => {
   it('shows the note with a clickable link', async () => {
     const { instance, template } = await brusle()
