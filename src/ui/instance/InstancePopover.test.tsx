@@ -254,9 +254,11 @@ describe('InstancePopover actions rail', () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     const rail = screen.getByRole('toolbar', { name: 'Session actions' })
-    for (const name of ['close', 'Add note', 'Repeat every day', 'Edit activity', 'Remove']) {
+    for (const name of ['close', 'Repeat every day', 'Edit activity', 'Remove']) {
       expect(within(rail).getByRole('button', { name })).toHaveAttribute('data-tip')
     }
+    // The note opens from its own prompt or by clicking it, not from the rail.
+    expect(within(rail).queryByRole('button', { name: /note/i })).not.toBeInTheDocument()
   })
 
   it('the empty-note prompt opens the note for writing', async () => {
@@ -279,7 +281,7 @@ describe('InstancePopover note', () => {
     const { instance, template } = await brusle()
     const onClose = vi.fn()
     render(<InstancePopover instance={instance} template={template} onClose={onClose} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Write a note for this session' }))
     await userEvent.type(screen.getByLabelText('Note'), 'a{Enter}')
     expect(onClose).not.toHaveBeenCalled()
   })

@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2, NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
+import { Maximize2, Minimize2, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { useUi } from '@/app/store'
@@ -46,7 +46,6 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
   const [editingPlaybook, setEditingPlaybook] = useState(false)
   // A playbook is usually a long paste: edit it in the larger view.
   const editPlaybook = () => { setExpanded(true); setEditingPlaybook(true) }
-  const noteLabel = instance.note ? 'Edit note' : 'Add note'
   const panelDrag = usePanelDrag()
   // Two looks. The everyday card floats over a clear week and drags out of the
   // way, so blocks can still be moved while it is open. The larger view and
@@ -120,12 +119,6 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
         onClick={() => setExpanded(!expanded)}
       >
         {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
-      </button>
-      <button
-        type="button" className="rail__btn" aria-label={noteLabel} data-tip={noteLabel}
-        aria-pressed={editingNote} onClick={() => setEditingNote(true)}
-      >
-        <NotebookPen size={18} />
       </button>
       <button
         type="button" className="rail__btn" aria-label="Repeat every day" data-tip="Repeat every day"
