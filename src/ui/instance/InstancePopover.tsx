@@ -1,6 +1,7 @@
 import { Maximize2, Minimize2, NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
@@ -52,6 +53,12 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
   // the activity settings are for reading or editing: a centred modal over a
   // blurred week.
   const modal = expanded || editingActivity
+
+  // Tells App to switch the block shortcuts off while the week is hidden.
+  useEffect(() => {
+    useUi.getState().setPanelModal(modal)
+    return () => useUi.getState().setPanelModal(false)
+  }, [modal])
 
   // The floating card leaves the week free to scroll under it. The modal looks
   // hold the week still: a wheel over it scrolls the panel's content instead,

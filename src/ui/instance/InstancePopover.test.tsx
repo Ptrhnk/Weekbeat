@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
@@ -147,6 +148,20 @@ describe('InstancePopover', () => {
     expect(screen.queryByRole('menu')).not.toBeInTheDocument()
     // App closes panels on a document-level Escape; this one must not reach it.
     expect(onKeyDown).not.toHaveBeenCalled()
+  })
+
+  it('tells the app when it covers the week, so the block shortcuts step aside', async () => {
+    const { instance, template } = await brusle()
+    const { unmount } = render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
+    expect(useUi.getState().panelModal).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: 'Larger view' }))
+    expect(useUi.getState().panelModal).toBe(true)
+    await userEvent.click(screen.getByRole('button', { name: 'Smaller view' }))
+    expect(useUi.getState().panelModal).toBe(false)
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
+    expect(useUi.getState().panelModal).toBe(true)
+    unmount()
+    expect(useUi.getState().panelModal).toBe(false)
   })
 
   it('removes and closes', async () => {

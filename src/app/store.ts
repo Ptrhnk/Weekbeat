@@ -69,6 +69,13 @@ type UiState = {
   dragShift: DragShift | null
   /** Where the user has dragged the floating panel; shared so it survives close/open. */
   panelOffset: { x: number; y: number }
+  /**
+   * A block's panel is in its full-screen look (larger view or activity
+   * settings). The week is hidden behind it, so the keys that move, copy and
+   * delete blocks are off, and work on the panel's text instead.
+   */
+  panelModal: boolean
+  setPanelModal: (modal: boolean) => void
   toast: Toast | null
   open: (editing: Editing) => void
   close: () => void
@@ -99,6 +106,8 @@ export const useUi = create<UiState>((set) => ({
   templateAnchorId: null,
   dragShift: null,
   panelOffset: { x: 0, y: 0 },
+  panelModal: false,
+  setPanelModal: (panelModal) => set({ panelModal }),
   toast: null,
   // Opening an editor is a single-item interaction, so it drops any group
   // selection — except the batch panel, which edits that very selection.

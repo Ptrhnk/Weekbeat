@@ -310,6 +310,9 @@ export function App() {
       // Never hijack typing in a field.
       const el = document.activeElement as HTMLElement | null
       if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return
+      // A full-screen panel hides the week: moving or copying a block there
+      // would be blind, and the keys are wanted for selecting the panel's text.
+      if (ui.panelModal) return
 
       const ids = ui.selection.length > 0
         ? ui.selection

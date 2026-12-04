@@ -264,3 +264,26 @@ test('the activity editor opens centred over the week', async ({ page }) => {
   expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2)
   expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(2)
 })
+
+test('the larger view leaves the board shortcuts off, so keys work on the text', async ({ page }) => {
+  const monday = page.getByTestId('day-column-0')
+  const workout = monday.locator('[data-instance-id]', { hasText: 'Workout' })
+  const id = (await workout.getAttribute('data-instance-id'))!
+  const start = await storedStart(page, id)
+  const countBefore = await page.locator('[data-instance-id]').count()
+
+  await workout.click()
+  await page.getByRole('button', { name: 'Larger view' }).click()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press('ControlOrMeta+d')
+  await page.keyboard.press('Backspace')
+  await page.waitForTimeout(300)
+  expect(await storedStart(page, id)).toBe(start)
+  await expect(page.locator('[data-instance-id]')).toHaveCount(countBefore)
+
+  // Back in the small card, arrows move the block again.
+  await page.getByRole('button', { name: 'Smaller view' }).click()
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(() => storedStart(page, id)).toBe(start! + 30)
+})
