@@ -16,6 +16,7 @@ import { SelectionBadge } from '@/ui/grid/SelectionBadge'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
 import { useLasso } from '@/ui/grid/useLasso'
 import { InstancePopover } from '@/ui/instance/InstancePopover'
+import { ActivityEditor } from '@/ui/palette/ActivityEditor'
 import { NewTemplateDialog, TemplateEditor } from '@/ui/palette/TemplateEditor'
 import { TemplatePalette } from '@/ui/palette/TemplatePalette'
 import {
@@ -102,9 +103,12 @@ function Overlays({
     const template = templates.find((t) => t.id === editing.templateId)
     // Keyed on the id so switching template→template remounts with fresh local
     // state instead of keeping the previous template's name/icon/colour/duration.
-    return template
+    if (!template) return null
+    // Desktop: the modal with a preview beside the settings. The phone keeps the
+    // compact floating editor; the two-column modal does not fit its width.
+    return phone
       ? <TemplateEditor key={template.id} template={template} routineId={routine.id} onClose={close} />
-      : null
+      : <ActivityEditor key={template.id} template={template} routineId={routine.id} onClose={close} />
   }
 
   if (editing.kind === 'batch') {

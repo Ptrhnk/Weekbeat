@@ -249,3 +249,5 @@
 }
 .editor--docked { position: static; }
 .editor__docked-title { margin: 0 0 12px; font-size: 15px; font-weight: 700; }
+.panel__preview-label { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+.panel__preview-empty { margin: 0; font-size: 14px; color: var(--muted); }

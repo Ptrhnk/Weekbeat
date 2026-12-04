@@ -150,7 +150,7 @@ export type TemplateEditorProps = {
   onDraftChange?: (draft: TemplateDraft) => void
 }
 
-export type TemplateDraft = Pick<Template, 'name' | 'icon' | 'color' | 'playbook'>
+export type TemplateDraft = Pick<Template, 'name' | 'icon' | 'color' | 'playbook' | 'defaultDurationMin'>
 
 export function TemplateEditor({ template, routineId, onClose, docked, onDraftChange }: TemplateEditorProps) {
   const [name, setName] = useState(template.name)
@@ -162,8 +162,10 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
   const draftListener = useRef(onDraftChange)
   draftListener.current = onDraftChange
   useEffect(() => {
-    draftListener.current?.({ name: name.trim() || template.name, icon, color, playbook: playbook.trim() || undefined })
-  }, [name, icon, color, playbook, template.name])
+    draftListener.current?.({
+      name: name.trim() || template.name, icon, color, playbook: playbook.trim() || undefined, defaultDurationMin: duration,
+    })
+  }, [name, icon, color, playbook, duration, template.name])
   const panelDrag = usePanelDrag()
   const panelRef = useRef<HTMLDivElement>(null)
   useContainWheel(panelRef)
