@@ -300,3 +300,29 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; resize: vertical;
   background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13px; line-height: 1.4;
 }
+
+/* "X is now 2h": one row per outcome, each saying what changes and where, so
+   the choice reads as a decision rather than a row of equal-looking buttons. */
+.duration-prompt__rows {
+  margin: 4px 0 0; border: 1px solid var(--line); border-radius: var(--r-card); corner-shape: squircle;
+  overflow: hidden;
+}
+.duration-prompt__row {
+  display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; cursor: pointer;
+  border-top: 1px solid var(--line-faint);
+}
+.duration-prompt__row:first-child { border-top: 0; }
+.duration-prompt__row:hover { background: var(--surface-2); }
+.duration-prompt__row:has(input:checked) { background: color-mix(in oklab, var(--accent) 12%, var(--surface)); }
+.duration-prompt__row input { margin: 3px 0 0; accent-color: var(--accent); }
+.duration-prompt__row b { display: block; font-size: 14px; font-weight: 600; }
+.duration-prompt__row small { color: var(--muted); font-size: 12px; }
+.duration-prompt__hand {
+  display: flex; gap: 8px; align-items: center; margin: 10px 2px 0; font-size: 13px; color: var(--muted); cursor: pointer;
+}
+.duration-prompt__hand input { margin: 0; accent-color: var(--accent); }
+.duration-prompt__actions { margin-top: 14px; }
+/* The one primary action here. Doubled class to beat .popover__actions button. */
+.duration-prompt__apply.duration-prompt__apply {
+  background: var(--accent); border-color: var(--accent); color: #0b1224; font-weight: 600;
+}

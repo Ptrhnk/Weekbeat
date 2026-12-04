@@ -178,10 +178,19 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
   ) ?? []
 
   const allCount = affectedInstances(placed, template.id, 'all').length
-  const unmodifiedCount = affectedInstances(placed, template.id, 'unmodified').length
-  const hereCount = routineId
-    ? affectedInstances(placed.filter((i) => i.routineId === routineId), template.id, 'all').length
-    : 0
+  const herePlaced = placed.filter((i) => i.routineId === routineId)
+  const hereCount = routineId ? affectedInstances(herePlaced, template.id, 'all').length : 0
+  // "Only in this routine" is a choice only when other routines place it too.
+  const offerHere = !!routineId && hereCount > 0 && hereCount < allCount
+  const routineName = useLiveQuery(
+    async () => (routineId ? (await db.routines.get(routineId))?.name : undefined),
+    [routineId],
+  )
+
+  // The duration prompt: where the change reaches, and whether blocks resized
+  // by hand follow it. Hand-resized blocks stay put unless the box is ticked.
+  const [reach, setReach] = useState<'everywhere' | 'here' | 'keep'>('everywhere')
+  const [includeHand, setIncludeHand] = useState(false)
 
   const dirty =
     name.trim() !== template.name ||
@@ -255,40 +264,69 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
   }
 
   if (prompting) {
+    const blocks = (n: number) => `${n} block${n === 1 ? '' : 's'}`
+    const oldLength = formatDuration(template.defaultDurationMin)
+    const newLength = formatDuration(duration)
+    const mode: PropagationMode = includeHand ? 'all' : 'unmodified'
+    const everywhereCount = affectedInstances(placed, template.id, mode).length
+    const hereResize = affectedInstances(herePlaced, template.id, mode).length
+    const inReach = reach === 'here' ? herePlaced : placed
+    const handCount = inReach.length - affectedInstances(inReach, template.id, 'unmodified').length
+    const resizeCount = reach === 'keep' ? 0 : reach === 'here' ? hereResize : everywhereCount
+    const apply = () => {
+      if (reach === 'keep') void applyDuration('none')
+      else void applyDuration(mode, reach === 'here')
+    }
     return (
       <div
-        className={docked ? 'editor--docked' : 'popover'}
+        className={`duration-prompt ${docked ? 'editor--docked' : 'popover'}`}
         role={docked ? 'region' : 'dialog'}
         aria-label={docked ? 'Activity settings' : 'Duration propagation'}
         onPointerDown={docked ? undefined : panelDrag.onPointerDown}
         style={docked ? undefined : panelDrag.style}
         data-editable="panel"
       >
-        <p className="popover__title">Apply the new duration?</p>
-        <p className="popover__meta">
-          {formatDuration(template.defaultDurationMin)} → {formatDuration(duration)}
-        </p>
-        <div className="popover__actions">
-          <button type="button" onClick={() => applyDuration('unmodified')}>
-            Only the {unmodifiedCount} unmodified
-          </button>
-          <button type="button" onClick={() => applyDuration('all')}>
-            All {allCount} instances
-          </button>
-          {/* The library is shared, so "all" reaches weeks the user is not
-              looking at. This is the same change kept to the open one. */}
-          {routineId && hereCount > 0 && hereCount < allCount && (
-            <button type="button" onClick={() => applyDuration('all', true)}>
-              This routine only ({hereCount})
-            </button>
+        <p className="popover__title">{template.name} is now {newLength}</p>
+        <p className="popover__meta">Was {oldLength}. What about the blocks already placed?</p>
+        <div className="duration-prompt__rows" role="radiogroup" aria-label="Placed blocks">
+          <label className="duration-prompt__row">
+            <input type="radio" name="duration-reach" checked={reach === 'everywhere'} onChange={() => setReach('everywhere')} />
+            <span>
+              <b>Resize all blocks</b>
+              <small>{offerHere ? `Every routine · ${blocks(everywhereCount)}` : blocks(everywhereCount)}</small>
+            </span>
+          </label>
+          {offerHere && (
+            <label className="duration-prompt__row">
+              <input type="radio" name="duration-reach" checked={reach === 'here'} onChange={() => setReach('here')} />
+              <span>
+                <b>Only in {routineName ?? 'this routine'}</b>
+                <small>{blocks(hereResize)} · other routines keep {oldLength}</small>
+              </span>
+            </label>
           )}
-          <button type="button" onClick={() => applyDuration('none')}>
-            Template only
-          </button>
+          <label className="duration-prompt__row">
+            <input type="radio" name="duration-reach" checked={reach === 'keep'} onChange={() => setReach('keep')} />
+            <span>
+              <b>Keep placed blocks as they are</b>
+              <small>Only new blocks will be {newLength}</small>
+            </span>
+          </label>
+        </div>
+        {reach !== 'keep' && handCount > 0 && (
+          <label className="duration-prompt__hand">
+            <input type="checkbox" checked={includeHand} onChange={(e) => setIncludeHand(e.target.checked)} />
+            Also resize the {blocks(handCount)} you sized by hand
+          </label>
+        )}
+        <div className="popover__actions duration-prompt__actions">
           {/* The name/icon/colour are already written by the time this shows;
               backing out here declines the duration change, nothing else. */}
           <button type="button" onClick={() => { setPrompting(false); onClose() }}>
-            Cancel
+            Keep {oldLength}
+          </button>
+          <button type="button" className="duration-prompt__apply" onClick={apply}>
+            {resizeCount > 0 ? `Resize ${blocks(resizeCount)}` : 'Apply'}
           </button>
         </div>
       </div>
