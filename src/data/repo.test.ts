@@ -251,6 +251,20 @@ describe('changeTemplateDuration', () => {
     expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120)
     expect((await db.instances.get(instance.id))?.durationMin).toBe(60)
   })
+
+  it('resizes an included block even when sized by hand, and spares an excluded one', async () => {
+    const { routine, template } = await fixture()
+    const mine = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    const other = await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 1 as Weekday, startMin: 600 as Min })
+    await repo.resizeInstance(mine.id, 90)
+    await repo.changeTemplateDuration(template.id, 120, 'none', undefined, { include: [mine.id] })
+    expect(await db.instances.get(mine.id)).toMatchObject({ durationMin: 120, customDuration: false })
+    expect((await db.instances.get(other.id))?.durationMin).toBe(60)
+
+    await repo.changeTemplateDuration(template.id, 30, 'all', undefined, { exclude: [mine.id] })
+    expect((await db.instances.get(mine.id))?.durationMin).toBe(120)
+    expect((await db.instances.get(other.id))?.durationMin).toBe(30)
+  })
 })
 
 describe('deleteTemplate', () => {

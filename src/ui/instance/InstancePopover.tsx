@@ -169,6 +169,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
     {editingActivity ? (
       <ActivityEditing
         template={template}
+        instance={instance}
         routineId={routineId}
         when={when}
         panelRef={panelRef}
@@ -215,8 +216,9 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
  * playbook editor on the left, and the block's own card on the right, which
  * previews the unsaved draft and keeps its note editable.
  */
-function ActivityEditing({ template, routineId, when, panelRef, mainRef, onDone, cardBody, rail }: {
+function ActivityEditing({ template, instance, routineId, when, panelRef, mainRef, onDone, cardBody, rail }: {
   template: Template
+  instance: Instance
   routineId?: string
   when: string
   panelRef: RefObject<HTMLDivElement | null>
@@ -251,17 +253,22 @@ function ActivityEditing({ template, routineId, when, panelRef, mainRef, onDone,
               value={draft.name}
               onChange={(e) => draft.setName(e.target.value)}
             />
-            <p className="popover__meta">{when}</p>
+            {/* The header is the activity's, shared by every block, so its
+                length is the usual one. The block's own time sits over the
+                card on the right. */}
+            <div className="popover__meta panel__activity-meta">
+              Activity · usually{' '}
+              {draft.prompting
+                ? formatDuration(draft.duration)
+                : <DurationMenu inline value={draft.duration} onChange={draft.setDuration} />}
+            </div>
           </div>
           {!draft.prompting && (
-            <>
-              <DurationMenu value={draft.duration} onChange={draft.setDuration} />
-              <div className="panel__header-actions">
-                {/* Never dead: it is also the way back to the card. */}
-                <button type="button" onClick={onDone}>Discard</button>
-                <button type="button" className="popover__primary" disabled={!draft.dirty} onClick={draft.save}>Save</button>
-              </div>
-            </>
+            <div className="panel__header-actions">
+              {/* Never dead: it is also the way back to the card. */}
+              <button type="button" onClick={onDone}>Discard</button>
+              <button type="button" className="popover__primary" disabled={!draft.dirty} onClick={draft.save}>Save</button>
+            </div>
           )}
         </header>
         {lookOpen && (
@@ -280,13 +287,16 @@ function ActivityEditing({ template, routineId, when, panelRef, mainRef, onDone,
           <section className="panel__activity" aria-label="Activity settings">
             {draft.prompting ? (
               <div className="duration-prompt">
-                <DurationPrompt template={template} draft={draft} routineId={routineId} />
+                <DurationPrompt template={template} draft={draft} routineId={routineId} instance={instance} />
               </div>
             ) : (
               <PlaybookField value={draft.playbook} onChange={draft.setPlaybook} hint={`every ${shown.name} block`} />
             )}
           </section>
-          <div className="panel__main" ref={mainRef}>{cardBody(shown)}</div>
+          <div className="panel__main" ref={mainRef}>
+            <p className="editor__label">This block<span className="editor__label-hint"> · {when}</span></p>
+            {cardBody(shown)}
+          </div>
         </div>
       </div>
       {rail}

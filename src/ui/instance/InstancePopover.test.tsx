@@ -133,7 +133,28 @@ describe('InstancePopover', () => {
     await userEvent.click(screen.getByRole('menuitemradio', { name: '3h' }))
     expect(screen.getByRole('button', { name: 'Default length 3h' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(await screen.findByRole('radiogroup', { name: 'Placed blocks' })).toBeInTheDocument()
+    // Opened from a block, that block is its own question. Brusle is placed
+    // once, so there are no other blocks to ask about.
+    expect(await screen.findByRole('checkbox', { name: /This block/ })).toBeChecked()
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+  })
+
+  it('asks about the open block on its own, even when it was sized by hand', async () => {
+    const { instance, template } = await serralves()
+    await repo.resizeInstance(instance.id, instance.durationMin + 30)
+    const sized = (await db.instances.get(instance.id))!
+    render(<InstancePopover instance={sized} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^Default length/ }))
+    const next = template.defaultDurationMin === 180 ? '2h' : '3h'
+    await userEvent.click(screen.getByRole('menuitemradio', { name: next }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    const thisBlock = await screen.findByRole('checkbox', { name: /This block/ })
+    expect(thisBlock).toBeChecked()
+    expect(screen.queryByText(/^0 blocks/)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Resize/ }))
+    const want = next === '3h' ? 180 : 120
+    await waitFor(async () => expect((await db.instances.get(instance.id))!.durationMin).toBe(want))
   })
 
   it('Escape folds the length menu away and leaves the panel open', async () => {

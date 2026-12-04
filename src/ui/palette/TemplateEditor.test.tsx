@@ -210,6 +210,37 @@ describe('TemplateEditor', () => {
     })
   })
 
+  it('with every block sized by hand, offers to resize those instead of 0', async () => {
+    const template = await workout()
+    const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
+    for (const i of placed) await repo.resizeInstance(i.id, 60)
+
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
+    expect(await screen.findByText('2 blocks · all sized by hand')).toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Resize 2 blocks' }))
+    await waitFor(async () => {
+      for (const i of placed) expect((await db.instances.get(i.id))?.durationMin).toBe(120)
+    })
+  })
+
+  it('skips the question when every placed block already has the new length', async () => {
+    const template = await workout()
+    const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
+    for (const i of placed) await repo.resizeInstance(i.id, 120)
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
+    await waitFor(() => expect(onClose).toHaveBeenCalled())
+    expect(screen.queryByRole('radiogroup', { name: 'Placed blocks' })).not.toBeInTheDocument()
+    expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120)
+  })
+
   it('resizes the hand-sized block too when ticked', async () => {
     const template = await workout()
     const placed = (await db.instances.toArray()).filter((i) => i.templateId === template.id)
@@ -254,7 +285,7 @@ describe('TemplateEditor', () => {
     fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
     await userEvent.click(await screen.findByRole('radio', { name: /keep placed blocks/i }))
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Apply' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
 
     await waitFor(async () => expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(120))
     expect((await db.instances.get(placed[0]!.id))?.durationMin).toBe(90)

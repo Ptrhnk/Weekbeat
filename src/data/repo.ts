@@ -128,6 +128,11 @@ export async function changeTemplateDuration(
   mode: PropagationMode,
   /** Confine the propagation to one routine; the default is every routine. */
   scope?: { routineId: string },
+  /**
+   * Blocks picked one by one, whatever the mode: `include` resizes a block even
+   * if sized by hand or the mode is "none"; `exclude` leaves one as it is.
+   */
+  picks: { include?: string[]; exclude?: string[] } = {},
 ): Promise<{ clamped: string[] }> {
   // Validated here as well as in the domain: with no live routine the loop below
   // never runs, and an invalid duration would reach the template unchecked.
@@ -146,12 +151,18 @@ export async function changeTemplateDuration(
       // places the activity. Scoping it is how you fix this week's rhythm
       // without touching the routine you keep for the other half of the year.
       .filter((r) => scope === undefined || r.id === scope.routineId)
+    const include = new Set(picks.include)
+    const exclude = new Set(picks.exclude)
     const collected: string[] = []
     for (const routine of routines) {
-      const instances = await liveInstances(routine.id)
+      const instances = (await liveInstances(routine.id)).filter((i) => !exclude.has(i.id))
       const result = applyDurationChange(routine, instances, templateId, newDurationMin, mode)
-      collected.push(...result.clamped)
-      for (const update of result.updates) {
+      const reached = new Set([...result.updates.map((u) => u.id), ...result.clamped])
+      const extra = applyDurationChange(
+        routine, instances.filter((i) => include.has(i.id) && !reached.has(i.id)), templateId, newDurationMin, 'all',
+      )
+      collected.push(...result.clamped, ...extra.clamped)
+      for (const update of [...result.updates, ...extra.updates]) {
         await db.instances.update(update.id, touched({
           durationMin: update.durationMin,
           customDuration: update.customDuration,

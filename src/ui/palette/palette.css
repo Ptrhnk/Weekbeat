@@ -410,6 +410,15 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 }
 .duration-menu__pill svg { color: var(--muted); }
 .duration-menu__pill[aria-expanded='true'] { border-color: var(--accent); }
+/* Inline: a word in the header's sentence that opens the same menu. */
+.duration-menu--inline { display: inline-block; }
+.duration-menu--inline .duration-menu__pill {
+  gap: 2px; padding: 0 2px; border: 0; border-radius: 4px; background: none;
+  color: var(--fg); font-size: inherit; font-weight: 600;
+}
+.duration-menu--inline .duration-menu__pill:hover,
+.duration-menu--inline .duration-menu__pill[aria-expanded='true'] { background: var(--surface-2); }
+.duration-menu--inline .duration-menu__list { left: 0; right: auto; }
 .duration-menu__list {
   position: absolute; top: calc(100% + 6px); right: 0; z-index: 6; width: 220px; padding: 6px;
   border: 1px solid var(--line); border-radius: var(--r-card); corner-shape: squircle;
