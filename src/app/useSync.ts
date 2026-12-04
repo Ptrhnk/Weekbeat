@@ -5,6 +5,7 @@ import { supabase } from '@/data/supabase'
 import { clearWatermark, pullOnly, sync } from '@/data/sync/engine'
 import { supabaseBackend } from '@/data/sync/supabase-backend'
 import { setAudioRemote, supabaseAudioStore, syncAudio } from '@/data/sync/audioBackup'
+import { signOutBlocker } from '@/data/sync/signOutCheck'
 
 /** Local work found on the device when an account signed in. */
 export type PendingClaim = { routines: number; activities: number }
@@ -206,12 +207,11 @@ export function useSync(changeSignal: unknown[]): SyncState {
     } catch {
       return { error: 'Could not save your changes. Check your connection and try again.' }
     }
-    // Clearing the device deletes its audio, so every recording must be in
-    // Storage first.
-    const audio = await syncAudio(supabaseAudioStore(supabase), session.user.id)
-    if (audio.failed > 0) {
-      return { error: 'Some recordings are not backed up yet. Check your connection and try again.' }
-    }
+    // Clearing the device deletes its log and audio, so both must be on the
+    // server first.
+    await syncAudio(supabaseAudioStore(supabase), session.user.id)
+    const blocked = await signOutBlocker()
+    if (blocked) return { error: blocked }
     await repo.clearLocalData()
     clearWatermark(session.user.id)
     forgetClaim(session.user.id)
