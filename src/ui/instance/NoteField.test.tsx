@@ -37,6 +37,15 @@ describe('NoteField', () => {
     await waitFor(async () => expect((await stored()).note).toBe('scales'))
   })
 
+  it('stays in edit mode after blur, so the panel keeps its size', async () => {
+    render(<NoteField instance={instance} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    await userEvent.type(screen.getByLabelText('Note'), 'x')
+    await userEvent.tab()
+    await waitFor(async () => expect((await stored()).note).toBe('x'))
+    expect(screen.getByLabelText('Note')).toBeInTheDocument()
+  })
+
   it('saves when closed mid-typing', async () => {
     const { unmount } = render(<NoteField instance={instance} />)
     await userEvent.click(screen.getByRole('button', { name: 'Add note' }))

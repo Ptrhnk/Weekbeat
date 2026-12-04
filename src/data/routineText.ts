@@ -114,8 +114,9 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
   let day: Weekday | null = null
   const blocks: Block[] = []
   const dropped: string[] = []
-  // A note belongs to the block written just above it. Reset on every day line,
-  // so a stray note under "Tue" never lands on Monday's last block.
+  // A note belongs to the block written just above it. Anything else in between
+  // (a day line, a blank line, a code fence, chat) breaks the link: Claude often
+  // ends a reply with "**Note:** I kept Sunday free", which is chat, not a note.
   let lastBlock: Block | null = null
 
   for (const raw of text.split(/\r?\n/)) {
@@ -126,10 +127,10 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
     }
 
     const line = clean(raw)
-    if (line === '') continue
+    if (line === '') { lastBlock = null; continue }
 
     const named = ROUTINE_RE.exec(line)
-    if (named) { name ||= named[1]!.trim(); continue }
+    if (named) { name ||= named[1]!.trim(); lastBlock = null; continue }
 
     const weekday = dayOf(line)
     if (weekday !== undefined) { day = weekday; lastBlock = null; continue }
@@ -147,8 +148,9 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
         durationMin: end > start ? end - start : end + 1440 - start,
       }
       blocks.push(lastBlock)
-    } else if (TIME_LIKE_RE.test(line) || TIME_RANGE_RE.test(line)) {
-      dropped.push(raw.trim())
+    } else {
+      lastBlock = null
+      if (TIME_LIKE_RE.test(line) || TIME_RANGE_RE.test(line)) dropped.push(raw.trim())
     }
   }
 

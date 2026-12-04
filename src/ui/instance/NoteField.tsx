@@ -28,7 +28,7 @@ export function NoteText({ text }: { text: string }) {
 
 /**
  * A block's note in the instance popover and phone sheet: read view with links,
- * or a textarea while editing.
+ * or a textarea once editing starts, until the panel closes.
  */
 export function NoteField({ instance }: { instance: Instance }) {
   const [editing, setEditing] = useState(false)
@@ -41,10 +41,12 @@ export function NoteField({ instance }: { instance: Instance }) {
     if (pending.current !== null) void repo.setInstanceNote(instance.id, pending.current)
   }, [instance.id])
 
+  // Blur saves but stays in edit mode. Swapping back to the shorter read view
+  // would shrink the centred panel under the pointer, so the × or Remove the
+  // user was pressing (which caused the blur) moves away and the click misses.
   function save() {
     if (pending.current !== null) void repo.setInstanceNote(instance.id, pending.current)
     pending.current = null
-    setEditing(false)
   }
 
   if (editing) {

@@ -227,6 +227,12 @@ describe('block notes', () => {
       .toEqual(['**legs** day\ncore\narms'])
   })
 
+  it('keeps closing chat out of the last note', () => {
+    expect(notes('```\nMon\n07:00-08:00 Gym\n```\n\n**Note:** I kept Sunday free.')).toEqual([undefined])
+    expect(notes('Mon\n07:00-08:00 Gym\n\nNote: I kept Sunday free.')).toEqual([undefined])
+    expect(notes('Mon\n07:00-08:00 Gym\nThat is the plan.\nNote: rest well')).toEqual([undefined])
+  })
+
   it('keeps URLs intact', () => {
     expect(notes('Mon\n07:00-08:00 Gym\nNote: https://ex.com/a__b_c')).toEqual(['https://ex.com/a__b_c'])
   })
