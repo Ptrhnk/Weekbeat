@@ -1,5 +1,6 @@
 import { db } from '@/data/db'
 import type { Instance, LogEntry, Routine, Template } from '@/domain/types'
+import { notifyRemoteWrite } from '@/data/remoteWrites'
 
 /**
  * Local-first sync (spec §9). IndexedDB is the source of truth; this engine
@@ -87,24 +88,26 @@ async function clearDirty(pushed: Snapshot): Promise<void> {
 
 /** Apply pulled rows last-write-wins: a newer `updatedAt` wins, otherwise skip. */
 async function applyPulled(pulled: Snapshot): Promise<void> {
+  let wrote = false
   await db.transaction('rw', [db.templates, db.routines, db.instances, db.logEntries], async () => {
     for (const row of pulled.templates) {
       const current = await db.templates.get(row.id)
-      if (!current || row.updatedAt > current.updatedAt) await db.templates.put({ ...row, dirty: false })
+      if (!current || row.updatedAt > current.updatedAt) { await db.templates.put({ ...row, dirty: false }); wrote = true }
     }
     for (const row of pulled.routines) {
       const current = await db.routines.get(row.id)
-      if (!current || row.updatedAt > current.updatedAt) await db.routines.put({ ...row, dirty: false })
+      if (!current || row.updatedAt > current.updatedAt) { await db.routines.put({ ...row, dirty: false }); wrote = true }
     }
     for (const row of pulled.instances) {
       const current = await db.instances.get(row.id)
-      if (!current || row.updatedAt > current.updatedAt) await db.instances.put({ ...row, dirty: false })
+      if (!current || row.updatedAt > current.updatedAt) { await db.instances.put({ ...row, dirty: false }); wrote = true }
     }
     for (const row of pulled.logEntries) {
       const current = await db.logEntries.get(row.id)
-      if (!current || row.updatedAt > current.updatedAt) await db.logEntries.put({ ...row, dirty: false })
+      if (!current || row.updatedAt > current.updatedAt) { await db.logEntries.put({ ...row, dirty: false }); wrote = true }
     }
   })
+  if (wrote) notifyRemoteWrite()
 }
 
 /**

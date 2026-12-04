@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Table } from 'dexie'
 import { db } from '@/data/db'
+import { onRemoteWrite } from '@/data/remoteWrites'
 import type { Instance, LogEntry, Routine, Template } from '@/domain/types'
 import { useUi } from './store'
 
@@ -103,6 +104,11 @@ export function useHistory(ready: boolean, changeSignal: unknown[]): History {
     if (!ready || baseline.current) return
     void snapshot().then((snap) => { if (!baseline.current) baseline.current = snap })
   }, [ready])
+
+  // Rows a sync pull wrote are someone else's edit, not an undo step: the next
+  // settled snapshot re-baselines instead. Undoing them would delete another
+  // device's work on the server.
+  useEffect(() => onRemoteWrite(() => { applying.current = true }), [])
 
   useEffect(() => {
     if (!ready) return
