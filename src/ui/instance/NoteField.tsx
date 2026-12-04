@@ -108,7 +108,21 @@ export function NoteField({ instance, editing: controlled, onEditingChange }: No
   }
 
   if (controlled !== undefined) {
-    return instance.note ? <div className="note"><NoteText text={instance.note} /></div> : null
+    if (!instance.note) return null
+    // The note is its own edit button: a click opens it, except on a link, or
+    // at the end of selecting text to copy.
+    return (
+      <div
+        className="note note--editable"
+        onClick={(e) => {
+          if ((e.target as Element).closest('a')) return
+          if (window.getSelection()?.toString()) return
+          setEditing(true)
+        }}
+      >
+        <NoteText text={instance.note} />
+      </div>
+    )
   }
 
   return (

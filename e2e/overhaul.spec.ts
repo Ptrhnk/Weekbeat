@@ -287,3 +287,18 @@ test('the larger view leaves the board shortcuts off, so keys work on the text',
   await page.keyboard.press('ArrowDown')
   await expect.poll(() => storedStart(page, id)).toBe(start! + 30)
 })
+
+test('the undo button takes back "repeat every day", and it stays undone', async ({ page }) => {
+  const count = () => page.locator('[data-instance-id]').count()
+  const before = await count()
+  await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+  await page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Workout' }).click()
+  await page.getByRole('button', { name: 'Repeat every day' }).click()
+  await expect.poll(count).toBeGreaterThan(before)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(count).toBe(before)
+  await page.waitForTimeout(600)
+  expect(await count()).toBe(before)
+  await page.getByRole('button', { name: 'Redo' }).click()
+  await expect.poll(count).toBeGreaterThan(before)
+})

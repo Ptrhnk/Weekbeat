@@ -89,9 +89,11 @@
 .note__buttons { display: flex; gap: 6px; align-self: flex-end; }
 /* Writing in a session's panel lights the field in the activity's colour, not
    the browser's blue. */
-.popover--instance .note__input:focus { outline: 2px solid var(--c); outline-offset: -1px; border-color: transparent; }
-.popover--instance .panel__name:focus { border-bottom-color: var(--c); }
-.popover--instance .playbook-field:focus-within { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
+/* Dimmed like the badge's fill, so the ring sits as quietly as the block does. */
+.popover--instance { --c-dim: color-mix(in oklab, var(--c) 44%, var(--surface)); }
+.popover--instance .note__input:focus { outline: 2px solid var(--c-dim); outline-offset: -1px; border-color: transparent; }
+.popover--instance .panel__name:focus { border-bottom-color: var(--c-dim); }
+.popover--instance .playbook-field:focus-within { border-color: var(--c-dim); box-shadow: 0 0 0 1px var(--c-dim); }
 .note__input {
   display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 8px;
   border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--fg);
@@ -190,6 +192,8 @@
   border: 1px solid color-mix(in oklab, var(--c) 30%, transparent);
 }
 .popover--instance .note__edit { padding: 7px 12px; font-size: 14px; border-radius: 6px; }
+.popover--instance .note--editable .note__text { cursor: pointer; transition: border-color 0.12s; }
+.popover--instance .note--editable:hover .note__text { border-color: color-mix(in oklab, var(--c) 70%, transparent); }
 .panel__note-prompt {
   display: block; width: 100%; margin: 0 0 14px; padding: 12px 14px;
   border: 1px dashed var(--line); border-radius: var(--r-card); corner-shape: squircle; background: transparent;

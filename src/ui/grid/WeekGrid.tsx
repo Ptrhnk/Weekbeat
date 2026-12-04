@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import type { DragShift, PendingPlacement } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { deviceTimezone, localNow } from '@/domain/now'
@@ -23,6 +23,8 @@ export type WeekGridProps = {
   /** Empty-slot target while the New Activity modal is open; drawn as a growing outline. */
   pendingPlacement?: PendingPlacement | null
   selection?: string[]
+  /** Shown in the empty corner over the time gutter (the undo and redo buttons). */
+  corner?: ReactNode
   /** The move a drag is proposing; blocks are drawn shifted by it. */
   dragShift?: DragShift | null
   onSelectInstance?: (instanceId: string) => void
@@ -32,7 +34,7 @@ export type WeekGridProps = {
 
 export function WeekGrid({
   routine, templates, instances, zebra = true, creating = false,
-  editingInstanceId, pulseTemplateId, pendingPlacement, selection, dragShift,
+  editingInstanceId, pulseTemplateId, pendingPlacement, selection, dragShift, corner,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: WeekGridProps) {
   const templatesById = useMemo(
@@ -94,7 +96,7 @@ export function WeekGrid({
     >
       {/* The gutter header is decorative — role="presentation" keeps
           getAllByRole('columnheader') at exactly seven entries. */}
-      <div className="week-grid__header" role="presentation" />
+      <div className="week-grid__header week-grid__corner" role="presentation">{corner}</div>
       {WEEKDAYS.map((weekday) => (
         <div className="week-grid__header" role="columnheader" key={weekday}>
           {WEEKDAY_LABELS[weekday]}

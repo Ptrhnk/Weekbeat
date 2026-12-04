@@ -40,4 +40,45 @@ describe('history snapshots', () => {
     expect(row.text).toBe('Notes')
     expect(row.dirty).toBe(true)
   })
+
+  it('undoing a repeat soft-deletes the copies, so a sync pull cannot bring them back', async () => {
+    const routine = await repo.createRoutine({ name: 'Week', timezone: 'Europe/Prague' })
+    const t = await repo.createTemplate({ name: 'Talk', icon: 'mic', color: '#000', defaultDurationMin: 30 })
+    const source = await repo.addInstance({ routineId: routine.id, templateId: t.id, weekday: 0, startMin: 600 as never })
+    await synced()
+    const before = await snapshot()
+    await repo.repeatDaily(source.id)
+    await synced() // the copies reached the server
+    await restore(before)
+    const copies = (await db.instances.toArray()).filter((i) => i.id !== source.id)
+    expect(copies.length).toBeGreaterThan(0)
+    for (const c of copies) expect(c).toMatchObject({ dirty: true })
+    for (const c of copies) expect(c.deletedAt).not.toBeNull()
+    // The untouched original is not rewritten.
+    expect((await db.instances.get(source.id))!.dirty).toBe(false)
+  })
+
+  it('a row put back by undo carries a fresh stamp, so it wins over the synced edit', async () => {
+    const routine = await repo.createRoutine({ name: 'Week', timezone: 'Europe/Prague' })
+    const t = await repo.createTemplate({ name: 'Talk', icon: 'mic', color: '#000', defaultDurationMin: 30 })
+    const inst = await repo.addInstance({ routineId: routine.id, templateId: t.id, weekday: 0, startMin: 600 as never })
+    await synced()
+    const before = await snapshot()
+    await repo.moveInstances([inst.id], 0, 30)
+    await synced()
+    const movedAt = (await db.instances.get(inst.id))!.updatedAt
+    await new Promise((r) => setTimeout(r, 2))
+    await restore(before)
+    const row = (await db.instances.get(inst.id))!
+    expect(row.startMin).toBe(600)
+    expect(row.dirty).toBe(true)
+    expect(row.updatedAt).toBeGreaterThan(movedAt)
+  })
 })
+
+/** As after a sync: nothing left to push. */
+async function synced() {
+  await db.routines.toCollection().modify({ dirty: false })
+  await db.templates.toCollection().modify({ dirty: false })
+  await db.instances.toCollection().modify({ dirty: false })
+}

@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ChevronLeft, ChevronRight, Settings } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Redo2, Settings, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
@@ -12,7 +12,7 @@ import { SLOT } from '@/domain/time'
 import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 import { BatchInstancePanel } from '@/ui/instance/BatchInstancePanel'
 import { Toast } from '@/ui/common/Toast'
-import { useModifierKey } from '@/ui/common/useModifierKey'
+import { useModifierKey, MODIFIER_LABEL } from '@/ui/common/useModifierKey'
 import { PlannerDnd } from '@/ui/dnd/PlannerDnd'
 import { SelectionBadge } from '@/ui/grid/SelectionBadge'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
@@ -282,7 +282,7 @@ export function App() {
   // Log entries are read here only so an edit to one is an undo step and
   // wakes the sync.
   const logEntries = useLiveQuery(() => db.logEntries.toArray(), [], [])
-  useHistory(ready && !loading, [instances, templates, routines, logEntries])
+  const history = useHistory(ready && !loading, [instances, templates, routines, logEntries])
 
   // Opt-in Supabase sync (same change signal drives the debounced push).
   const syncState = useSync([instances, templates, routines, logEntries])
@@ -525,6 +525,23 @@ export function App() {
               onSelectInstance={selectInstance}
               onAdditiveSelectInstance={additiveSelectInstance}
               onRangeSelectInstance={rangeSelectInstance}
+              corner={
+                // Pressing them must not start a lasso on the grid underneath.
+                <div className="history-buttons" onPointerDown={(e) => e.stopPropagation()}>
+                  <button
+                    type="button" aria-label="Undo" data-tip={`Undo (${MODIFIER_LABEL}Z)`}
+                    disabled={!history.canUndo} onClick={history.undo}
+                  >
+                    <Undo2 size={15} />
+                  </button>
+                  <button
+                    type="button" aria-label="Redo" data-tip={`Redo (${MODIFIER_LABEL}⇧Z)`}
+                    disabled={!history.canRedo} onClick={history.redo}
+                  >
+                    <Redo2 size={15} />
+                  </button>
+                </div>
+              }
             />
           </div>
         </div>

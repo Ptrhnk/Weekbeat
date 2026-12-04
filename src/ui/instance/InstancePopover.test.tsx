@@ -171,6 +171,17 @@ describe('InstancePopover', () => {
     expect(onKeyDown).not.toHaveBeenCalled()
   })
 
+  it('opens the note for editing when it is clicked, but not from a link', async () => {
+    const { instance, template } = await brusle()
+    await repo.setInstanceNote(instance.id, 'See https://example.com today')
+    const noted = (await db.instances.get(instance.id))!
+    render(<InstancePopover instance={noted} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('link', { name: 'https://example.com' }))
+    expect(screen.queryByRole('textbox', { name: 'Note' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByText(/today/))
+    expect(screen.getByRole('textbox', { name: 'Note' })).toHaveValue('See https://example.com today')
+  })
+
   it('tells the app when it covers the week, so the block shortcuts step aside', async () => {
     const { instance, template } = await brusle()
     const { unmount } = render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
