@@ -37,8 +37,8 @@
    they sit in the bar without reading as two more buttons. */
 .routine-bar__steps button {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 20px; height: 22px; padding: 0;
-  border: none; background: none; color: var(--muted); border-radius: 5px;
+  width: 24px; height: 24px; padding: 0;
+  border: none; background: none; color: var(--muted); border-radius: 50%;
 }
 .routine-bar__steps button:hover { color: var(--fg); background: var(--surface-2); }
 

@@ -34,17 +34,25 @@
   padding: 7px 12px; font-size: 14px; border-radius: 6px;
 }
 
+/* Icon-only buttons without a border hover as a circle: square box, round
+   corners, so the tint sits around the glyph rather than as a tile. */
 .popover__close {
   position: absolute;
-  top: 6px;
-  right: 8px;
+  top: 5px;
+  right: 6px;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: 0;
+  border-radius: 50%;
   color: inherit;
   font-size: 20px;
   line-height: 1;
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 0;
 }
 
 /* Flex the title so the icon optically centres on the label instead of sitting

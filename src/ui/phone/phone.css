@@ -100,8 +100,9 @@
 }
 .instance-sheet__title > span:first-child { display: inline-flex; align-items: center; flex: none; }
 .instance-sheet__close {
-  flex: none; padding: 2px 8px; border: 0; background: transparent; color: inherit;
-  font-size: 22px; line-height: 1; cursor: pointer;
+  flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer;
 }
 .instance-sheet__meta {
   margin: -4px 0 4px; color: var(--muted); font-variant-numeric: tabular-nums;
