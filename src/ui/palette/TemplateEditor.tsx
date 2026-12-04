@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
+import { pickColors } from '@/domain/library'
 import { affectedInstances, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
 import type { Min, Template, Weekday } from '@/domain/types'
@@ -322,7 +323,14 @@ export function NewTemplateDialog({
   // No icon until the name suggests one — including a name handed in.
   const [icon, setIcon] = useState(() => (initialName ? suggestIcon(initialName) ?? '' : ''))
   const [iconChosen, setIconChosen] = useState(false)
-  const [color, setColor] = useState(SWATCHES[0]!)
+  // Start on the colour the visible library uses least, so new activities don't
+  // all land on the same green. A colour the user picks wins once chosen.
+  const [chosenColor, setColor] = useState<string | null>(null)
+  const suggestedColor = useLiveQuery(async () => {
+    const visible = (await db.templates.toArray()).filter((t) => t.deletedAt === null && !t.archived)
+    return pickColors(SWATCHES, visible.map((t) => t.color), 1)[0]!
+  }, [])
+  const color = chosenColor ?? suggestedColor ?? SWATCHES[0]!
   const [localDuration, setLocalDuration] = useState(60)
 
   // In the slot flow the sketch (store) owns the duration, so the picker, the

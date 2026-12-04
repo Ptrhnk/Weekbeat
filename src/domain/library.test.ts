@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { byOrder, rankForSlot, sortByUsage } from './library'
+import { byOrder, rankForSlot, sortByUsage, pickColors } from './library'
 import type { Instance, Min, Template, Weekday } from './types'
 
 function template(id: string, name: string, sortIndex = 0): Template {
@@ -122,5 +122,21 @@ describe('byOrder', () => {
   it('sorts by sortIndex ascending', () => {
     const list = [template('t1', 'A', 2), template('t2', 'B', 0), template('t3', 'C', 1)]
     expect(byOrder(list).map((t) => t.id)).toEqual(['t2', 't3', 't1'])
+  })
+})
+
+describe('pickColors', () => {
+  const palette = ['#A', '#B', '#C', '#D']
+
+  it('takes unused colors first, in palette order', () => {
+    expect(pickColors(palette, ['#A', '#C'], 2)).toEqual(['#B', '#D'])
+  })
+
+  it('then the least used, counting its own picks', () => {
+    expect(pickColors(palette, ['#A', '#A', '#B', '#C', '#D'], 5)).toEqual(['#B', '#C', '#D', '#A', '#B'])
+  })
+
+  it('matches colors case-insensitively', () => {
+    expect(pickColors(palette, ['#a'], 1)).toEqual(['#B'])
   })
 })

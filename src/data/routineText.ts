@@ -1,6 +1,7 @@
 import { MAX_DAY_END, format } from '@/domain/time'
 import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 import { WEEKDAYS } from '@/domain/types'
+import { pickColors } from '@/domain/library'
 import { ROUTINE_FILE_FORMAT, ROUTINE_FILE_VERSION, type RoutineFile } from './routineFile'
 
 /**
@@ -171,6 +172,9 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
   for (const b of blocks) if (!order.includes(b.key)) order.push(b.key)
 
   const newActivities: string[] = []
+  // Archived activities are out of sight, so their colors are free to reuse.
+  const visibleColors = library.filter((t) => !t.archived && t.deletedAt === null).map((t) => t.color)
+  const freshColors = pickColors(style.colors, visibleColors, order.filter((key) => !byKey.has(key)).length)
   const activities = order.map((key) => {
     const known = byKey.get(key)
     if (known) {
@@ -181,7 +185,7 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
     }
     const mine = blocks.filter((b) => b.key === key)
     const activityName = mine[0]!.name
-    const color = style.colors[newActivities.length % style.colors.length]!
+    const color = freshColors[newActivities.length]!
     newActivities.push(activityName)
     return {
       name: activityName, icon: style.iconFor(activityName), color,

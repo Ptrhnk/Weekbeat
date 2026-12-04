@@ -74,3 +74,25 @@ export function rankForSlot(
     return usage !== 0 ? usage : a.name.localeCompare(b.name)
   })
 }
+
+/**
+ * Colors for `count` new activities: unused palette colors first, then the
+ * least used, ties in palette order. Each pick counts as used for the next, so
+ * one paste of five new activities never hands out the same color twice while
+ * an unused one remains.
+ */
+export function pickColors(palette: readonly string[], taken: readonly string[], count: number): string[] {
+  const uses = new Map(palette.map((c) => [c.toLowerCase(), 0]))
+  for (const c of taken) {
+    const key = c.toLowerCase()
+    if (uses.has(key)) uses.set(key, uses.get(key)! + 1)
+  }
+  const picks: string[] = []
+  for (let n = 0; n < count; n++) {
+    let best = palette[0]!
+    for (const c of palette) if (uses.get(c.toLowerCase())! < uses.get(best.toLowerCase())!) best = c
+    uses.set(best.toLowerCase(), uses.get(best.toLowerCase())! + 1)
+    picks.push(best)
+  }
+  return picks
+}

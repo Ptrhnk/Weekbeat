@@ -88,6 +88,12 @@ describe('parseRoutineText', () => {
     ])
   })
 
+  it('gives new activities the colors the library uses least', () => {
+    const lib = [template('Gym', { color: '#111111' })]
+    const { file } = parseRoutineText('Mon\n07:00-07:30 Read\n08:00-08:30 Walk', lib, style)
+    expect(file.activities.map((a) => a.color)).toEqual(['#222222', '#111111'])
+  })
+
   it('fits the day to the blocks', () => {
     const fit = (text: string) => {
       const { routine } = parseRoutineText(text, library, style).file

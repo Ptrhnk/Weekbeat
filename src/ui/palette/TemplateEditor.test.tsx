@@ -355,3 +355,19 @@ describe('scoping a duration change to one routine', () => {
     expect(screen.queryByRole('button', { name: /this routine only/i })).not.toBeInTheDocument()
   })
 })
+
+describe('NewTemplateDialog colour', () => {
+  it('starts on the colour the library uses least', async () => {
+    const used = new Set((await db.templates.toArray()).filter((t) => !t.archived).map((t) => t.color.toLowerCase()))
+    const expected = SWATCHES.find((s) => !used.has(s.toLowerCase()))!
+    render(<NewTemplateDialog onClose={vi.fn()} />)
+    await waitFor(() => expect(screen.getByLabelText(`colour ${expected}`)).toHaveAttribute('aria-pressed', 'true'))
+  })
+
+  it('keeps a colour the user picked', async () => {
+    render(<NewTemplateDialog onClose={vi.fn()} />)
+    await userEvent.click(screen.getByLabelText(`colour ${SWATCHES[3]}`))
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.getByLabelText(`colour ${SWATCHES[3]}`)).toHaveAttribute('aria-pressed', 'true')
+  })
+})
