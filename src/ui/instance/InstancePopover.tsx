@@ -11,6 +11,7 @@ import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
 import { Playbook, PlaybookEditor } from './Playbook'
+import { PracticeLog } from '@/ui/practice/PracticeLog'
 import { TemplateEditor, type TemplateDraft } from '@/ui/palette/TemplateEditor'
 import './instance.css'
 
@@ -128,6 +129,8 @@ export function InstancePopover({ instance, template: stored, onClose, routineId
             <Icon name="book-open" size={15} /> Add a playbook for every {template.name} block
           </button>
         )}
+
+        <PracticeLog template={template} />
       </div>
 
       <div className="panel__rail" role="toolbar" aria-label="Block actions" aria-orientation="vertical">

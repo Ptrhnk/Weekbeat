@@ -327,3 +327,11 @@ describe('InstancePopover: floating card or modal', () => {
     expect(document.querySelector('.modal-backdrop')).not.toBeNull()
   })
 })
+
+describe('InstancePopover practice log', () => {
+  it("the panel shows the activity's practice log", async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    expect(await screen.findByRole('button', { name: 'Start a practice log for every Brusle block' })).toBeInTheDocument()
+  })
+})

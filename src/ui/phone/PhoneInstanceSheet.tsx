@@ -6,6 +6,7 @@ import { WEEKDAY_LABELS, type Instance, type Routine, type Template } from '@/do
 import { Icon } from '@/ui/icons/icons'
 import { NoteField } from '@/ui/instance/NoteField'
 import { Playbook } from '@/ui/instance/Playbook'
+import { PracticeLog } from '@/ui/practice/PracticeLog'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import './phone.css'
 
@@ -68,6 +69,7 @@ export function PhoneInstanceSheet({
       </p>
 
       {template.playbook && <Playbook text={template.playbook} />}
+      <PracticeLog template={template} readOnly />
 
       <NoteField instance={instance} />
 
