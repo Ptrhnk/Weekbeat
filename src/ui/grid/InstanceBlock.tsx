@@ -186,6 +186,9 @@ export function InstanceBlock({
       <div className="instance-block__title">
         <span className="instance-block__icon"><Icon name={template.icon} size={14} /></span>
         <span className="instance-block__name">{template.name}</span>
+        {instance.note && (
+          <span className="instance-block__note" aria-label="has note"><Icon name="notebook-pen" size={12} /></span>
+        )}
       </div>
       {shownDuration > SLOT && (
         <div className="instance-block__time">

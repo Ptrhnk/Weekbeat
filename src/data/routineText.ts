@@ -56,9 +56,11 @@ const DAY_PREFIX_RE = new RegExp(
 )
 
 const ROUTINE_RE = /^routine\s*:\s*(.+)$/i
-/** "Note: …" under a block, optionally list-, quote- or bold-dressed. The text
- *  after the marker is kept raw: `clean` would strip "__" out of URLs. */
-const NOTE_RE = /^(?:[-•+*>]\s+|\d+[.)]\s+)?(?:\*\*|__)?notes?\s*:\s*(?:\*\*|__)?\s*(.*)$/i
+/** "Note: …" under a block, optionally list-, quote- or bold-dressed. A closing
+ *  "**" is only taken when the marker opened with one, so "Note: **legs**"
+ *  keeps its bold. The text after the marker is kept raw: `clean` would strip
+ *  "__" out of URLs. */
+const NOTE_RE = /^(?:[-•+*>]\s+|\d+[.)]\s+)?(?:(\*\*|__)notes?(?:\s*:\1|\1\s*:)|notes?\s*:)\s*(.*)$/i
 /** Optional separator before the name ("08:00 — Gym", "08:00: Gym"). A 12-hour
  *  "pm" after the range is refused, not read as part of the name. */
 const BLOCK_RE = /^(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})(?!\s*[ap]\.?m\b)(?:\s*[:|·—–-])?\s+(\S.*)$/i
@@ -119,7 +121,7 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
   for (const raw of text.split(/\r?\n/)) {
     const note = NOTE_RE.exec(raw.trim())
     if (note) {
-      if (lastBlock) lastBlock.note = lastBlock.note === undefined ? note[1]! : `${lastBlock.note}\n${note[1]!}`
+      if (lastBlock) lastBlock.note = lastBlock.note === undefined ? note[2]! : `${lastBlock.note}\n${note[2]!}`
       continue
     }
 

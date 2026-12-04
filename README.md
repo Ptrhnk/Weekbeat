@@ -13,6 +13,8 @@ A planner for the week you live over and over, not a calendar of one-off events.
    reuse it. Talk the week through.
 4. When you're happy with the plan, ask Claude to apply it. It replies with the
    whole week as plain lines.
+   Claude can put `Note:` lines under a block with ideas or links; they show up
+   when you click that block.
 5. Copy Claude's reply, go back to **Routines** and click **Paste from Claude**.
    Check the summary and click **Create routine**.
 

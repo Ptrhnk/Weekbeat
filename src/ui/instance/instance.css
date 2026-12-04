@@ -61,3 +61,21 @@
 }
 .popover__actions { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
 .popover__danger { color: var(--danger); border-color: var(--danger) !important; }
+
+/* A block's note. Capped and scrollable: a long Claude paste must not push the
+   panel's actions off screen. */
+.note { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 10px; }
+.note__text {
+  margin: 0; max-height: 180px; overflow-y: auto; align-self: stretch;
+  white-space: pre-wrap; overflow-wrap: anywhere; cursor: auto; user-select: text;
+}
+.note__text a { color: var(--accent, inherit); }
+.note__edit {
+  padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
+}
+.note__input {
+  display: block; box-sizing: border-box; width: 100%; margin: 0 0 10px; padding: 6px 8px;
+  border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--fg);
+  font: inherit; resize: vertical; cursor: text;
+}

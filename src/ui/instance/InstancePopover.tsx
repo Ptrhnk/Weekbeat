@@ -5,6 +5,7 @@ import { enterConfirms } from '@/ui/common/keys'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
+import { NoteField } from './NoteField'
 import './instance.css'
 
 export type InstancePopoverProps = {
@@ -43,6 +44,8 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
       <p className="popover__meta">
         {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
       </p>
+
+      <NoteField instance={instance} />
 
       <div className="popover__actions">
         <button type="button" onClick={() => repo.repeatDaily(instance.id)}>

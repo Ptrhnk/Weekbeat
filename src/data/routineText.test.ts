@@ -222,6 +222,11 @@ describe('block notes', () => {
     expect(notes('Mon\n07:00-08:00 Gym\n- **Note:** legs\n> notes: core')).toEqual(['legs\ncore'])
   })
 
+  it('keeps bold inside the note text', () => {
+    expect(notes('Mon\n07:00-08:00 Gym\nNote: **legs** day\n**Note**: core\n__Note:__ arms'))
+      .toEqual(['**legs** day\ncore\narms'])
+  })
+
   it('keeps URLs intact', () => {
     expect(notes('Mon\n07:00-08:00 Gym\nNote: https://ex.com/a__b_c')).toEqual(['https://ex.com/a__b_c'])
   })

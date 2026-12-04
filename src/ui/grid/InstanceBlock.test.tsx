@@ -88,3 +88,12 @@ describe('InstanceBlock selection', () => {
   })
 })
 
+
+describe('InstanceBlock note marker', () => {
+  it('marks a block that has a note', () => {
+    const { rerender } = render(<Block instance={brusle} />)
+    expect(screen.queryByLabelText('has note')).not.toBeInTheDocument()
+    rerender(<Block instance={{ ...brusle, note: 'x' }} />)
+    expect(screen.getByLabelText('has note')).toBeInTheDocument()
+  })
+})

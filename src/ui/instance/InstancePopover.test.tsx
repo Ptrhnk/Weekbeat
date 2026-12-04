@@ -94,3 +94,20 @@ describe('InstancePopover', () => {
     expect(onClose).toHaveBeenCalled()
   })
 })
+
+describe('InstancePopover note', () => {
+  it('shows the note with a clickable link', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={{ ...instance, note: 'https://ex.com' }} template={template} onClose={() => {}} />)
+    expect(screen.getByRole('link', { name: 'https://ex.com' })).toBeInTheDocument()
+  })
+
+  it('Enter in the note does not close the popover', async () => {
+    const { instance, template } = await brusle()
+    const onClose = vi.fn()
+    render(<InstancePopover instance={instance} template={template} onClose={onClose} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
+    await userEvent.type(screen.getByLabelText('Note'), 'a{Enter}')
+    expect(onClose).not.toHaveBeenCalled()
+  })
+})
