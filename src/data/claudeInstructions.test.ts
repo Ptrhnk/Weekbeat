@@ -57,3 +57,26 @@ describe('copying only part', () => {
     expect(buildClaudeInstructions(input)).toContain('Routine: Summer')
   })
 })
+
+describe('playbooks in the copy', () => {
+  const input = {
+    activities: ['Gym', 'Muted interview'], current: 'Routine: S\nMon\n20:00-20:30 Muted interview', icons: [],
+    playbooks: [{ name: 'Muted interview', text: '## Level 1\n- Hot Ones' }],
+  }
+
+  it('routine and both carry each playbook after the week, in the format Claude writes them', () => {
+    for (const part of ['routine', 'both'] as const) {
+      const text = buildClaudeInstructions(input, part)
+      expect(text).toContain('Playbook: Muted interview\n## Level 1\n- Hot Ones')
+      expect(text.indexOf('Playbook: Muted interview')).toBeGreaterThan(text.indexOf('20:00-20:30 Muted interview'))
+    }
+  })
+
+  it('rules stay without playbooks', () => {
+    expect(buildClaudeInstructions(input, 'rules')).not.toContain('## Level 1')
+  })
+
+  it('no playbooks, no playbook section', () => {
+    expect(buildClaudeInstructions({ ...input, playbooks: [] }, 'routine')).not.toContain('playbooks')
+  })
+})

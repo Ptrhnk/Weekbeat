@@ -78,9 +78,12 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
     const live = templates.filter((t) => t.deletedAt === null)
     const current = routine ? formatRoutineText(routine, live, instancesByRoutine.get(activeId) ?? NONE) : ''
     const activities = live.filter((t) => !t.archived).map((t) => t.name)
+    const playbooks = live
+      .filter((t) => !t.archived && t.playbook)
+      .map((t) => ({ name: t.name, text: t.playbook! }))
     try {
       const icons = ICON_CATEGORIES.flatMap((c) => c.icons)
-      await navigator.clipboard.writeText(buildClaudeInstructions({ activities, current, icons }, copyPart))
+      await navigator.clipboard.writeText(buildClaudeInstructions({ activities, current, icons, playbooks }, copyPart))
       showToast(`Copied ${COPIED[copyPart]} — paste it into Claude`)
     } catch {
       showToast("Couldn't copy to the clipboard")
