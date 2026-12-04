@@ -8,6 +8,13 @@ Run `migrations/0001_init.sql` in the Supabase SQL editor. It creates the three
 jsonb-blob tables (`templates`, `routines`, `instances`), RLS scoped to
 `auth.uid()`, a `server_updated_at` trigger, and a `publicToken` index.
 
+### 1b. Practice log
+
+Run `migrations/0002_practice_log.sql` in the SQL editor as well. It adds the
+`log_entries` table (same shape and RLS as the others) and a private Storage
+bucket, `recordings`, where each account can read and write only its own
+folder. Without it, practice log entries and recordings stay on the device.
+
 ## 2. App env
 
 Copy `.env.example` → `.env.local` (gitignored) and fill in:

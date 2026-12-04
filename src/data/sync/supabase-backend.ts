@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import type { Instance, Routine, Template } from '@/domain/types'
+import type { Instance, LogEntry, Routine, Template } from '@/domain/types'
 import type { Snapshot, SyncBackend } from './engine'
 
 type Timestamped = { id: string; deletedAt: number | null }
@@ -23,6 +23,7 @@ export function supabaseBackend(client: SupabaseClient, userId: string): SyncBac
       await upsert('templates', rows.templates)
       await upsert('routines', rows.routines)
       await upsert('instances', rows.instances)
+      await upsert('log_entries', rows.logEntries)
     },
 
     async pull(since: number): Promise<{ rows: Snapshot; watermark: number }> {
@@ -48,6 +49,7 @@ export function supabaseBackend(client: SupabaseClient, userId: string): SyncBac
         templates: await fetchTable<Template>('templates'),
         routines: await fetchTable<Routine>('routines'),
         instances: await fetchTable<Instance>('instances'),
+        logEntries: await fetchTable<LogEntry>('log_entries'),
       }
       return { rows, watermark }
     },

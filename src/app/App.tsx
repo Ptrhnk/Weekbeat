@@ -1,5 +1,7 @@
+import { useLiveQuery } from 'dexie-react-hooks'
 import { ChevronLeft, ChevronRight, Settings } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { seedEnabled, seedIfEmpty } from '@/data/seed'
 import { dayBounds } from '@/domain/collision'
@@ -280,7 +282,9 @@ export function App() {
   useHistory(ready && !loading, [instances, templates, routines])
 
   // Opt-in Supabase sync (same change signal drives the debounced push).
-  const syncState = useSync([instances, templates, routines])
+  // Log entries are read here only so an edit to one wakes the sync.
+  const logEntries = useLiveQuery(() => db.logEntries.toArray(), [], [])
+  const syncState = useSync([instances, templates, routines, logEntries])
 
   // Keyboard control of the selected instance(s): the shift-selected group if
   // there is one, otherwise the single instance whose editor is open. Backspace/

@@ -9,7 +9,7 @@ const STAMP = '2026-07-25T00:00:01.000Z'
 type StoredRow = { id: string; user_id: string; data: unknown; deleted_at: number | null; server_updated_at: string }
 
 function fakeClient() {
-  const store: Record<string, StoredRow[]> = { templates: [], routines: [], instances: [] }
+  const store: Record<string, StoredRow[]> = { templates: [], routines: [], instances: [], log_entries: [] }
   const client = {
     from(table: string) {
       return {
@@ -35,7 +35,7 @@ function fakeClient() {
   return { client: client as unknown as SupabaseClient, store }
 }
 
-const empty = (): Snapshot => ({ templates: [], routines: [], instances: [] })
+const empty = (): Snapshot => ({ templates: [], routines: [], instances: [], logEntries: [] })
 function template(id: string): Template {
   return {
     id, name: 'A', icon: 'a', color: '#000', defaultDurationMin: 60, archived: false,
@@ -68,5 +68,19 @@ describe('supabaseBackend', () => {
     const again = await backend.pull(watermark)
     expect(again.rows.templates).toHaveLength(0)
     expect(again.watermark).toBe(watermark)
+  })
+
+  it('upserts log entries into log_entries and pulls them back', async () => {
+    const { client, store } = fakeClient()
+    const backend = supabaseBackend(client, 'user-1')
+    const entry = {
+      id: 'e1', templateId: 't1', date: '2026-12-04', text: 'Notes', recordings: [],
+      updatedAt: 5, deletedAt: null, dirty: true,
+    }
+    await backend.push({ ...empty(), logEntries: [entry] })
+    expect(store.log_entries!).toHaveLength(1)
+    expect(store.log_entries![0]).toMatchObject({ id: 'e1', user_id: 'user-1' })
+    const { rows } = await backend.pull(0)
+    expect(rows.logEntries.map((e) => e.id)).toEqual(['e1'])
   })
 })

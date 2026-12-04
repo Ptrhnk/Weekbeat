@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
+import * as log from '@/data/practiceLog'
 import type { Template } from '@/domain/types'
 import { clearWatermark, sync, type SyncBackend, type Snapshot } from './engine'
 
-const empty = (): Snapshot => ({ templates: [], routines: [], instances: [] })
+const empty = (): Snapshot => ({ templates: [], routines: [], instances: [], logEntries: [] })
 
 class FakeBackend implements SyncBackend {
   pushed: Snapshot[] = []
@@ -137,5 +138,17 @@ describe('the watermark belongs to an account, not the device', () => {
     const againB = new FakeBackend()
     await sync(againB, 'user-b')
     expect(againB.sinceSeen[0]).toBe(7000)
+  })
+
+  it('pushes a dirty log entry and pulls a newer one', async () => {
+    const t = await repo.createTemplate({ name: 'A', icon: 'a', color: '#000', defaultDurationMin: 60 })
+    const entry = await log.addLogEntry(t.id, '2026-12-01', 'Mine')
+    const backend = new FakeBackend()
+    backend.pullRows = { ...empty(), logEntries: [{ ...entry, text: 'From the other computer', updatedAt: entry.updatedAt + 1000, dirty: false }] }
+
+    await sync(backend, USER)
+
+    expect(backend.pushed[0]!.logEntries.map((e) => e.id)).toEqual([entry.id])
+    expect(await db.logEntries.get(entry.id)).toMatchObject({ text: 'From the other computer', dirty: false })
   })
 })
