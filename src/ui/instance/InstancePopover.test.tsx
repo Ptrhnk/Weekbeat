@@ -266,3 +266,12 @@ describe('InstancePopover holds the week still', () => {
     expect(main.scrollTop).toBe(120)
   })
 })
+
+describe('InstancePopover as a modal', () => {
+  it('is a modal dialog over a backdrop', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
+    expect(document.querySelector('.modal-backdrop')).not.toBeNull()
+  })
+})

@@ -220,3 +220,20 @@
   border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
 }
 .panel__playbook-add:hover { color: var(--fg); background: none; }
+
+/* The block panel is a modal: always centred (not draggable), over a dimmed,
+   blurred app. */
+.popover--instance { transform: translate(-50%, -50%); cursor: default; z-index: 61; }
+.modal-backdrop {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  /* Visual only: presses go through to what is under it. A press on empty
+     space still closes the panel (App's click-away), and a Shift/Cmd-click
+     on a block still extends the selection from the open one. */
+  pointer-events: none;
+}
+@media (prefers-reduced-transparency: reduce) {
+  .modal-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0, 0, 0, 0.6); }
+}

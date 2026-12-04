@@ -1,11 +1,11 @@
 import { Maximize2, Minimize2, NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { createPortal } from 'react-dom'
 import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { useContainWheel } from '@/ui/common/useContainWheel'
-import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
@@ -27,7 +27,6 @@ export type InstancePopoverProps = {
  */
 export function InstancePopover({ instance, template, onClose, onEditTemplate }: InstancePopoverProps) {
   const end = add(instance.startMin, instance.durationMin)
-  const panelDrag = usePanelDrag()
   const panelRef = useRef<HTMLDivElement>(null)
   useContainWheel(panelRef)
   const mainRef = useRef<HTMLDivElement>(null)
@@ -54,15 +53,21 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
   const editPlaybook = () => { setExpanded(true); setEditingPlaybook(true) }
   const noteLabel = instance.note ? 'Edit note' : 'Add note'
 
-  return (
+  // Looks like a modal: centred over a blurred week. The backdrop takes no
+  // presses (see .modal-backdrop), so click-away and multi-select work as
+  // they did before. Portalled to <body> so no ancestor's transform or stacking can hold the
+  // blur back from covering the whole app.
+  return createPortal(
+    <>
+    <div className="modal-backdrop" aria-hidden="true" />
     <div
       className={`popover popover--instance${expanded ? ' popover--expanded' : ''}`}
       role="dialog"
+      aria-modal="true"
       aria-label={`${template.name} options`}
       ref={panelRef}
-      onPointerDown={panelDrag.onPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
-      style={{ ...panelDrag.style, ['--c' as string]: template.color } as CSSProperties}
+      style={{ ['--c' as string]: template.color } as CSSProperties}
       data-editable="panel"
     >
       <div className="panel__main" ref={mainRef}>
@@ -148,5 +153,7 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
         </button>
       </div>
     </div>
+    </>,
+    document.body,
   )
 }
