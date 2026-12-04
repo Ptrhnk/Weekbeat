@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { Bold, ChevronDown, Heading, Italic, Link, List, ListOrdered, Search, Sparkles, Table } from 'lucide-react'
+import { Bold, Check, ChevronDown, Heading, Italic, Link, List, ListOrdered, Search, Sparkles, Table, Timer } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
@@ -160,25 +160,120 @@ function IconButtons({ icons, value, onPick }: { icons: string[]; value: string;
   )
 }
 
-/**
- * The activity's look behind its own badge: the icon on its colour, as the
- * block shows it. Pressing it opens icons suggested by the name, a search, the
- * full set by category, and the colours. Icon and colour are picked once and
- * rarely changed, so they no longer take half the editor.
- */
-function LookPicker({ name, icon, color, onIcon, onColor }: {
+type LookProps = {
   name: string
   icon: string
   color: string
   onIcon: (icon: string) => void
   onColor: (color: string) => void
-}) {
-  const [open, setOpen] = useState(false)
+}
+
+/** The activity's badge, its icon on its colour as the block shows it. Pressing it opens the look panel. */
+export function LookBadge({ icon, color, open, onToggle }: { icon: string; color: string; open: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      className="look__badge"
+      aria-label="Icon and colour"
+      aria-expanded={open}
+      aria-haspopup="dialog"
+      data-tip="Icon and colour"
+      data-look-badge
+      style={{ ['--c' as string]: color }}
+      onClick={onToggle}
+    >
+      <Icon name={icon || defaultIcon()} size={26} />
+      <span className="look__caret" aria-hidden="true"><ChevronDown size={10} strokeWidth={3} /></span>
+    </button>
+  )
+}
+
+/**
+ * Icons suggested by the name, a search, the full set by category, and the
+ * colours. Icon and colour are picked once and rarely changed, so they wait
+ * behind the badge instead of taking half the editor.
+ */
+export function LookPanel({ name, icon, color, onIcon, onColor, onClose }: LookProps & { onClose: () => void }) {
   const [query, setQuery] = useState('')
-  const rootRef = useRef<HTMLDivElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
   const suggested = suggestIcons(name)
   const results = searchIcons(query)
+  const closeRef = useRef(onClose)
+  closeRef.current = onClose
 
+  // A press outside folds it away; the badge toggles it itself.
+  useEffect(() => {
+    function onDown(event: PointerEvent) {
+      const target = event.target as Element
+      if (panelRef.current?.contains(target) || target.closest?.('[data-look-badge]')) return
+      closeRef.current()
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [])
+
+  return (
+    <div
+      ref={panelRef}
+      className="look__pop"
+      role="dialog"
+      aria-label="Icon and colour"
+      // Escape folds the picker away and stops there: App's Escape would
+      // close the whole editor.
+      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}
+    >
+      {suggested.length > 0 && (
+        <>
+          <p className="look__sub"><Sparkles size={12} /> Suggested for “{name.trim()}”</p>
+          <div className="icon-grid look__icons" role="group" aria-label="Suggested icons">
+            <IconButtons icons={suggested} value={icon} onPick={onIcon} />
+          </div>
+        </>
+      )}
+      <label className="look__search">
+        <Search size={14} />
+        <input
+          type="search"
+          aria-label="Search icons"
+          placeholder="Search icons: run, piano, book…"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoFocus
+        />
+      </label>
+      {query.trim() ? (
+        results.length > 0 ? (
+          <div className="icon-grid look__icons"><IconButtons icons={results} value={icon} onPick={onIcon} /></div>
+        ) : (
+          <p className="look__empty">No icon matches “{query.trim()}”.</p>
+        )
+      ) : (
+        <IconChoices value={icon} onPick={onIcon} />
+      )}
+      <hr className="look__rule" />
+      <Swatches value={color} onPick={onColor} dots />
+    </div>
+  )
+}
+
+/** Badge and panel together, the panel opening under the badge's row. */
+function LookPicker(props: LookProps) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="look">
+      <LookBadge icon={props.icon} color={props.color} open={open} onToggle={() => setOpen((v) => !v)} />
+      {open && <LookPanel {...props} onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+/**
+ * The default length as a pill that opens a short menu: the presets, then a
+ * ±30m stepper for anything else. One click more than the chips, a lot less room.
+ */
+export function DurationMenu({ value, onChange }: { value: number; onChange: (min: number) => void }) {
+  const [open, setOpen] = useState(false)
+  const rootRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!open) return
     function onDown(event: PointerEvent) {
@@ -189,59 +284,51 @@ function LookPicker({ name, icon, color, onIcon, onColor }: {
   }, [open])
 
   return (
-    <div className="look" ref={rootRef}>
+    <div
+      className="duration-menu"
+      ref={rootRef}
+      // Escape folds the menu away and stops there, wherever focus is inside:
+      // App's Escape would close the whole panel.
+      onKeyDown={(e) => { if (open && e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }}
+    >
       <button
         type="button"
-        className="look__badge"
-        aria-label="Icon and colour"
+        className="duration-menu__pill"
+        aria-haspopup="menu"
         aria-expanded={open}
-        aria-haspopup="dialog"
-        data-tip="Icon and colour"
-        style={{ ['--c' as string]: color }}
-        onClick={() => { setOpen((v) => !v); setQuery('') }}
+        aria-label={`Default length ${formatDuration(value)}`}
+        data-tip="Length of new blocks"
+        onClick={() => setOpen((v) => !v)}
       >
-        <Icon name={icon || defaultIcon()} size={26} />
-        <span className="look__caret" aria-hidden="true"><ChevronDown size={10} strokeWidth={3} /></span>
+        <Timer size={14} /> {formatDuration(value)} <ChevronDown size={12} />
       </button>
       {open && (
         <div
-          className="look__pop"
-          role="dialog"
-          aria-label="Icon and colour"
-          // Escape folds the picker away and stops there: App's Escape would
-          // close the whole editor.
-          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }}
+          className="duration-menu__list"
+          role="menu"
+          aria-label="Default length"
         >
-          {suggested.length > 0 && (
-            <>
-              <p className="look__sub"><Sparkles size={12} /> Suggested for “{name.trim()}”</p>
-              <div className="icon-grid look__icons" role="group" aria-label="Suggested icons">
-                <IconButtons icons={suggested} value={icon} onPick={onIcon} />
-              </div>
-            </>
-          )}
-          <label className="look__search">
-            <Search size={14} />
-            <input
-              type="search"
-              aria-label="Search icons"
-              placeholder="Search icons: run, piano, book…"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              autoFocus
-            />
-          </label>
-          {query.trim() ? (
-            results.length > 0 ? (
-              <div className="icon-grid look__icons"><IconButtons icons={results} value={icon} onPick={onIcon} /></div>
-            ) : (
-              <p className="look__empty">No icon matches “{query.trim()}”.</p>
-            )
-          ) : (
-            <IconChoices value={icon} onPick={onIcon} />
-          )}
-          <hr className="look__rule" />
-          <Swatches value={color} onPick={onColor} dots />
+          <p className="duration-menu__caption">Default length</p>
+          {DURATION_PRESETS.map((min) => (
+            <button
+              key={min}
+              type="button"
+              role="menuitemradio"
+              aria-checked={value === min}
+              className="duration-menu__item"
+              onClick={() => { onChange(min); setOpen(false) }}
+            >
+              {formatDuration(min)}{value === min && <Check size={14} />}
+            </button>
+          ))}
+          <div className="duration-menu__custom">
+            Custom
+            <span>
+              <button type="button" aria-label="decrease duration" onClick={() => onChange(Math.max(SLOT, value - SLOT))}>−</button>
+              <output>{formatDuration(value)}</output>
+              <button type="button" aria-label="increase duration" onClick={() => onChange(value + SLOT)}>+</button>
+            </span>
+          </div>
         </div>
       )}
     </div>
@@ -259,7 +346,7 @@ const TOOLBAR: { action: MarkdownAction; label: string; Glyph: typeof Bold }[] =
 ]
 
 /** The playbook's markdown with a small formatting toolbar over it. */
-function PlaybookField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+export function PlaybookField({ value, onChange, hint }: { value: string; onChange: (value: string) => void; hint?: string }) {
   const id = useId()
   const boxRef = useRef<HTMLTextAreaElement>(null)
   function format(action: MarkdownAction) {
@@ -272,7 +359,9 @@ function PlaybookField({ value, onChange }: { value: string; onChange: (value: s
   }
   return (
     <div className="editor__playbook">
-      <label className="editor__label" htmlFor={id}>Playbook</label>
+      <label className="editor__label" htmlFor={id}>
+        Playbook{hint && <span className="editor__label-hint"> · {hint}</span>}
+      </label>
       <div className="playbook-field">
         <div className="playbook-field__toolbar" role="toolbar" aria-label="Formatting">
           {TOOLBAR.map(({ action, label, Glyph }, i) => (
@@ -317,23 +406,21 @@ export type TemplateEditorProps = {
 
 export type TemplateDraft = Pick<Template, 'name' | 'icon' | 'color' | 'playbook' | 'defaultDurationMin'>
 
-export function TemplateEditor({ template, routineId, onClose, docked, onDraftChange }: TemplateEditorProps) {
+/**
+ * An activity's edit draft. Nothing touches the database until save(): picking
+ * a colour to see how it looks, or trying an icon on, is not a decision, and an
+ * activity is shared by every routine that places it, so an accidental edit is
+ * felt everywhere. Discard therefore has something to discard.
+ */
+export function useTemplateDraft(template: Template, onDone: () => void) {
   const [name, setName] = useState(template.name)
   const [icon, setIcon] = useState(template.icon)
   const [color, setColor] = useState(template.color)
   const [duration, setDuration] = useState(template.defaultDurationMin)
   const [playbook, setPlaybook] = useState(template.playbook ?? '')
   const [prompting, setPrompting] = useState(false)
-  const draftListener = useRef(onDraftChange)
-  draftListener.current = onDraftChange
-  useEffect(() => {
-    draftListener.current?.({
-      name: name.trim() || template.name, icon, color, playbook: playbook.trim() || undefined, defaultDurationMin: duration,
-    })
-  }, [name, icon, color, playbook, duration, template.name])
-  const panelDrag = usePanelDrag()
-  const panelRef = useRef<HTMLDivElement>(null)
-  useContainWheel(panelRef)
+  const doneRef = useRef(onDone)
+  doneRef.current = onDone
 
   // Counts span every routine, because the library is global.
   const placed = useLiveQuery(
@@ -342,21 +429,6 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
     [template.id],
   ) ?? []
 
-  const allCount = affectedInstances(placed, template.id, 'all').length
-  const herePlaced = placed.filter((i) => i.routineId === routineId)
-  const hereCount = routineId ? affectedInstances(herePlaced, template.id, 'all').length : 0
-  // "Only in this routine" is a choice only when other routines place it too.
-  const offerHere = !!routineId && hereCount > 0 && hereCount < allCount
-  const routineName = useLiveQuery(
-    async () => (routineId ? (await db.routines.get(routineId))?.name : undefined),
-    [routineId],
-  )
-
-  // The duration prompt: where the change reaches, and whether blocks resized
-  // by hand follow it. Hand-resized blocks stay put unless the box is ticked.
-  const [reach, setReach] = useState<'everywhere' | 'here' | 'keep'>('everywhere')
-  const [includeHand, setIncludeHand] = useState(false)
-
   const dirty =
     name.trim() !== template.name ||
     icon !== template.icon ||
@@ -364,15 +436,22 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
     duration !== template.defaultDurationMin ||
     playbook.trim() !== (template.playbook ?? '')
 
-  /**
-   * Write the draft.
-   *
-   * Nothing in this panel touches the database until here — picking a colour to
-   * see how it looks, or trying an icon on, is not a decision, and an activity
-   * is shared by every routine that places it, so an accidental edit is felt
-   * everywhere. Discard therefore has something to discard, which it did not
-   * when each control saved itself.
-   */
+  /** The activity as it would look saved, for previews beside the editor. */
+  const preview: Template = {
+    ...template, name: name.trim() || template.name, icon, color, playbook: playbook.trim() || undefined, defaultDurationMin: duration,
+  }
+
+  async function applyDuration(mode: PropagationMode, routineId?: string) {
+    const { clamped } = await repo.changeTemplateDuration(
+      template.id, duration, mode, routineId ? { routineId } : undefined,
+    )
+    if (clamped.length > 0) {
+      window.alert(`${clamped.length} instance(s) were shortened to fit their day.`)
+    }
+    setPrompting(false)
+    doneRef.current()
+  }
+
   function save() {
     const patch: Parameters<typeof repo.updateTemplate>[1] = {}
     if (name.trim() !== '' && name.trim() !== template.name) patch.name = name.trim()
@@ -388,8 +467,111 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
       setPrompting(true)
       return
     }
-    onClose()
+    doneRef.current()
   }
+
+  return {
+    name, setName, icon, setIcon, color, setColor, duration, setDuration, playbook, setPlaybook,
+    dirty, preview, placed, prompting, save, applyDuration,
+    /** Backing out of the duration prompt declines the duration, nothing else. */
+    declineDuration: () => { setPrompting(false); doneRef.current() },
+  }
+}
+
+export type TemplateDraftState = ReturnType<typeof useTemplateDraft>
+
+/**
+ * "X is now 2h": what happens to the blocks already placed. One row per
+ * outcome, each saying what changes and where.
+ */
+export function DurationPrompt({ template, draft, routineId }: { template: Template; draft: TemplateDraftState; routineId?: string }) {
+  const { placed, duration } = draft
+  const [reach, setReach] = useState<'everywhere' | 'here' | 'keep'>('everywhere')
+  const [includeHand, setIncludeHand] = useState(false)
+  const routineName = useLiveQuery(
+    async () => (routineId ? (await db.routines.get(routineId))?.name : undefined),
+    [routineId],
+  )
+  const allCount = affectedInstances(placed, template.id, 'all').length
+  const herePlaced = placed.filter((i) => i.routineId === routineId)
+  const hereCount = routineId ? affectedInstances(herePlaced, template.id, 'all').length : 0
+  // "Only in this routine" is a choice only when other routines place it too.
+  const offerHere = !!routineId && hereCount > 0 && hereCount < allCount
+
+  const blocks = (n: number) => `${n} block${n === 1 ? '' : 's'}`
+  const oldLength = formatDuration(template.defaultDurationMin)
+  const newLength = formatDuration(duration)
+  const mode: PropagationMode = includeHand ? 'all' : 'unmodified'
+  const everywhereCount = affectedInstances(placed, template.id, mode).length
+  const hereResize = affectedInstances(herePlaced, template.id, mode).length
+  const inReach = reach === 'here' ? herePlaced : placed
+  const handCount = inReach.length - affectedInstances(inReach, template.id, 'unmodified').length
+  const resizeCount = reach === 'keep' ? 0 : reach === 'here' ? hereResize : everywhereCount
+  const apply = () => {
+    if (reach === 'keep') void draft.applyDuration('none')
+    else void draft.applyDuration(mode, reach === 'here' ? routineId : undefined)
+  }
+
+  return (
+    <>
+      <p className="popover__title">{template.name} is now {newLength}</p>
+      <p className="popover__meta">Was {oldLength}. What about the blocks already placed?</p>
+      <div className="duration-prompt__rows" role="radiogroup" aria-label="Placed blocks">
+        <label className="duration-prompt__row">
+          <input type="radio" name="duration-reach" checked={reach === 'everywhere'} onChange={() => setReach('everywhere')} />
+          <span>
+            <b>Resize all blocks</b>
+            <small>{offerHere ? `Every routine · ${blocks(everywhereCount)}` : blocks(everywhereCount)}</small>
+          </span>
+        </label>
+        {offerHere && (
+          <label className="duration-prompt__row">
+            <input type="radio" name="duration-reach" checked={reach === 'here'} onChange={() => setReach('here')} />
+            <span>
+              <b>Only in {routineName ?? 'this routine'}</b>
+              <small>{blocks(hereResize)} · other routines keep {oldLength}</small>
+            </span>
+          </label>
+        )}
+        <label className="duration-prompt__row">
+          <input type="radio" name="duration-reach" checked={reach === 'keep'} onChange={() => setReach('keep')} />
+          <span>
+            <b>Keep placed blocks as they are</b>
+            <small>Only new blocks will be {newLength}</small>
+          </span>
+        </label>
+      </div>
+      {reach !== 'keep' && handCount > 0 && (
+        <label className="duration-prompt__hand">
+          <input type="checkbox" checked={includeHand} onChange={(e) => setIncludeHand(e.target.checked)} />
+          Also resize the {blocks(handCount)} you sized by hand
+        </label>
+      )}
+      <div className="popover__actions duration-prompt__actions">
+        {/* The name/icon/colour are already written by the time this shows;
+            backing out here declines the duration change, nothing else. */}
+        <button type="button" onClick={draft.declineDuration}>Keep {oldLength}</button>
+        <button type="button" className="popover__primary" onClick={apply}>
+          {resizeCount > 0 ? `Resize ${blocks(resizeCount)}` : 'Apply'}
+        </button>
+      </div>
+    </>
+  )
+}
+
+export function TemplateEditor({ template, routineId, onClose, docked, onDraftChange }: TemplateEditorProps) {
+  const draft = useTemplateDraft(template, onClose)
+  const { name, setName, icon, setIcon, color, setColor, duration, setDuration, playbook, setPlaybook, dirty, save } = draft
+  const draftListener = useRef(onDraftChange)
+  draftListener.current = onDraftChange
+  useEffect(() => {
+    draftListener.current?.({
+      name: name.trim() || template.name, icon, color, playbook: playbook.trim() || undefined, defaultDurationMin: duration,
+    })
+  }, [name, icon, color, playbook, duration, template.name])
+  const panelDrag = usePanelDrag()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useContainWheel(panelRef)
 
   // Click-away leaves the draft where it was: the panel is one decision, taken
   // with Save. Clicking another card switches the editor to it (its own onClick,
@@ -417,31 +599,7 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
     if (!docked) panelDrag.onPointerDown(event)
   }
 
-  async function applyDuration(mode: PropagationMode, hereOnly = false) {
-    const { clamped } = await repo.changeTemplateDuration(
-      template.id, duration, mode, hereOnly && routineId ? { routineId } : undefined,
-    )
-    if (clamped.length > 0) {
-      window.alert(`${clamped.length} instance(s) were shortened to fit their day.`)
-    }
-    setPrompting(false)
-    onClose()
-  }
-
-  if (prompting) {
-    const blocks = (n: number) => `${n} block${n === 1 ? '' : 's'}`
-    const oldLength = formatDuration(template.defaultDurationMin)
-    const newLength = formatDuration(duration)
-    const mode: PropagationMode = includeHand ? 'all' : 'unmodified'
-    const everywhereCount = affectedInstances(placed, template.id, mode).length
-    const hereResize = affectedInstances(herePlaced, template.id, mode).length
-    const inReach = reach === 'here' ? herePlaced : placed
-    const handCount = inReach.length - affectedInstances(inReach, template.id, 'unmodified').length
-    const resizeCount = reach === 'keep' ? 0 : reach === 'here' ? hereResize : everywhereCount
-    const apply = () => {
-      if (reach === 'keep') void applyDuration('none')
-      else void applyDuration(mode, reach === 'here')
-    }
+  if (draft.prompting) {
     return (
       <div
         className={`duration-prompt ${docked ? 'editor--docked' : 'popover'}`}
@@ -451,49 +609,7 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
         style={docked ? undefined : panelDrag.style}
         data-editable="panel"
       >
-        <p className="popover__title">{template.name} is now {newLength}</p>
-        <p className="popover__meta">Was {oldLength}. What about the blocks already placed?</p>
-        <div className="duration-prompt__rows" role="radiogroup" aria-label="Placed blocks">
-          <label className="duration-prompt__row">
-            <input type="radio" name="duration-reach" checked={reach === 'everywhere'} onChange={() => setReach('everywhere')} />
-            <span>
-              <b>Resize all blocks</b>
-              <small>{offerHere ? `Every routine · ${blocks(everywhereCount)}` : blocks(everywhereCount)}</small>
-            </span>
-          </label>
-          {offerHere && (
-            <label className="duration-prompt__row">
-              <input type="radio" name="duration-reach" checked={reach === 'here'} onChange={() => setReach('here')} />
-              <span>
-                <b>Only in {routineName ?? 'this routine'}</b>
-                <small>{blocks(hereResize)} · other routines keep {oldLength}</small>
-              </span>
-            </label>
-          )}
-          <label className="duration-prompt__row">
-            <input type="radio" name="duration-reach" checked={reach === 'keep'} onChange={() => setReach('keep')} />
-            <span>
-              <b>Keep placed blocks as they are</b>
-              <small>Only new blocks will be {newLength}</small>
-            </span>
-          </label>
-        </div>
-        {reach !== 'keep' && handCount > 0 && (
-          <label className="duration-prompt__hand">
-            <input type="checkbox" checked={includeHand} onChange={(e) => setIncludeHand(e.target.checked)} />
-            Also resize the {blocks(handCount)} you sized by hand
-          </label>
-        )}
-        <div className="popover__actions duration-prompt__actions">
-          {/* The name/icon/colour are already written by the time this shows;
-              backing out here declines the duration change, nothing else. */}
-          <button type="button" onClick={() => { setPrompting(false); onClose() }}>
-            Keep {oldLength}
-          </button>
-          <button type="button" className="popover__primary" onClick={apply}>
-            {resizeCount > 0 ? `Resize ${blocks(resizeCount)}` : 'Apply'}
-          </button>
-        </div>
+        <DurationPrompt template={template} draft={draft} routineId={routineId} />
       </div>
     )
   }

@@ -270,3 +270,36 @@
 .editor__docked-title { margin: 0 0 12px; font-size: 15px; font-weight: 700; }
 .panel__preview-label { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
 .panel__preview-empty { margin: 0; font-size: 14px; color: var(--muted); }
+
+/* Editing the activity from a block: one header across the panel (the badge
+   shows once), the playbook editor on the left, the block's card on the right. */
+.popover--instance.popover--editing { width: min(1000px, 96vw); height: min(680px, 90vh); }
+.panel__column { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+.panel__header {
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px;
+  border-bottom: 1px solid var(--line-faint);
+}
+.panel__name {
+  display: block; width: 100%; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0;
+  background: none; color: var(--fg); font: inherit; font-size: 21px; font-weight: 700; outline: none;
+}
+.panel__name:hover { border-bottom-color: var(--line); }
+.panel__name:focus { border-bottom-color: var(--accent); }
+.panel__header .popover__meta { margin: 2px 0 0; }
+/* The name takes the slack, so length and Save sit together at the right. */
+.panel__header .panel__head-text { flex: 1; min-width: 0; }
+.panel__header-actions { display: flex; gap: 6px; }
+.panel__header-actions button {
+  padding: 7px 14px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13px; cursor: pointer;
+}
+.panel__body { flex: 1; min-height: 0; display: flex; }
+.panel__activity {
+  flex: 1 1 0; min-width: 0; padding: 16px 18px; overflow-y: auto;
+  display: flex; flex-direction: column; border-right: 1px solid var(--line-faint);
+}
+.panel__activity .look__pop { margin-bottom: 14px; }
+.panel__activity .editor__playbook { flex: 1; min-height: 0; margin: 0; }
+.panel__activity .playbook-field { flex: 1; min-height: 0; }
+.panel__activity .playbook-field textarea { flex: 1; resize: none; }
+.popover--editing .panel__main { flex: 1 1 0; padding: 16px 18px 4px; }

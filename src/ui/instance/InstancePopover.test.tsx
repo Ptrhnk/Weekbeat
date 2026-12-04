@@ -75,14 +75,25 @@ describe('InstancePopover', () => {
     })
   })
 
-  it('opens the activity settings beside the card, and the card previews the draft', async () => {
+  it('editing the activity turns the panel header into the editor, with the badge shown once', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
-    const settings = screen.getByRole('region', { name: 'Activity settings' })
+    expect(screen.getAllByRole('button', { name: 'Icon and colour' })).toHaveLength(1)
+    expect(document.querySelectorAll('.panel__badge')).toHaveLength(0)
+    expect(screen.getByLabelText('Name')).toHaveValue(template.name)
+    expect(screen.getByText(`· every ${template.name} block`)).toBeInTheDocument()
+    // The block's own note stays editable beside the activity's playbook.
+    expect(screen.getByRole('button', { name: 'Write a note for this block' })).toBeInTheDocument()
+  })
+
+  it('previews the draft before anything is saved', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
-    await userEvent.click(within(settings).getByRole('button', { name: 'Icon and colour' }))
-    await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
+    await userEvent.click(screen.getByRole('button', { name: 'Icon and colour' }))
+    await userEvent.click(screen.getByRole('button', { name: `colour ${other}` }))
     expect(screen.getByRole('dialog', { name: `${template.name} options` }).style.getPropertyValue('--c')).toBe(other)
     // Not saved yet: picking a colour to see it is not a decision.
     expect((await db.templates.get(template.id))!.color).toBe(template.color)
@@ -92,27 +103,50 @@ describe('InstancePopover', () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
-    const settings = screen.getByRole('region', { name: 'Activity settings' })
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
-    await userEvent.click(within(settings).getByRole('button', { name: 'Icon and colour' }))
-    await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
-    await userEvent.click(within(settings).getByRole('button', { name: 'Save' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Icon and colour' }))
+    await userEvent.click(screen.getByRole('button', { name: `colour ${other}` }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))!.color).toBe(other))
-    expect(screen.queryByRole('region', { name: 'Activity settings' })).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
   })
 
   it('Discard drops the draft and goes back to the card', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
-    const settings = screen.getByRole('region', { name: 'Activity settings' })
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
-    await userEvent.click(within(settings).getByRole('button', { name: 'Icon and colour' }))
-    await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
-    await userEvent.click(within(settings).getByRole('button', { name: 'Discard' }))
-    expect(screen.queryByRole('region', { name: 'Activity settings' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Icon and colour' }))
+    await userEvent.click(screen.getByRole('button', { name: `colour ${other}` }))
+    await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
     expect(screen.getByRole('dialog').style.getPropertyValue('--c')).toBe(template.color)
     expect((await db.templates.get(template.id))!.color).toBe(template.color)
+  })
+
+  it('sets the default length from the header menu, then asks about placed blocks', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^Default length/ }))
+    await userEvent.click(screen.getByRole('menuitemradio', { name: '3h' }))
+    expect(screen.getByRole('button', { name: 'Default length 3h' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('radiogroup', { name: 'Placed blocks' })).toBeInTheDocument()
+  })
+
+  it('Escape folds the length menu away and leaves the panel open', async () => {
+    const { instance, template } = await brusle()
+    const onKeyDown = vi.fn()
+    document.addEventListener('keydown', onKeyDown)
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
+    await userEvent.click(screen.getByRole('button', { name: /^Default length/ }))
+    await userEvent.keyboard('{Escape}')
+    document.removeEventListener('keydown', onKeyDown)
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+    // App closes panels on a document-level Escape; this one must not reach it.
+    expect(onKeyDown).not.toHaveBeenCalled()
   })
 
   it('removes and closes', async () => {

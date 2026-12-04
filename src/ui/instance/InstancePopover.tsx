@@ -1,5 +1,5 @@
 import { Maximize2, Minimize2, NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
@@ -12,7 +12,9 @@ import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
 import { Playbook, PlaybookEditor } from './Playbook'
 import { PracticeLog } from '@/ui/practice/PracticeLog'
-import { TemplateEditor, type TemplateDraft } from '@/ui/palette/TemplateEditor'
+import {
+  DurationMenu, DurationPrompt, LookBadge, LookPanel, PlaybookField, useTemplateDraft,
+} from '@/ui/palette/TemplateEditor'
 import './instance.css'
 
 export type InstancePopoverProps = {
@@ -28,14 +30,10 @@ export type InstancePopoverProps = {
  * grid itself, so this holds what the grid cannot show: the note, the
  * activity's playbook, and a rail of actions on the right.
  */
-export function InstancePopover({ instance, template: stored, onClose, routineId }: InstancePopoverProps) {
-  // Activity settings open beside the card; while they do, the card shows the
-  // unsaved draft so a colour or icon can be judged before saving.
+export function InstancePopover({ instance, template, onClose, routineId }: InstancePopoverProps) {
   const [editingActivity, setEditingActivity] = useState(false)
-  const [draft, setDraft] = useState<TemplateDraft | null>(null)
-  const template: Template = editingActivity && draft ? { ...stored, ...draft } : stored
-  const closeActivity = () => { setEditingActivity(false); setDraft(null) }
   const end = add(instance.startMin, instance.durationMin)
+  const when = `${WEEKDAY_LABELS[instance.weekday]} ${format(instance.startMin)}–${format(end)}`
   const panelRef = useRef<HTMLDivElement>(null)
   useContainWheel(panelRef)
   const mainRef = useRef<HTMLDivElement>(null)
@@ -72,47 +70,10 @@ export function InstancePopover({ instance, template: stored, onClose, routineId
     return () => document.removeEventListener('wheel', onWheel, { capture: true })
   }, [modal])
 
-  // The backdrop takes no presses (see .modal-backdrop), so click-away and
-  // multi-select work the same in both looks. Portalled to <body> so no
-  // ancestor's transform or stacking can hold the blur back from the whole app.
-  return createPortal(
-    <>
-    {modal && <div className="modal-backdrop" aria-hidden="true" />}
-    <div
-      className={`popover popover--instance${modal ? ' popover--centred' : ''}${expanded && !editingActivity ? ' popover--expanded' : ''}${editingActivity ? ' popover--with-settings' : ''}`}
-      role="dialog"
-      aria-modal={modal || undefined}
-      aria-label={`${template.name} options`}
-      ref={panelRef}
-      onPointerDown={modal ? undefined : panelDrag.onPointerDown}
-      onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
-      style={{ ...(modal ? {} : panelDrag.style), ['--c' as string]: template.color } as CSSProperties}
-      data-editable="panel"
-    >
-      {editingActivity && (
-        <div className="panel__settings">
-          <TemplateEditor
-            template={stored}
-            routineId={routineId}
-            docked
-            onDraftChange={setDraft}
-            onClose={closeActivity}
-          />
-        </div>
-      )}
-      <div className="panel__main" ref={mainRef}>
-        <div className="panel__head">
-          {/* The block in miniature: its fill and crescent edge around the icon. */}
-          <span className="panel__badge"><Icon name={template.icon} size={24} /></span>
-          <div className="panel__head-text">
-            {/* Own span so getByText('Brusle') finds an element holding exactly that. */}
-            <p className="popover__title"><span>{template.name}</span></p>
-            <p className="popover__meta">
-              {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
-            </p>
-          </div>
-        </div>
-
+  /** The block's own content: its note, the activity's playbook, the practice log. */
+  function cardBody(shown: Template, editingTheActivity: boolean) {
+    return (
+      <>
         <NoteField instance={instance} editing={editingNote} onEditingChange={setEditingNote} />
         {!instance.note && !editingNote && (
           <button type="button" className="panel__note-prompt" onClick={() => setEditingNote(true)}>
@@ -120,73 +81,205 @@ export function InstancePopover({ instance, template: stored, onClose, routineId
           </button>
         )}
 
-        {editingPlaybook ? (
-          <PlaybookEditor templateId={template.id} text={template.playbook ?? ''} onDone={() => setEditingPlaybook(false)} />
-        ) : template.playbook ? (
+        {/* While the activity is edited, its playbook is edited on the left and
+            only previewed here. */}
+        {editingPlaybook && !editingTheActivity ? (
+          <PlaybookEditor templateId={shown.id} text={shown.playbook ?? ''} onDone={() => setEditingPlaybook(false)} />
+        ) : shown.playbook ? (
           <Playbook
-            text={template.playbook}
-            onExpand={expanded ? undefined : () => setExpanded(true)}
-            onEdit={editPlaybook}
+            text={shown.playbook}
+            onExpand={expanded || editingTheActivity ? undefined : () => setExpanded(true)}
+            onEdit={editingTheActivity ? undefined : editPlaybook}
           />
-        ) : (
+        ) : editingTheActivity ? null : (
           <button type="button" className="panel__playbook-add" onClick={editPlaybook}>
-            <Icon name="book-open" size={15} /> Add a playbook for every {template.name} block
+            <Icon name="book-open" size={15} /> Add a playbook for every {shown.name} block
           </button>
         )}
 
-        <PracticeLog template={template} />
-      </div>
+        <PracticeLog template={shown} />
+      </>
+    )
+  }
 
-      <div className="panel__rail" role="toolbar" aria-label="Block actions" aria-orientation="vertical">
-        <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>
-          <X size={18} />
-        </button>
+  const rail = (
+    <div className="panel__rail" role="toolbar" aria-label="Block actions" aria-orientation="vertical">
+      <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>
+        <X size={18} />
+      </button>
+      <button
+        type="button" className="rail__btn" aria-label={expanded ? 'Smaller view' : 'Larger view'}
+        data-tip={expanded ? 'Smaller view' : 'Larger view'} aria-pressed={expanded}
+        onClick={() => setExpanded(!expanded)}
+      >
+        {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+      </button>
+      <button
+        type="button" className="rail__btn" aria-label={noteLabel} data-tip={noteLabel}
+        aria-pressed={editingNote} onClick={() => setEditingNote(true)}
+      >
+        <NotebookPen size={18} />
+      </button>
+      <button
+        type="button" className="rail__btn" aria-label="Repeat every day" data-tip="Repeat every day"
+        onClick={() => repo.repeatDaily(instance.id)}
+      >
+        <Repeat size={18} />
+      </button>
+      <button
+        type="button" className="rail__btn" aria-label="Edit activity" data-tip="Edit activity"
+        aria-pressed={editingActivity}
+        onClick={() => setEditingActivity(!editingActivity)}
+      >
+        <SlidersHorizontal size={18} />
+      </button>
+      {instance.customDuration && (
         <button
-          type="button" className="rail__btn" aria-label={expanded ? 'Smaller view' : 'Larger view'}
-          data-tip={expanded ? 'Smaller view' : 'Larger view'} aria-pressed={expanded}
-          onClick={() => setExpanded(!expanded)}
+          type="button" className="rail__btn" aria-label="Reset duration" data-tip="Reset to the activity's length"
+          onClick={() => repo.resetInstanceDuration(instance.id)}
         >
-          {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+          <TimerReset size={18} />
         </button>
-        <button
-          type="button" className="rail__btn" aria-label={noteLabel} data-tip={noteLabel}
-          aria-pressed={editingNote} onClick={() => setEditingNote(true)}
-        >
-          <NotebookPen size={18} />
-        </button>
-        <button
-          type="button" className="rail__btn" aria-label="Repeat every day" data-tip="Repeat every day"
-          onClick={() => repo.repeatDaily(instance.id)}
-        >
-          <Repeat size={18} />
-        </button>
-        <button
-          type="button" className="rail__btn" aria-label="Edit activity" data-tip="Edit activity"
-          aria-pressed={editingActivity}
-          onClick={() => (editingActivity ? closeActivity() : setEditingActivity(true))}
-        >
-          <SlidersHorizontal size={18} />
-        </button>
-        {instance.customDuration && (
-          <button
-            type="button" className="rail__btn" aria-label="Reset duration" data-tip="Reset to the activity's length"
-            onClick={() => repo.resetInstanceDuration(instance.id)}
-          >
-            <TimerReset size={18} />
-          </button>
-        )}
-        <button
-          type="button" className="rail__btn rail__btn--danger" aria-label="Remove" data-tip="Remove block"
-          onClick={async () => {
-            await repo.deleteInstance(instance.id)
-            onClose()
-          }}
-        >
-          <Trash2 size={18} />
-        </button>
-      </div>
+      )}
+      <button
+        type="button" className="rail__btn rail__btn--danger" aria-label="Remove" data-tip="Remove block"
+        onClick={async () => {
+          await repo.deleteInstance(instance.id)
+          onClose()
+        }}
+      >
+        <Trash2 size={18} />
+      </button>
     </div>
+  )
+
+  // The backdrop takes no presses (see .modal-backdrop), so click-away and
+  // multi-select work the same in both looks. Portalled to <body> so no
+  // ancestor's transform or stacking can hold the blur back from the whole app.
+  return createPortal(
+    <>
+    {modal && <div className="modal-backdrop" aria-hidden="true" />}
+    {editingActivity ? (
+      <ActivityEditing
+        template={template}
+        routineId={routineId}
+        when={when}
+        panelRef={panelRef}
+        mainRef={mainRef}
+        onDone={() => setEditingActivity(false)}
+        cardBody={(shown) => cardBody(shown, true)}
+        rail={rail}
+      />
+    ) : (
+      <div
+        className={`popover popover--instance${modal ? ' popover--centred' : ''}${expanded ? ' popover--expanded' : ''}`}
+        role="dialog"
+        aria-modal={modal || undefined}
+        aria-label={`${template.name} options`}
+        ref={panelRef}
+        onPointerDown={modal ? undefined : panelDrag.onPointerDown}
+        onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
+        style={{ ...(modal ? {} : panelDrag.style), ['--c' as string]: template.color } as CSSProperties}
+        data-editable="panel"
+      >
+        <div className="panel__main" ref={mainRef}>
+          <div className="panel__head">
+            {/* The block in miniature: its fill and crescent edge around the icon. */}
+            <span className="panel__badge"><Icon name={template.icon} size={24} /></span>
+            <div className="panel__head-text">
+              {/* Own span so getByText('Brusle') finds an element holding exactly that. */}
+              <p className="popover__title"><span>{template.name}</span></p>
+              <p className="popover__meta">{when} · {formatDuration(instance.durationMin)}</p>
+            </div>
+          </div>
+          {cardBody(template, false)}
+        </div>
+        {rail}
+      </div>
+    )}
     </>,
     document.body,
+  )
+}
+
+/**
+ * The block's panel while its activity is edited. One header across the panel
+ * holds the activity's look, name and default length, with Save. Below, the
+ * playbook editor on the left, and the block's own card on the right, which
+ * previews the unsaved draft and keeps its note editable.
+ */
+function ActivityEditing({ template, routineId, when, panelRef, mainRef, onDone, cardBody, rail }: {
+  template: Template
+  routineId?: string
+  when: string
+  panelRef: RefObject<HTMLDivElement | null>
+  mainRef: RefObject<HTMLDivElement | null>
+  onDone: () => void
+  cardBody: (shown: Template) => ReactNode
+  rail: ReactNode
+}) {
+  const draft = useTemplateDraft(template, onDone)
+  const [lookOpen, setLookOpen] = useState(false)
+  const shown = draft.preview
+
+  return (
+    <div
+      className="popover popover--instance popover--centred popover--with-settings popover--editing"
+      role="dialog"
+      aria-modal
+      aria-label={`${template.name} options`}
+      ref={panelRef}
+      onKeyDown={(e) => { if (enterConfirms(e) && !draft.prompting) { e.preventDefault(); draft.save() } }}
+      style={{ ['--c' as string]: shown.color } as CSSProperties}
+      data-editable="panel"
+    >
+      <div className="panel__column">
+        <header className="panel__header">
+          <LookBadge icon={shown.icon} color={shown.color} open={lookOpen} onToggle={() => setLookOpen((v) => !v)} />
+          <div className="panel__head-text">
+            <input
+              className="panel__name"
+              aria-label="Name"
+              value={draft.name}
+              onChange={(e) => draft.setName(e.target.value)}
+            />
+            <p className="popover__meta">{when}</p>
+          </div>
+          {!draft.prompting && (
+            <>
+              <DurationMenu value={draft.duration} onChange={draft.setDuration} />
+              <div className="panel__header-actions">
+                {/* Never dead: it is also the way back to the card. */}
+                <button type="button" onClick={onDone}>Discard</button>
+                <button type="button" className="popover__primary" disabled={!draft.dirty} onClick={draft.save}>Save</button>
+              </div>
+            </>
+          )}
+        </header>
+        <div className="panel__body">
+          <section className="panel__activity" aria-label="Activity settings">
+            {lookOpen && (
+              <LookPanel
+                name={draft.name}
+                icon={draft.icon}
+                color={draft.color}
+                onIcon={draft.setIcon}
+                onColor={draft.setColor}
+                onClose={() => setLookOpen(false)}
+              />
+            )}
+            {draft.prompting ? (
+              <div className="duration-prompt">
+                <DurationPrompt template={template} draft={draft} routineId={routineId} />
+              </div>
+            ) : (
+              <PlaybookField value={draft.playbook} onChange={draft.setPlaybook} hint={`every ${shown.name} block`} />
+            )}
+          </section>
+          <div className="panel__main" ref={mainRef}>{cardBody(shown)}</div>
+        </div>
+      </div>
+      {rail}
+    </div>
   )
 }
