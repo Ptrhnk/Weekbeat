@@ -219,9 +219,11 @@
 }
 .panel__playbook-add:hover { color: var(--fg); background: none; }
 
-/* The block panel is a modal: always centred (not draggable), over a dimmed,
-   blurred app. */
-.popover--instance { transform: translate(-50%, -50%); cursor: default; z-index: 61; }
+/* The everyday card floats where it was last dragged (usePanelDrag sets its
+   transform); the larger view and activity settings are a centred modal over
+   a dimmed, blurred app. */
+.popover--instance { z-index: 61; }
+.popover--instance.popover--modal { transform: translate(-50%, -50%); cursor: default; }
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 60;
   background: rgba(0, 0, 0, 0.35);

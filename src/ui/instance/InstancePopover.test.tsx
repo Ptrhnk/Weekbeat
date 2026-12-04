@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
@@ -295,11 +295,35 @@ describe('InstancePopover holds the week still', () => {
   })
 })
 
-describe('InstancePopover as a modal', () => {
-  it('is a modal dialog over a backdrop', async () => {
+describe('InstancePopover: floating card or modal', () => {
+  it('opens as a floating card, without a backdrop, that drags', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).not.toHaveAttribute('aria-modal')
+    expect(document.querySelector('.modal-backdrop')).toBeNull()
+
+    // jsdom's PointerEvent drops clientX; a MouseEvent of the same type carries it.
+    fireEvent(dialog.querySelector('.panel__head')!, new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }))
+    fireEvent(window, new MouseEvent('pointermove', { clientX: 140, clientY: 130 }))
+    fireEvent(window, new MouseEvent('pointerup'))
+    expect(dialog.style.transform).toContain('40px')
+  })
+
+  it('the larger view is a centred modal over a backdrop', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Larger view' }))
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
+    expect(document.querySelector('.modal-backdrop')).not.toBeNull()
+    expect(screen.getByRole('dialog').style.transform).toBe('')
+  })
+
+  it('editing the activity is a centred modal over a backdrop', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit activity' }))
+    expect(screen.getByRole('dialog', { name: /options/ })).toHaveAttribute('aria-modal', 'true')
     expect(document.querySelector('.modal-backdrop')).not.toBeNull()
   })
 })
