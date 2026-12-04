@@ -295,3 +295,4 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 }
 .palette__merge:hover { background: var(--surface-2); }
 .palette__delete { border-color: var(--danger); color: var(--danger); }
+.palette__batch { display: flex; flex-direction: column; gap: 6px; flex: none; }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/app/store'
@@ -235,6 +235,28 @@ describe('TemplatePalette selection', () => {
       expect(gone.sort()).toEqual(['Book', 'Piano'])
     })
     expect(useUi.getState().templateSelection).toEqual([])
+  })
+
+  it('recolors the selection with distinct colours, and Undo restores them', async () => {
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+    const original = async () => Object.fromEntries((await db.templates.toArray()).map((t) => [t.name, t.color]))
+    const before = await original()
+
+    fireEvent.click(card('Piano'), { ctrlKey: true })
+    fireEvent.click(card('Book'), { ctrlKey: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Recolor 2 selected' }))
+
+    await waitFor(async () => {
+      const after = await original()
+      expect(after['Piano']).not.toBe(after['Book'])
+      expect(useUi.getState().toast?.message).toBe('Recolored 2 activities')
+    })
+    // Kept, so pressing again tries another mix.
+    expect(useUi.getState().templateSelection).toHaveLength(2)
+
+    await act(async () => { await useUi.getState().toast!.action!.run() })
+    const restored = await original()
+    expect([restored['Piano'], restored['Book']]).toEqual([before['Piano'], before['Book']])
   })
 
   it('drops the selection on a press outside any card', async () => {

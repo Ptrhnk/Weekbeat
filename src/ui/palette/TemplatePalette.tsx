@@ -3,13 +3,14 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
-import { byOrder } from '@/domain/library'
+import { byOrder, pickColors } from '@/domain/library'
 import type { Instance, Template } from '@/domain/types'
 import { useUi } from '@/app/store'
 import { templatesInRange } from '@/domain/selection'
 import { encodeDrag } from '@/ui/dnd/ids'
 import { Icon } from '@/ui/icons/icons'
 import { TemplateCard } from './TemplateCard'
+import { SWATCHES } from './TemplateEditor'
 import './palette.css'
 
 export type TemplatePaletteProps = {
@@ -24,6 +25,17 @@ export type TemplatePaletteProps = {
   routineId?: string
   onEdit: (templateId: string) => void
   onNew: () => void
+}
+
+/** The palette in a random order, so each recolor tries a different mix among
+ *  the equally unused colours. */
+function shuffled<T>(items: readonly T[]): T[] {
+  const out = [...items]
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[out[i], out[j]] = [out[j]!, out[i]!]
+  }
+  return out
 }
 
 export function TemplatePalette({ templates, instances, collapsed = false, editingTemplateId, routineId, onEdit, onNew }: TemplatePaletteProps) {
@@ -79,6 +91,21 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
     onEdit(id)
   }
 
+  // New colours for the selection: distinct from each other and, while any
+  // remain, from the rest of the visible list. The selection stays, so pressing
+  // again rolls another mix.
+  function recolorSelection() {
+    const chosen = templates.filter((t) => selection.includes(t.id))
+    const others = templates.filter((t) => !t.archived && !selection.includes(t.id)).map((t) => t.color)
+    const colors = pickColors(shuffled(SWATCHES), others, chosen.length)
+    const label = chosen.length === 1 ? `"${chosen[0]!.name}"` : `${chosen.length} activities`
+    void Promise.all(chosen.map((t, i) => repo.updateTemplate(t.id, { color: colors[i]! })))
+      .then(() => showToast(`Recolored ${label}`, {
+        label: 'Undo',
+        run: async () => { await Promise.all(chosen.map((t) => repo.updateTemplate(t.id, { color: t.color }))) },
+      }))
+  }
+
   function deleteSelection() {
     const names = templates.filter((t) => selection.includes(t.id)).map((t) => t.name)
     const label = names.length === 1 ? `"${names[0]}"` : `${names.length} activities`
@@ -99,7 +126,7 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
   useEffect(() => {
     if (selection.length === 0) return
     function onDown(event: PointerEvent) {
-      if ((event.target as HTMLElement).closest('.template-card, .palette__delete')) return
+      if ((event.target as HTMLElement).closest('.template-card, .palette__batch')) return
       clearSelection()
     }
     document.addEventListener('pointerdown', onDown)
@@ -131,9 +158,14 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
       {!collapsed && selection.length > 0 && (
         // Exempt from the outside-press reset below, or pressing it would drop
         // the selection before the click lands.
-        <button type="button" className="palette__merge palette__delete" onClick={deleteSelection}>
-          Delete {selection.length} selected
-        </button>
+        <div className="palette__batch">
+          <button type="button" className="palette__merge" onClick={recolorSelection}>
+            Recolor {selection.length} selected
+          </button>
+          <button type="button" className="palette__merge palette__delete" onClick={deleteSelection}>
+            Delete {selection.length} selected
+          </button>
+        </div>
       )}
       {!collapsed && duplicates > 0 && (
         <button
