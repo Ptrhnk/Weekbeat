@@ -7,12 +7,12 @@ import { db } from './db'
 import { serializeRoutineICS } from './ics'
 import { serializeRoutineFile, type RoutineFile } from './routineFile'
 
-const now = () => Date.now()
+export const now = () => Date.now()
 const newId = () => crypto.randomUUID()
 const newToken = () => crypto.randomUUID().replace(/-/g, '')
 
 /** Every write goes through this so v2's sync engine has a change set. */
-function touched<T extends object>(patch: T) {
+export function touched<T extends object>(patch: T) {
   return { ...patch, updatedAt: now(), dirty: true }
 }
 
@@ -221,7 +221,7 @@ export async function mergeDuplicateActivities(
   let removed = 0
   let movedInstances = 0
 
-  await db.transaction('rw', db.templates, db.instances, async () => {
+  await db.transaction('rw', db.templates, db.instances, db.logEntries, async () => {
     const templates = (await db.templates.toArray())
       .filter((t) => t.deletedAt === null)
       .sort((a, b) => a.sortIndex - b.sortIndex)
@@ -258,6 +258,10 @@ export async function mergeDuplicateActivities(
           await db.instances.update(i.id, touched({ templateId: keeper.id }))
           movedInstances++
         }
+        // The practice log goes with the placements, so no session is lost.
+        const entries = (await db.logEntries.where('templateId').equals(loser.id).toArray())
+          .filter((e) => e.deletedAt === null)
+        for (const e of entries) await db.logEntries.update(e.id, touched({ templateId: keeper.id }))
         await db.templates.update(loser.id, touched({ deletedAt: now() }))
         removed++
       }
@@ -269,13 +273,16 @@ export async function mergeDuplicateActivities(
 
 /** Exactly what one `deleteTemplate` buried, so `restoreTemplate` can undo that
  *  call and nothing else. */
-export type TemplateDeletion = { templateId: string; deletedAt: number; instanceIds: string[] }
+export type TemplateDeletion = {
+  templateId: string; deletedAt: number; instanceIds: string[]; logEntryIds: string[]
+}
 
 export async function deleteTemplate(id: string): Promise<TemplateDeletion> {
   await requireTemplate(id)
   const deletedAt = now()
   const instanceIds: string[] = []
-  await db.transaction('rw', db.templates, db.instances, async () => {
+  const logEntryIds: string[] = []
+  await db.transaction('rw', db.templates, db.instances, db.logEntries, async () => {
     await db.templates.update(id, touched({ deletedAt }))
     const affected = (await db.instances.where('templateId').equals(id).toArray())
       .filter((i) => i.deletedAt === null)   // never restamp an existing tombstone
@@ -283,8 +290,16 @@ export async function deleteTemplate(id: string): Promise<TemplateDeletion> {
       await db.instances.update(instance.id, touched({ deletedAt }))
       instanceIds.push(instance.id)
     }
+    // The log is buried with the activity but its audio stays, so undo brings
+    // every session back whole.
+    const entries = (await db.logEntries.where('templateId').equals(id).toArray())
+      .filter((e) => e.deletedAt === null)
+    for (const entry of entries) {
+      await db.logEntries.update(entry.id, touched({ deletedAt }))
+      logEntryIds.push(entry.id)
+    }
   })
-  return { templateId: id, deletedAt, instanceIds }
+  return { templateId: id, deletedAt, instanceIds, logEntryIds }
 }
 
 /**
@@ -295,12 +310,15 @@ export async function deleteTemplate(id: string): Promise<TemplateDeletion> {
  * stamp, and matching on it would quietly resurrect that too.
  */
 export async function restoreTemplate(deletion: TemplateDeletion): Promise<void> {
-  await db.transaction('rw', db.templates, db.instances, async () => {
+  await db.transaction('rw', db.templates, db.instances, db.logEntries, async () => {
     const template = await db.templates.get(deletion.templateId)
     if (!template) return
     await db.templates.update(deletion.templateId, touched({ deletedAt: null }))
     for (const instanceId of deletion.instanceIds) {
       await db.instances.update(instanceId, touched({ deletedAt: null }))
+    }
+    for (const entryId of deletion.logEntryIds) {
+      await db.logEntries.update(entryId, touched({ deletedAt: null }))
     }
   })
 }
@@ -318,16 +336,19 @@ export async function countLocalData(): Promise<{ routines: number; activities: 
 
 /** The local rows present at a moment in time — used to tell anonymous work
  *  apart from rows an account's sync has since delivered. */
-export type LocalSnapshot = { routines: string[]; templates: string[]; instances: string[] }
+export type LocalSnapshot = {
+  routines: string[]; templates: string[]; instances: string[]; logEntries: string[]
+}
 
 export async function snapshotLocalIds(): Promise<LocalSnapshot> {
-  const [routines, templates, instances] = await Promise.all([
-    db.routines.toArray(), db.templates.toArray(), db.instances.toArray(),
+  const [routines, templates, instances, logEntries] = await Promise.all([
+    db.routines.toArray(), db.templates.toArray(), db.instances.toArray(), db.logEntries.toArray(),
   ])
   return {
     routines: routines.map((r) => r.id),
     templates: templates.map((t) => t.id),
     instances: instances.map((i) => i.id),
+    logEntries: logEntries.map((e) => e.id),
   }
 }
 
@@ -362,19 +383,21 @@ export async function claimLocalData(mine: LocalSnapshot): Promise<{ merged: num
   let merged = 0
   let added = 0
 
-  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+  await db.transaction('rw', db.routines, db.templates, db.instances, db.logEntries, async () => {
     const mineRoutines = new Set(mine.routines)
     const mineTemplates = new Set(mine.templates)
     const mineInstances = new Set(mine.instances)
+    const mineEntries = new Set(mine.logEntries)
 
-    const [routines, templates, instances] = await Promise.all([
-      db.routines.toArray(), db.templates.toArray(), db.instances.toArray(),
+    const [routines, templates, instances, entries] = await Promise.all([
+      db.routines.toArray(), db.templates.toArray(), db.instances.toArray(), db.logEntries.toArray(),
     ])
     const live = <T extends { deletedAt: number | null }>(rows: T[]) => rows.filter((r) => r.deletedAt === null)
 
     const claimedRoutines = live(routines).filter((r) => mineRoutines.has(r.id))
     const claimedTemplates = live(templates).filter((t) => mineTemplates.has(t.id))
     const claimedInstances = live(instances).filter((i) => mineInstances.has(i.id))
+    const claimedEntries = live(entries).filter((e) => mineEntries.has(e.id))
 
     const accountByName = new Map(
       live(templates).filter((t) => !mineTemplates.has(t.id)).map((t) => [activityKey(t.name), t.id]),
@@ -392,6 +415,7 @@ export async function claimLocalData(mine: LocalSnapshot): Promise<{ merged: num
     await db.routines.bulkDelete(mine.routines)
     await db.templates.bulkDelete(mine.templates)
     await db.instances.bulkDelete(mine.instances)
+    await db.logEntries.bulkDelete(mine.logEntries)
 
     await db.routines.bulkAdd(claimedRoutines.map((r) => ({
       ...r, id: routineIds.get(r.id)!, publicToken: newToken(), ...touched({}),
@@ -414,6 +438,13 @@ export async function claimLocalData(mine: LocalSnapshot): Promise<{ merged: num
           ...touched({}),
         })),
     )
+    // Log entries follow their activity. Recording ids stay as they are: the
+    // audio was never uploaded under another account, so nothing collides.
+    await db.logEntries.bulkAdd(
+      claimedEntries
+        .filter((e) => templateIds.has(e.templateId))
+        .map((e) => ({ ...e, id: newId(), templateId: templateIds.get(e.templateId)!, ...touched({}) })),
+    )
   })
 
   return { merged, added }
@@ -427,7 +458,9 @@ export async function claimLocalData(mine: LocalSnapshot): Promise<{ merged: num
  * nothing here is recoverable from the client afterwards.
  */
 export async function clearLocalData(): Promise<void> {
-  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+  await db.transaction('rw', [db.routines, db.templates, db.instances, db.logEntries, db.audio], async () => {
+    await db.audio.clear()
+    await db.logEntries.clear()
     await db.instances.clear()
     await db.templates.clear()
     await db.routines.clear()

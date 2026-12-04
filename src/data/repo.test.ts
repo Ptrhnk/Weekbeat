@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from './db'
 import * as repo from './repo'
+import * as log from './practiceLog'
 import { seedIfEmpty } from './seed'
 import type { Min, Template, Weekday } from '@/domain/types'
 
@@ -762,7 +763,7 @@ describe('claimLocalData leaves the account alone', () => {
 
     // Claiming with an empty scope must be a no-op: this is the shape that
     // previously re-keyed and re-uploaded the account's own library.
-    await repo.claimLocalData({ routines: [], templates: [], instances: [] })
+    await repo.claimLocalData({ routines: [], templates: [], instances: [], logEntries: [] })
 
     expect((await db.routines.get(theirRoutine.id))?.publicToken).toBe(theirRoutine.publicToken)
     expect(await db.templates.get(theirTemplate.id)).toBeDefined()
@@ -1079,5 +1080,59 @@ describe('activity playbook', () => {
     expect((await db.templates.get(template.id))!.playbook).toBe('## Level 1\nHot Ones')
     await repo.updateTemplate(template.id, { playbook: '   ' })
     expect('playbook' in (await db.templates.get(template.id))!).toBe(false)
+  })
+})
+
+describe('practice log follows its activity', () => {
+  it('deleting an activity buries its log and undo restores it', async () => {
+    const { template } = await fixture()
+    await log.addLogEntry(template.id, '2026-12-01', 'Notes')
+    const deletion = await repo.deleteTemplate(template.id)
+    expect(await log.liveEntries(template.id)).toEqual([])
+    await repo.restoreTemplate(deletion)
+    expect((await log.liveEntries(template.id)).map((e) => e.text)).toEqual(['Notes'])
+  })
+
+  it('undo leaves an entry deleted by hand before the activity deleted', async () => {
+    const { template } = await fixture()
+    const gone = await log.addLogEntry(template.id, '2026-12-01', 'Old')
+    await log.deleteLogEntry(gone.id)
+    const deletion = await repo.deleteTemplate(template.id)
+    await repo.restoreTemplate(deletion)
+    expect(await log.liveEntries(template.id)).toEqual([])
+  })
+
+  it('merging duplicate activities moves the log to the keeper', async () => {
+    const { routine, template } = await fixture()
+    await repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    const twin = await repo.createTemplate({ name: 'piano', icon: '🎹', color: '#EC4899', defaultDurationMin: 60 })
+    await log.addLogEntry(twin.id, '2026-12-01', 'From the twin')
+    await repo.mergeDuplicateActivities(routine.id)
+    expect((await log.liveEntries(template.id)).map((e) => e.text)).toEqual(['From the twin'])
+  })
+
+  it('claiming local data re-keys log entries onto the claimed activity', async () => {
+    const { template } = await fixture()
+    const entry = await log.addRecordingAsEntry(template.id, '2026-12-01', new Blob(['abc']), { name: 'Memo', mime: 'audio/mp4', durationSec: 5 })
+    const mine = await repo.snapshotLocalIds()
+    expect(mine.logEntries).toEqual([entry.id])
+
+    await repo.claimLocalData(mine)
+
+    const [claimedTemplate] = await db.templates.toArray()
+    const entries = await db.logEntries.toArray()
+    expect(entries).toHaveLength(1)
+    expect(entries[0]!.id).not.toBe(entry.id)
+    expect(entries[0]!.templateId).toBe(claimedTemplate!.id)
+    expect(entries[0]!.recordings).toEqual(entry.recordings)
+    expect(await db.audio.get(entry.recordings[0]!.id)).toMatchObject({ uploaded: false, removed: false })
+  })
+
+  it('clearing local data empties log entries and audio', async () => {
+    const { template } = await fixture()
+    await log.addRecordingAsEntry(template.id, '2026-12-01', new Blob(['abc']), { name: 'Memo', mime: 'audio/mp4', durationSec: 5 })
+    await repo.clearLocalData()
+    expect(await db.logEntries.count()).toBe(0)
+    expect(await db.audio.count()).toBe(0)
   })
 })
