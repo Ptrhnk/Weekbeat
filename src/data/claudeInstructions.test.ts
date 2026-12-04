@@ -22,6 +22,12 @@ describe('Note lines in the instructions', () => {
 })
 
 describe('icons in the instructions', () => {
+  it('explains playbooks: lasting guidance after the routine, pasted into the activity', () => {
+    const text = buildClaudeInstructions({ activities: [], current: '', icons: [] }, 'rules')
+    expect(text).toContain('Playbook: <activity name>')
+    expect(text).toMatch(/Edit activity/)
+  })
+
   it('asks for a bracketed icon on new activities and lists the icons', () => {
     const text = buildClaudeInstructions({ activities: [], current: '', icons: ['dumbbell', 'guitar'] })
     expect(text).toContain('[heart-pulse]')

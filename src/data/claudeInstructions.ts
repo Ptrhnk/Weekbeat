@@ -40,6 +40,11 @@ Rules for that answer:
 - Leave out days or times with nothing planned.
 - To add ideas or a link to a block, put lines starting with "Note:" right under it. Only where it helps; most blocks need none.
 
+Notes and playbooks:
+- A note belongs to one block: what to do in that session ("Note: Hot Ones, episode 3").
+- A playbook belongs to an activity and shows on every block of it: lasting guidance such as levels, steps, examples or links.
+- When an activity deserves a playbook, write it after the routine, one section per activity, starting with a line "Playbook: <activity name>" and then plain markdown (headings, lists, **bold**, links). I paste it into that activity in Weekbeat (Edit activity, Playbook). Keep it short enough to read in a minute.
+
 My activities: ${input.activities.join(', ') || '(none yet)'}
 
 Icons: ${input.icons.join(', ')}

@@ -20,6 +20,9 @@ A planner for the week you live over and over, not a calendar of one-off events.
    when you click that block.
    New activities can carry an icon in brackets (`Cardio [heart-pulse]`); the
    copied instructions list the icon names Claude may pick from.
+   Lasting guidance for an activity comes after the week as a
+   `Playbook: <activity>` section. Paste that into the activity yourself
+   (**Edit activity**, **Playbook**). It shows on every block of that activity.
 5. Copy Claude's reply, go back to **Routines** and click **Paste from Claude**.
    Check the summary and click **Create routine**.
 

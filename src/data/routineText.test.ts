@@ -291,3 +291,24 @@ describe('icons in brackets', () => {
     expect(parsed('Mon\n07:00-08:00 Study [Math 2]').activities[0]!.name).toBe('Study [Math 2]')
   })
 })
+
+describe('parseRoutineText with a playbook after the routine', () => {
+  it('ignores the playbook section: no extra blocks, no notes, nothing dropped', () => {
+    const text = [
+      'Routine: W',
+      'Mon',
+      '20:00-20:30 Muted interview',
+      '',
+      'Playbook: Muted interview',
+      'Start with short clips.',
+      '## Level 1',
+      '- **Hot Ones**: relaxed to struggling.',
+      '1. Watch 2-3 minutes muted.',
+      'Note: this is part of the playbook, not a block note.',
+    ].join('\n')
+    const result = parseRoutineText(text, [], style)
+    expect(result.file.placements).toHaveLength(1)
+    expect(result.file.placements[0]!.note).toBeUndefined()
+    expect(result.dropped).toEqual([])
+  })
+})
