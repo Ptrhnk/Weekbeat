@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 /**
  * The small slice of markdown Claude's replies use: headings, bold, italics,
- * inline code, bullet and numbered lists, paragraphs and links. Everything
+ * inline code, bullet and numbered lists, pipe tables, paragraphs and links. Everything
  * else shows as typed. React escapes all text, and only http(s) targets become
  * links, so a pasted reply can never inject markup or a script URL.
  */
@@ -53,16 +53,51 @@ const HEADING_RE = /^(#{1,6})\s+(.*)$/
 const BULLET_RE = /^\s*[-*•+]\s+(.*)$/
 const NUMBERED_RE = /^\s*\d+[.)]\s+(.*)$/
 
+/** A table's divider row, "| --- | :---: | ---: |", which is what makes the line above a header. */
+const DIVIDER_RE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
+
+type Align = 'left' | 'center' | 'right' | undefined
+
 type Block =
   | { kind: 'heading'; level: number; text: string }
   | { kind: 'ul' | 'ol'; items: string[] }
   | { kind: 'p'; lines: string[] }
+  | { kind: 'table'; head: string[]; align: Align[]; rows: string[][] }
+
+/** The cells of "| a | b \| c |": outer pipes dropped, "\|" kept as a literal pipe. */
+function cells(line: string): string[] {
+  const inner = line.trim().replace(/^\|/, '').replace(/(?<!\\)\|$/, '')
+  return inner.split(/(?<!\\)\|/).map((cell) => cell.replace(/\\\|/g, '|').trim())
+}
+
+function alignOf(cell: string): Align {
+  const left = cell.startsWith(':')
+  const right = cell.endsWith(':')
+  return left && right ? 'center' : right ? 'right' : left ? 'left' : undefined
+}
 
 function blocks(text: string): Block[] {
   const out: Block[] = []
-  for (const line of text.split(/\r?\n/)) {
+  const lines = text.split(/\r?\n/)
+  for (let n = 0; n < lines.length; n++) {
+    const line = lines[n]!
     const last = out[out.length - 1]
     if (line.trim() === '') { out.push({ kind: 'p', lines: [] }); continue }
+    // A pipe line followed by a divider starts a table; its body runs until a
+    // line without a pipe. Rows are padded or cut to the header's width.
+    if (line.includes('|') && DIVIDER_RE.test(lines[n + 1] ?? '')) {
+      const head = cells(line)
+      const align = cells(lines[n + 1]!).map(alignOf)
+      const rows: string[][] = []
+      n += 2
+      for (; n < lines.length && lines[n]!.includes('|') && lines[n]!.trim() !== ''; n++) {
+        const row = cells(lines[n]!)
+        rows.push(head.map((_, c) => row[c] ?? ''))
+      }
+      n--
+      out.push({ kind: 'table', head, align, rows })
+      continue
+    }
     const heading = HEADING_RE.exec(line)
     if (heading) { out.push({ kind: 'heading', level: heading[1]!.length, text: heading[2]! }); continue }
     const bullet = BULLET_RE.exec(line)
@@ -90,6 +125,23 @@ export function RichText({ text, className }: { text: string; className?: string
           // markdown level (rich__h1 to rich__h6), so it reads like markdown.
           const Tag = (`h${Math.min(6, b.level + 2)}`) as 'h3'
           return <Tag key={i} className={`rich__h${Math.min(6, b.level)}`}>{inline(b.text, `h${i}`)}</Tag>
+        }
+        if (b.kind === 'table') {
+          // Wrapped so a wide table scrolls sideways instead of squeezing the panel.
+          return (
+            <div key={i} className="rich__table">
+              <table>
+                <thead>
+                  <tr>{b.head.map((cell, c) => <th key={c} style={{ textAlign: b.align[c] }}>{inline(cell, `t${i}-h${c}`)}</th>)}</tr>
+                </thead>
+                <tbody>
+                  {b.rows.map((row, r) => (
+                    <tr key={r}>{row.map((cell, c) => <td key={c} style={{ textAlign: b.align[c] }}>{inline(cell, `t${i}-${r}-${c}`)}</td>)}</tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
         }
         if (b.kind === 'p') {
           return (

@@ -44,4 +44,40 @@ describe('RichText', () => {
     expect(container.querySelector('b')).toBeNull()
     expect(container.textContent).toContain('<b>hi</b>')
   })
+
+  it('renders a pipe table with its header, rows and empty cells', () => {
+    const text = [
+      '**Levels**',
+      '| Level | Shows | What to watch |',
+      '| --- | :---: | ---: |',
+      '| 1. Clear emotions | Hot Ones; **Shark Tank** | Comfort |',
+      '| 2. Group | The Graham Norton Show | Who leans in |',
+      '',
+      '| Date | Clip |',
+      '|---|---|',
+      '| | |',
+    ].join('\n')
+    const { container } = render(<RichText text={text} />)
+    const tables = container.querySelectorAll('table')
+    expect(tables).toHaveLength(2)
+    expect([...tables[0]!.querySelectorAll('th')].map((th) => th.textContent)).toEqual(['Level', 'Shows', 'What to watch'])
+    expect(tables[0]!.querySelectorAll('tbody tr')).toHaveLength(2)
+    expect(screen.getByText('Shark Tank').tagName).toBe('STRONG')
+    expect(tables[0]!.querySelectorAll('th')[1]).toHaveStyle({ textAlign: 'center' })
+    expect(tables[0]!.querySelectorAll('td')[2]).toHaveStyle({ textAlign: 'right' })
+    // The bold line above the table stays its own paragraph.
+    expect(screen.getByText('Levels').closest('p')).not.toBeNull()
+    expect(tables[1]!.querySelectorAll('tbody td')).toHaveLength(2)
+  })
+
+  it('keeps an escaped pipe inside its cell', () => {
+    const { container } = render(<RichText text={'| a | b |\n|---|---|\n| x \\| y | z |'} />)
+    expect([...container.querySelectorAll('td')].map((td) => td.textContent)).toEqual(['x | y', 'z'])
+  })
+
+  it('leaves pipe lines without a divider row as text', () => {
+    const { container } = render(<RichText text={'| not | a table |'} />)
+    expect(container.querySelector('table')).toBeNull()
+    expect(container.textContent).toContain('| not | a table |')
+  })
 })
