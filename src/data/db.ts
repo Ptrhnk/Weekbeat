@@ -1,10 +1,13 @@
 import Dexie, { type Table } from 'dexie'
-import type { Instance, Routine, Template } from '@/domain/types'
+import type { AudioRow, Instance, LogEntry, Routine, Template } from '@/domain/types'
 
 class CalendizerDB extends Dexie {
   templates!: Table<Template, string>
   routines!: Table<Routine, string>
   instances!: Table<Instance, string>
+  logEntries!: Table<LogEntry, string>
+  /** Local only: recordings' audio, uploaded to Storage separately. */
+  audio!: Table<AudioRow, string>
 
   constructor() {
     super('calendizer')
@@ -133,6 +136,16 @@ class CalendizerDB extends Dexie {
           delete r.iconStyle
         })
       })
+
+    // Practice log: entries sync like the other rows; audio stays local and is
+    // backed up to Storage by its own queue.
+    this.version(8).stores({
+      templates: 'id, updatedAt',
+      routines: 'id, updatedAt',
+      instances: 'id, routineId, templateId, [routineId+weekday], updatedAt',
+      logEntries: 'id, templateId, updatedAt',
+      audio: 'id',
+    })
   }
 }
 

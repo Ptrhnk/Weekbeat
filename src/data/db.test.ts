@@ -21,6 +21,18 @@ describe('db', () => {
     expect(db.instances).toBeDefined()
   })
 
+  it('stores log entries and audio rows', async () => {
+    await db.logEntries.add({
+      id: 'e1', templateId: 't1', date: '2026-12-04', text: 'Rushed the opening.',
+      recordings: [{ id: 'r1', name: 'Memo', mime: 'audio/mp4', durationSec: 252, sizeBytes: 10 }],
+      updatedAt: 1, deletedAt: null, dirty: true,
+    })
+    await db.audio.add({ id: 'r1', blob: new Blob(['x']), uploaded: false, removed: false })
+    expect((await db.logEntries.get('e1'))?.text).toBe('Rushed the opening.')
+    expect((await db.audio.get('r1'))?.uploaded).toBe(false)
+    expect(await db.logEntries.where('templateId').equals('t1').count()).toBe(1)
+  })
+
   it('round-trips a template', async () => {
     await db.templates.add({
       id: 't1', name: 'Piano', icon: '🎹', color: '#EC4899',

@@ -73,3 +73,33 @@ export type Instance = Synced & {
   /** Free text from the user or Claude: practice ideas, links. Absent when empty. */
   note?: string
 }
+
+/** One audio file in a practice log entry. The audio itself is not here: it
+ *  sits in the local `audio` table, keyed by this id, and in Storage. */
+export type Recording = {
+  id: string
+  name: string
+  mime: string
+  durationSec: number
+  sizeBytes: number
+}
+
+/** One session in an activity's practice log. Has notes, recordings, or both. */
+export type LogEntry = Synced & {
+  id: string
+  templateId: string
+  /** Local calendar day, YYYY-MM-DD. */
+  date: string
+  text?: string
+  recordings: Recording[]
+}
+
+/** A recording's audio on this device. Never synced as a row: `uploaded` says
+ *  whether Storage has it, and a `removed` row (blob gone) waits for its stored
+ *  file to be deleted on the next sync. */
+export type AudioRow = {
+  id: string
+  blob: Blob | null
+  uploaded: boolean
+  removed: boolean
+}
