@@ -155,3 +155,15 @@ describe('RoutineSettings hour bands', () => {
     expect(onZebraChange).toHaveBeenCalledWith(false)
   })
 })
+
+describe('RoutineSettings appearance', () => {
+  it('switches the app shade and remembers it on this device', async () => {
+    localStorage.clear()
+    view()
+    await userEvent.click(screen.getByRole('tab', { name: 'Appearance' }))
+    await userEvent.click(screen.getByRole('button', { name: /Graphite/ }))
+    expect(document.documentElement.dataset.shade).toBe('graphite')
+    expect(localStorage.getItem('calendizer:shade')).toBe('graphite')
+    expect(screen.getByRole('button', { name: /Graphite/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+})

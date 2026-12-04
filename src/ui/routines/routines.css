@@ -321,3 +321,19 @@
 .paste-routine__summary p { margin: 0 0 4px; }
 .paste-routine__warn { color: var(--muted); }
 .paste-routine__warn ul { margin: 2px 0 0; padding-left: 18px; font-family: ui-monospace, Menlo, monospace; }
+
+/* App shade picker: one row per shade with a chip of its surface colour. */
+.shade-options { display: flex; flex-direction: column; gap: 6px; }
+.shade-option {
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; text-align: left;
+  border: 1px solid var(--line); border-radius: var(--r-row); corner-shape: squircle;
+  background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer; font: inherit;
+}
+.shade-option--on { border-color: var(--accent); background: var(--surface-3); }
+.shade-option__swatch {
+  width: 28px; height: 28px; flex: none; border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+.shade-option__text { display: flex; flex-direction: column; }
+.shade-option__text b { font-size: 13px; }
+.shade-option__text small { font-size: 12px; color: var(--muted); }

@@ -29,6 +29,24 @@
   --r-row: calc(10px * var(--sq));
   --r-block: calc(8px * var(--sq));
 }
+/* Shade options, picked in Settings, Appearance. Navy is the :root above.
+   The neutral ones leave activity colours untinted where they mix into the
+   surfaces; navy pulls warm colours toward olive and brown. */
+:root[data-shade='graphite'] {
+  --bg: #141416; --surface: #1e1e21; --surface-2: #29292d; --surface-3: #36363b;
+  --line: rgba(255, 255, 255, 0.12); --line-faint: rgba(255, 255, 255, 0.07);
+  --fg: #f2f2f4; --muted: #9d9da6; --accent: #8ab4ff;
+}
+:root[data-shade='slate'] {
+  --bg: #121419; --surface: #1a1d24; --surface-2: #242832; --surface-3: #313644;
+  --line: rgba(255, 255, 255, 0.12); --line-faint: rgba(255, 255, 255, 0.07);
+  --fg: #eef1f7; --muted: #97a0b3; --accent: #8fb1ff;
+}
+:root[data-shade='stone'] {
+  --bg: #161514; --surface: #201f1d; --surface-2: #2b2a27; --surface-3: #383633;
+  --line: rgba(255, 255, 255, 0.12); --line-faint: rgba(255, 255, 255, 0.07);
+  --fg: #f3f1ee; --muted: #a8a29e; --accent: #93b4ff;
+}
 @supports (corner-shape: squircle) {
   :root { --sq: 1.6; }
 }

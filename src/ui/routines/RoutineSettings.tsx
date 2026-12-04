@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { SHADES, SHADE_KEY, applyShade, isShade, type Shade } from '@/app/shade'
+import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { usePhoneLayout } from '@/app/useMediaQuery'
 import * as repo from '@/data/repo'
 import { routineFileName } from '@/data/routineFile'
@@ -31,7 +33,9 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
   const [dayEnd, setDayEnd] = useState<number>(routine.dayEnd)
   const [mode, setMode] = useState<SuggesterMode>(routine.suggesterMode)
   const [season, setSeasonState] = useState<Season>(routineSeason(routine))
-  const [tab, setTab] = useState<'routine' | 'sharing'>('routine')
+  const [tab, setTab] = useState<'routine' | 'sharing' | 'appearance'>('routine')
+  const [shade, setShadeState] = usePersistentChoice<Shade>(SHADE_KEY, 'navy', isShade)
+  const setShade = (next: Shade) => { setShadeState(next); applyShade(next) }
   const phone = usePhoneLayout()
   const panelDrag = usePanelDrag()
 
@@ -98,7 +102,7 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
       <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={() => { saveName(); onClose() }}>×</button>
 
       <div className="settings__tabs" role="tablist" aria-label="Routine settings">
-        {(['routine', 'sharing'] as const).map((value) => (
+        {(['routine', 'sharing', 'appearance'] as const).map((value) => (
           <button
             key={value}
             type="button"
@@ -109,12 +113,36 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
             className={`settings__tab${tab === value ? ' settings__tab--on' : ''}`}
             onClick={() => setTab(value)}
           >
-            {value === 'routine' ? 'Routine' : 'Sharing'}
+            {value === 'routine' ? 'Routine' : value === 'sharing' ? 'Sharing' : 'Appearance'}
           </button>
         ))}
       </div>
 
-      {tab === 'routine' ? (
+      {tab === 'appearance' ? (
+        <div role="tabpanel" id="settings-panel-appearance" aria-labelledby="settings-tab-appearance">
+          {/* This device only: a look to try for a while, not part of the routine. */}
+          <div className="editor__field">
+            <span>App shade</span>
+            <div className="shade-options" role="group" aria-label="App shade">
+              {SHADES.map((option) => (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={shade === option.value}
+                  className={`shade-option${shade === option.value ? ' shade-option--on' : ''}`}
+                  onClick={() => setShade(option.value)}
+                >
+                  <i className="shade-option__swatch" style={{ background: option.swatch }} />
+                  <span className="shade-option__text">
+                    <b>{option.label}</b>
+                    <small>{option.hint}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      ) : tab === 'routine' ? (
         <div role="tabpanel" id="settings-panel-routine" aria-labelledby="settings-tab-routine">
           <label className="editor__field">
             <span>Name</span>

@@ -3,9 +3,11 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './app/App'
 import { watchForUpdates } from './app/pwaUpdate'
+import { initShade } from './app/shade'
 import { TooltipLayer } from './ui/common/Tooltip'
 import './index.css'
 
+initShade()
 watchForUpdates(registerSW)
 
 // Chromium fires this once, usually before React has mounted, and a missed
