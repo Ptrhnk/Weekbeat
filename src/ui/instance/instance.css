@@ -67,7 +67,7 @@
 .note { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin: 0 0 10px; }
 .note__text {
   margin: 0; max-height: 180px; overflow-y: auto; align-self: stretch;
-  white-space: pre-wrap; overflow-wrap: anywhere; cursor: auto; user-select: text;
+  white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; user-select: text;
 }
 .note__text a { color: var(--accent, inherit); }
 .note__edit {

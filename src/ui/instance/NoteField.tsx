@@ -11,7 +11,7 @@ const TRAILING_RE = /[.,;:!?)\]]+$/
  *  wrote shows exactly as pasted. */
 export function NoteText({ text }: { text: string }) {
   return (
-    <p className="note__text">
+    <p className="note__text" data-no-drag>
       {text.split(URL_RE).map((part, i) => {
         if (i % 2 === 0) return part
         const tail = TRAILING_RE.exec(part)?.[0] ?? ''

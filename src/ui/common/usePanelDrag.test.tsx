@@ -32,6 +32,19 @@ describe('usePanelDrag', () => {
     expect(result.current.style.transform).toBe('translate(calc(-50% + 0px), calc(-50% + 0px))')
   })
 
+  it('ignores a press on selectable text, so it can be selected', () => {
+    const { result } = renderHook(() => usePanelDrag())
+    const area = document.createElement('p')
+    area.setAttribute('data-no-drag', '')
+    const word = document.createElement('span')
+    area.appendChild(word)
+
+    act(() => result.current.onPointerDown(press(word, 100, 100)))
+    act(() => window.dispatchEvent(new MouseEvent('pointermove', { clientX: 130, clientY: 150 })))
+
+    expect(result.current.style.transform).toBe('translate(calc(-50% + 0px), calc(-50% + 0px))')
+  })
+
   it('stops moving after release', () => {
     const { result } = renderHook(() => usePanelDrag())
 

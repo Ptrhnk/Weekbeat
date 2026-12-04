@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, type CSSProperties, type PointerEvent }
 import { useUi } from '@/app/store'
 
 // Presses on a control keep their own behaviour; only bare panel chrome drags.
-const INTERACTIVE = 'button, input, select, textarea, a, [role="button"]'
+// `data-no-drag` marks text the user should be able to select, like a note.
+const INTERACTIVE = 'button, input, select, textarea, a, [role="button"], [data-no-drag]'
 
 /**
  * Makes a floating panel draggable by pressing and holding anywhere on it

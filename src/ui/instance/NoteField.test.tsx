@@ -28,6 +28,13 @@ describe('NoteText', () => {
   })
 })
 
+describe('NoteText selection', () => {
+  it('opts out of panel dragging', () => {
+    const { container } = render(<NoteText text="x" />)
+    expect(container.querySelector('[data-no-drag]')).not.toBeNull()
+  })
+})
+
 describe('NoteField', () => {
   it('adds a note', async () => {
     render(<NoteField instance={instance} />)
