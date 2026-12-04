@@ -212,6 +212,31 @@ describe('TemplatePalette selection', () => {
     expect(onEdit).toHaveBeenCalled()
   })
 
+  it('a plain click starts a Shift run', async () => {
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+    const cards = screen.getAllByTestId(/^template-card-/)
+
+    fireEvent.click(cards[0]!)
+    fireEvent.click(cards[3]!, { shiftKey: true })
+
+    expect(useUi.getState().templateSelection).toHaveLength(4)
+  })
+
+  it('deletes the selection from a visible button', async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+
+    fireEvent.click(card('Piano'), { ctrlKey: true })
+    fireEvent.click(card('Book'), { ctrlKey: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2 selected' }))
+
+    await waitFor(async () => {
+      const gone = (await db.templates.toArray()).filter((t) => t.deletedAt !== null).map((t) => t.name)
+      expect(gone.sort()).toEqual(['Book', 'Piano'])
+    })
+    expect(useUi.getState().templateSelection).toEqual([])
+  })
+
   it('drops the selection on a press outside any card', async () => {
     render(
       <div>

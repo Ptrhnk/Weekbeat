@@ -294,3 +294,4 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   background: var(--surface-3); color: var(--fg);
 }
 .palette__merge:hover { background: var(--surface-2); }
+.palette__delete { border-color: var(--danger); color: var(--danger); }

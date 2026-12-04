@@ -67,6 +67,29 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
 
   function rangeSelect(id: string) {
     setSelection(templatesInRange(ordered, anchorId ?? selection[selection.length - 1] ?? null, id))
+    // A run is a batch, not an edit: close the editor the first click opened.
+    useUi.getState().close()
+  }
+
+  // A plain click opens the editor and also marks where a Shift run starts, so
+  // "click one, Shift-click another" takes everything between.
+  function openAndAnchor(id: string) {
+    clearSelection()
+    setAnchor(id)
+    onEdit(id)
+  }
+
+  function deleteSelection() {
+    const names = templates.filter((t) => selection.includes(t.id)).map((t) => t.name)
+    const label = names.length === 1 ? `"${names[0]}"` : `${names.length} activities`
+    if (!window.confirm(`Delete ${label}? Their placements go too.`)) return
+
+    void Promise.all(selection.map((id) => repo.deleteTemplate(id)))
+      .then((deletions) => showToast(`Deleted ${label}`, {
+        label: 'Undo',
+        run: async () => { await Promise.all(deletions.map((d) => repo.restoreTemplate(d))) },
+      }))
+    clearSelection()
   }
 
   // A press anywhere that is not a card drops the selection — the grid, the
@@ -76,7 +99,7 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
   useEffect(() => {
     if (selection.length === 0) return
     function onDown(event: PointerEvent) {
-      if ((event.target as HTMLElement).closest('.template-card')) return
+      if ((event.target as HTMLElement).closest('.template-card, .palette__delete')) return
       clearSelection()
     }
     document.addEventListener('pointerdown', onDown)
@@ -92,21 +115,11 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
       const el = event.target as HTMLElement | null
       if (el?.closest('input, textarea, select, [contenteditable]')) return
       event.preventDefault()
-
-      const names = templates.filter((t) => selection.includes(t.id)).map((t) => t.name)
-      const label = names.length === 1 ? `"${names[0]}"` : `${names.length} activities`
-      if (!window.confirm(`Delete ${label}? Their placements go too.`)) return
-
-      void Promise.all(selection.map((id) => repo.deleteTemplate(id)))
-        .then((deletions) => showToast(`Deleted ${label}`, {
-          label: 'Undo',
-          run: async () => { await Promise.all(deletions.map((d) => repo.restoreTemplate(d))) },
-        }))
-      clearSelection()
+      deleteSelection()
     }
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
-  }, [selection, templates, clearSelection, showToast])
+  })
 
   const archived = useLiveQuery(
     async () => (await db.templates.toArray()).filter((t) => t.deletedAt === null && t.archived),
@@ -115,6 +128,13 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
 
   return (
     <aside className={`palette${collapsed ? ' palette--collapsed' : ''}`}>
+      {!collapsed && selection.length > 0 && (
+        // Exempt from the outside-press reset below, or pressing it would drop
+        // the selection before the click lands.
+        <button type="button" className="palette__merge palette__delete" onClick={deleteSelection}>
+          Delete {selection.length} selected
+        </button>
+      )}
       {!collapsed && duplicates > 0 && (
         <button
           type="button"
@@ -141,7 +161,7 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
             placed={placedCount.get(template.id) ?? 0}
             routineId={routineId}
             selected={selection.includes(template.id)}
-            onEdit={(id) => { clearSelection(); onEdit(id) }}
+            onEdit={openAndAnchor}
             onAdditiveSelect={additiveSelect}
             onRangeSelect={rangeSelect}
           />
