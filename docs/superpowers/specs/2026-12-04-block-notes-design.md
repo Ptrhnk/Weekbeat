@@ -43,8 +43,8 @@ attached to the blocks they belong to, instead of staying behind in the chat.
   markdown cleaning (list markers, bold). A `Note:` line with no block above it
   in the current day is skipped.
 - **Data.** `Instance` gets an optional `note` (string). Empty means no note.
-  Supabase gets a nullable `note` column on instances via a new migration;
-  sync reads and writes it. Rows without it read as no note.
+  No Supabase migration: each row syncs as one jsonb blob, so the field rides
+  along. Rows without it read as no note.
 - **Routine file.** Placements carry an optional `note`, so file export/import
   and Paste from Claude keep notes.
 - **Claude instructions.** Explain the `Note:` format and replace "No notes
