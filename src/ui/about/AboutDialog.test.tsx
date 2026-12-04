@@ -48,10 +48,10 @@ describe('AboutDialog', () => {
 
   it('keeps the shortcuts on their own tab, out of the way', async () => {
     await renderAbout()
-    expect(screen.queryByText('Alt-drag a block')).not.toBeInTheDocument()
+    expect(screen.queryByText('Alt-drag a session')).not.toBeInTheDocument()
 
     await userEvent.click(screen.getByRole('tab', { name: 'Shortcuts' }))
-    expect(screen.getByText('Alt-drag a block')).toBeInTheDocument()
+    expect(screen.getByText('Alt-drag a session')).toBeInTheDocument()
     expect(screen.getByText('Undo / redo')).toBeInTheDocument()
     // The build stamp belongs to the other tab and steps aside for them.
     expect(screen.queryByText('Build')).not.toBeInTheDocument()
@@ -59,7 +59,7 @@ describe('AboutDialog', () => {
 
   it('opens straight onto the shortcuts when asked', async () => {
     render(<AboutDialog onClose={vi.fn()} tab="shortcuts" />)
-    expect(screen.getByText('Alt-drag a block')).toBeInTheDocument()
+    expect(screen.getByText('Alt-drag a session')).toBeInTheDocument()
   })
 
   it('says how to install when the browser offers no prompt', async () => {

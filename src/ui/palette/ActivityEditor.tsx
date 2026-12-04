@@ -61,7 +61,7 @@ export function ActivityEditor({ template: stored, routineId, onClose }: Activit
           <TemplateEditor template={stored} routineId={routineId} docked onDraftChange={setDraft} onClose={onClose} />
         </div>
         <section className="panel__main" aria-label="Preview">
-          <p className="panel__preview-label">Every block of this activity</p>
+          <p className="panel__preview-label">Every session of this activity</p>
           <div className="panel__head">
             <span className="panel__badge"><Icon name={template.icon} size={24} /></span>
             <div className="panel__head-text">
@@ -71,7 +71,7 @@ export function ActivityEditor({ template: stored, routineId, onClose }: Activit
           </div>
           {template.playbook
             ? <Playbook text={template.playbook} />
-            : <p className="panel__preview-empty">No playbook yet. Paste one on the left and it shows on every block.</p>}
+            : <p className="panel__preview-empty">No playbook yet. Paste one on the left and it shows on every session.</p>}
         </section>
         <div className="panel__rail" role="toolbar" aria-label="Activity actions" aria-orientation="vertical">
           <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>

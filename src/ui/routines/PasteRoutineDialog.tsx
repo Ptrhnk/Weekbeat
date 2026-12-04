@@ -45,7 +45,7 @@ export function PasteRoutineDialog({ templates, onClose, onCreated }: PasteRouti
     setBusy(true)
     try {
       const imported = await repo.importRoutineFile(file)
-      showToast(`Created ${imported.routine.name} — ${plural(imported.placements, 'block', 'blocks')}`)
+      showToast(`Created ${imported.routine.name} — ${plural(imported.placements, 'session', 'sessions')}`)
       onCreated(imported)
     } catch {
       showToast('That routine could not be created.')
@@ -79,7 +79,7 @@ export function PasteRoutineDialog({ templates, onClose, onCreated }: PasteRouti
         <div className="paste-routine__summary" role="status">
           {blocks > 0 && (
             <p>
-              {file.routine.name} · {plural(days, 'day', 'days')} · {plural(blocks, 'block', 'blocks')}
+              {file.routine.name} · {plural(days, 'day', 'days')} · {plural(blocks, 'session', 'sessions')}
               {' · '}{plural(newActivities.length, 'new activity', 'new activities')}
             </p>
           )}

@@ -78,7 +78,7 @@ export function PlaybookEditor({ templateId, text, onDone }: { templateId: strin
   return (
     <section className="playbook" aria-label="Playbook" data-no-drag>
       <h2 className="playbook__label"><Icon name="book-open" size={15} />Playbook</h2>
-      <p className="playbook__hint">Shown on every block of this activity. Headings (##), lists (-) and links work.</p>
+      <p className="playbook__hint">Shown on every session of this activity. Headings (##), lists (-) and links work.</p>
       <textarea
         className="note__input playbook__input"
         aria-label="Playbook text"

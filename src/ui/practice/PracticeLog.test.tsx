@@ -33,13 +33,13 @@ function drop(target: Element, files: File[]) {
 describe('PracticeLog', () => {
   it('shows only a prompt when the activity has no log', async () => {
     render(<PracticeLog template={talk} />)
-    expect(await screen.findByRole('button', { name: 'Start a practice log for every Talk block' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Start a practice log for every Talk session' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Add entry' })).toBeNull()
   })
 
   it('adds a text entry', async () => {
     render(<PracticeLog template={talk} />)
-    await userEvent.click(await screen.findByRole('button', { name: 'Start a practice log for every Talk block' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'Start a practice log for every Talk session' }))
     await userEvent.type(screen.getByLabelText('Session notes'), 'Pause after the first sentence.')
     await userEvent.click(screen.getByRole('button', { name: 'Save entry' }))
     expect(await screen.findByText('Pause after the first sentence.')).toBeInTheDocument()

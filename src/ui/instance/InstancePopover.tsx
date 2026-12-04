@@ -84,7 +84,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
         <NoteField instance={instance} editing={editingNote} onEditingChange={setEditingNote} />
         {!instance.note && !editingNote && (
           <button type="button" className="panel__note-prompt" onClick={() => setEditingNote(true)}>
-            Write a note for this block
+            Write a note for this session
           </button>
         )}
 
@@ -100,7 +100,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
           />
         ) : editingTheActivity ? null : (
           <button type="button" className="panel__playbook-add" onClick={editPlaybook}>
-            <Icon name="book-open" size={15} /> Add a playbook for every {shown.name} block
+            <Icon name="book-open" size={15} /> Add a playbook for every {shown.name} session
           </button>
         )}
 
@@ -110,7 +110,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
   }
 
   const rail = (
-    <div className="panel__rail" role="toolbar" aria-label="Block actions" aria-orientation="vertical">
+    <div className="panel__rail" role="toolbar" aria-label="Session actions" aria-orientation="vertical">
       <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>
         <X size={18} />
       </button>
@@ -149,7 +149,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
         </button>
       )}
       <button
-        type="button" className="rail__btn rail__btn--danger" aria-label="Remove" data-tip="Remove block"
+        type="button" className="rail__btn rail__btn--danger" aria-label="Remove" data-tip="Remove session"
         onClick={async () => {
           await repo.deleteInstance(instance.id)
           onClose()
@@ -290,11 +290,11 @@ function ActivityEditing({ template, instance, routineId, when, panelRef, mainRe
                 <DurationPrompt template={template} draft={draft} routineId={routineId} instance={instance} />
               </div>
             ) : (
-              <PlaybookField value={draft.playbook} onChange={draft.setPlaybook} hint={`every ${shown.name} block`} />
+              <PlaybookField value={draft.playbook} onChange={draft.setPlaybook} hint={`every ${shown.name} session`} />
             )}
           </section>
           <div className="panel__main" ref={mainRef}>
-            <p className="editor__label">This block<span className="editor__label-hint"> · {when}</span></p>
+            <p className="editor__label">This session<span className="editor__label-hint"> · {when}</span></p>
             {cardBody(shown)}
           </div>
         </div>

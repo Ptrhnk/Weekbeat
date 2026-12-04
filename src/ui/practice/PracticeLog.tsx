@@ -114,7 +114,7 @@ export function PracticeLog({ template, readOnly }: Props) {
     >
       {empty ? (
         <button type="button" className="practice__start" onClick={() => setDrafting(true)}>
-          <NotebookText size={15} /> Start a practice log for every {template.name} block
+          <NotebookText size={15} /> Start a practice log for every {template.name} session
         </button>
       ) : (
         <h2 className="practice__label">

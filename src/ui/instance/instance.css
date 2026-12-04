@@ -87,6 +87,11 @@
   background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
 }
 .note__buttons { display: flex; gap: 6px; align-self: flex-end; }
+/* Writing in a session's panel lights the field in the activity's colour, not
+   the browser's blue. */
+.popover--instance .note__input:focus { outline: 2px solid var(--c); outline-offset: -1px; border-color: transparent; }
+.popover--instance .panel__name:focus { border-bottom-color: var(--c); }
+.popover--instance .playbook-field:focus-within { border-color: var(--c); box-shadow: 0 0 0 1px var(--c); }
 .note__input {
   display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 8px;
   border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--fg);

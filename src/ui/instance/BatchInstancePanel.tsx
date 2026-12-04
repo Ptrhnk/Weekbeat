@@ -31,7 +31,7 @@ export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInsta
     <div
       className="popover popover--fit"
       role="dialog"
-      aria-label="Edit instances"
+      aria-label="Edit sessions"
       ref={panelRef}
       onPointerDown={panelDrag.onPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}

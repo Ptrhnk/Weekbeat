@@ -36,7 +36,7 @@ describe('PasteRoutineDialog', () => {
     await paste('Routine: Test week\nMon\n07:00-08:00 Workout\n07:30-08:00 Sauna\nTue\n7am Run')
     const status = screen.getByRole('status')
     expect(status).toHaveTextContent('Test week')
-    expect(status).toHaveTextContent('2 blocks')
+    expect(status).toHaveTextContent('2 sessions')
     expect(status).toHaveTextContent('1 new activity')
     expect(status).toHaveTextContent(/1 overlapping/)
     expect(status).toHaveTextContent('7am Run')

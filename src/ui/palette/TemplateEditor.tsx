@@ -340,7 +340,7 @@ export function DurationMenu({ value, onChange, inline }: {
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`Default length ${formatDuration(value)}`}
-        data-tip="Length of new blocks"
+        data-tip="Length of new sessions"
         onClick={() => setOpen((v) => !v)}
       >
         {!inline && <Timer size={14} />} {formatDuration(value)} <ChevronDown size={12} />
@@ -491,7 +491,7 @@ export function useTemplateDraft(template: Template, onDone: () => void) {
       template.id, duration, mode, routineId ? { routineId } : undefined, picks,
     )
     if (clamped.length > 0) {
-      window.alert(`${clamped.length} instance(s) were shortened to fit their day.`)
+      window.alert(`${clamped.length} session(s) were shortened to fit their day.`)
     }
     setPrompting(false)
     doneRef.current()
@@ -562,7 +562,7 @@ export function DurationPrompt({ template, draft, routineId, instance }: {
   const modeFor = (set: Instance[]): PropagationMode => (includeHand || allByHand(set) ? 'all' : 'unmodified')
   const sizeFor = (set: Instance[]) => (modeFor(set) === 'all' ? set.length : set.length - handIn(set))
 
-  const blocks = (n: number) => `${n} block${n === 1 ? '' : 's'}`
+  const blocks = (n: number) => `${n} session${n === 1 ? '' : 's'}`
   const rowNote = (set: Instance[]) => (allByHand(set) ? `${blocks(set.length)} · all sized by hand` : blocks(sizeFor(set)))
   const oldLength = formatDuration(template.defaultDurationMin)
   const newLength = formatDuration(duration)
@@ -579,13 +579,13 @@ export function DurationPrompt({ template, draft, routineId, instance }: {
   return (
     <>
       <p className="popover__title">{template.name} is now {newLength}</p>
-      <p className="popover__meta">Was {oldLength}.{others.length > 0 && ' What about the blocks already placed?'}</p>
+      <p className="popover__meta">Was {oldLength}.{others.length > 0 && ' What about the sessions already placed?'}</p>
       {thisBlock && (
         <div className="duration-prompt__rows">
           <label className="duration-prompt__row">
             <input type="checkbox" checked={thisOn} onChange={(e) => setThisOn(e.target.checked)} />
             <span>
-              <b>This block</b>
+              <b>This session</b>
               <small>
                 {WEEKDAY_LABELS[thisBlock.weekday]} {format(thisBlock.startMin)}–{format(add(thisBlock.startMin, thisBlock.durationMin))}
                 {' → '}{format(thisBlock.startMin)}–{format(add(thisBlock.startMin, duration))}
@@ -598,12 +598,12 @@ export function DurationPrompt({ template, draft, routineId, instance }: {
         <div
           className="duration-prompt__rows"
           role="radiogroup"
-          aria-label={thisBlock ? 'Other blocks' : 'Placed blocks'}
+          aria-label={thisBlock ? 'Other sessions' : 'Placed sessions'}
         >
           <label className="duration-prompt__row">
             <input type="radio" name="duration-reach" checked={reach === 'everywhere'} onChange={() => setReach('everywhere')} />
             <span>
-              <b>{thisBlock ? 'Resize the other blocks' : 'Resize all blocks'}</b>
+              <b>{thisBlock ? 'Resize the other sessions' : 'Resize all sessions'}</b>
               <small>{offerHere ? `Every routine · ${rowNote(others)}` : rowNote(others)}</small>
             </span>
           </label>
@@ -619,8 +619,8 @@ export function DurationPrompt({ template, draft, routineId, instance }: {
           <label className="duration-prompt__row">
             <input type="radio" name="duration-reach" checked={reach === 'keep'} onChange={() => setReach('keep')} />
             <span>
-              <b>{thisBlock ? 'Keep the others as they are' : 'Keep placed blocks as they are'}</b>
-              <small>Only new blocks will be {newLength}</small>
+              <b>{thisBlock ? 'Keep the others as they are' : 'Keep placed sessions as they are'}</b>
+              <small>Only new sessions will be {newLength}</small>
             </span>
           </label>
         </div>

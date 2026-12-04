@@ -83,9 +83,9 @@ describe('InstancePopover', () => {
     expect(screen.getAllByRole('button', { name: 'Icon and colour' })).toHaveLength(1)
     expect(document.querySelectorAll('.panel__badge')).toHaveLength(0)
     expect(screen.getByLabelText('Name')).toHaveValue(template.name)
-    expect(screen.getByText(`· every ${template.name} block`)).toBeInTheDocument()
+    expect(screen.getByText(`· every ${template.name} session`)).toBeInTheDocument()
     // The block's own note stays editable beside the activity's playbook.
-    expect(screen.getByRole('button', { name: 'Write a note for this block' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Write a note for this session' })).toBeInTheDocument()
   })
 
   it('previews the draft before anything is saved', async () => {
@@ -135,7 +135,7 @@ describe('InstancePopover', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     // Opened from a block, that block is its own question. Brusle is placed
     // once, so there are no other blocks to ask about.
-    expect(await screen.findByRole('checkbox', { name: /This block/ })).toBeChecked()
+    expect(await screen.findByRole('checkbox', { name: /This session/ })).toBeChecked()
     expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
   })
 
@@ -149,9 +149,9 @@ describe('InstancePopover', () => {
     const next = template.defaultDurationMin === 180 ? '2h' : '3h'
     await userEvent.click(screen.getByRole('menuitemradio', { name: next }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    const thisBlock = await screen.findByRole('checkbox', { name: /This block/ })
+    const thisBlock = await screen.findByRole('checkbox', { name: /This session/ })
     expect(thisBlock).toBeChecked()
-    expect(screen.queryByText(/^0 blocks/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^0 sessions/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: /^Resize/ }))
     const want = next === '3h' ? 180 : 120
     await waitFor(async () => expect((await db.instances.get(instance.id))!.durationMin).toBe(want))
@@ -242,7 +242,7 @@ describe('InstancePopover actions rail', () => {
   it('holds the actions as icon buttons with tooltips', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
-    const rail = screen.getByRole('toolbar', { name: 'Block actions' })
+    const rail = screen.getByRole('toolbar', { name: 'Session actions' })
     for (const name of ['close', 'Add note', 'Repeat every day', 'Edit activity', 'Remove']) {
       expect(within(rail).getByRole('button', { name })).toHaveAttribute('data-tip')
     }
@@ -251,9 +251,9 @@ describe('InstancePopover actions rail', () => {
   it('the empty-note prompt opens the note for writing', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Write a note for this block' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Write a note for this session' }))
     expect(screen.getByLabelText('Note')).toHaveFocus()
-    expect(screen.queryByRole('button', { name: 'Write a note for this block' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Write a note for this session' })).not.toBeInTheDocument()
   })
 })
 
@@ -433,6 +433,6 @@ describe('InstancePopover practice log', () => {
   it("the panel shows the activity's practice log", async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
-    expect(await screen.findByRole('button', { name: 'Start a practice log for every Brusle block' })).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Start a practice log for every Brusle session' })).toBeInTheDocument()
   })
 })
