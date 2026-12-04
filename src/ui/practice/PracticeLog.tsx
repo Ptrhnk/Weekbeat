@@ -1,12 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { ClipboardCopy, FileAudio, NotebookText, Pencil, Plus, Trash2, X } from 'lucide-react'
-import { useEffect, useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { ClipboardCopy, FileAudio, Mic, NotebookText, Pencil, Plus, Square, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useUi } from '@/app/store'
 import * as log from '@/data/practiceLog'
 import { buildPracticeCopy, shortDate } from '@/data/practiceCopy'
 import type { LogEntry, Template } from '@/domain/types'
 import { RichText } from '@/ui/common/RichText'
 import { audioMime, fileDate, isAudioFile, readDurationSec, todayDate } from './audioFiles'
+import { formatClock } from '@/data/practiceCopy'
+import { useRecorder } from './useRecorder'
 import { RecordingPlayer } from './RecordingPlayer'
 import './practice.css'
 
@@ -14,8 +16,6 @@ type Props = {
   template: Template
   /** Phone sheet: read and listen only. */
   readOnly?: boolean
-  /** The Record control, placed among the heading's buttons. */
-  recordSlot?: ReactNode
 }
 
 const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).includes('Files')
@@ -25,13 +25,32 @@ const hasFiles = (e: DragEvent) => Array.from(e.dataTransfer?.types ?? []).inclu
  * recordings, or both, newest first. Belongs to the activity, so every block
  * of it shows the same log.
  */
-export function PracticeLog({ template, readOnly, recordSlot }: Props) {
+export function PracticeLog({ template, readOnly }: Props) {
   const entries = useLiveQuery(() => log.liveEntries(template.id), [template.id])
   const showToast = useUi((s) => s.showToast)
   const [drafting, setDrafting] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  // A take goes into the entry open for editing, else into a new one dated
+  // today. Read through a ref: a take can end after the panel has closed.
+  const editingRef = useRef(editingId)
+  editingRef.current = editingId
+  const recorder = useRecorder((blob, mime) => {
+    const now = new Date()
+    const name = `Recording ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+    const entryId = editingRef.current
+    void readDurationSec(blob).then(async (durationSec) => {
+      const meta = { name, mime, durationSec }
+      try {
+        if (entryId) await log.addRecording(entryId, blob, meta)
+        else await log.addRecordingAsEntry(template.id, todayDate(), blob, meta)
+      } catch (e) {
+        showToast(e instanceof log.RecordingTooLarge ? e.message : 'That recording could not be saved.')
+      }
+    })
+  })
+  useEffect(() => { if (recorder.error) showToast(recorder.error) }, [recorder.error, showToast])
 
   if (!entries) return null
   if (readOnly && entries.length === 0) return null
@@ -100,7 +119,15 @@ export function PracticeLog({ template, readOnly, recordSlot }: Props) {
               <button type="button" className="practice__icon" aria-label="Copy for Claude" data-tip="Copy for Claude" onClick={() => void copyForClaude()}>
                 <ClipboardCopy size={15} />
               </button>
-              {recordSlot}
+              {recorder.supported && (recorder.recording ? (
+                <button type="button" className="practice__icon practice__icon--rec" aria-label="Stop recording" data-tip="Stop recording" aria-pressed onClick={recorder.stop}>
+                  <Square size={13} fill="currentColor" /><span className="practice__clock">{formatClock(recorder.elapsedSec)}</span>
+                </button>
+              ) : (
+                <button type="button" className="practice__icon" aria-label="Record" data-tip="Record" onClick={() => void recorder.start()}>
+                  <Mic size={15} />
+                </button>
+              ))}
               <button type="button" className="practice__icon" aria-label="Add a recording file" data-tip="Add a recording file" onClick={() => fileInput.current?.click()}>
                 <FileAudio size={15} />
               </button>

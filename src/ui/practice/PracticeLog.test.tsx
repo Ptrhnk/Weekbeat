@@ -7,6 +7,7 @@ import * as log from '@/data/practiceLog'
 import * as repo from '@/data/repo'
 import type { Template } from '@/domain/types'
 import { PracticeLog } from './PracticeLog'
+import { todayDate } from './audioFiles'
 
 let talk: Template
 
@@ -124,5 +125,45 @@ describe('PracticeLog', () => {
     const { container } = render(<PracticeLog template={talk} readOnly />)
     await new Promise((r) => setTimeout(r, 30))
     expect(container).toBeEmptyDOMElement()
+  })
+
+  describe('recording', () => {
+    class FakeRecorder {
+      mimeType = 'audio/webm'
+      state = 'inactive'
+      ondataavailable: ((e: { data: Blob }) => void) | null = null
+      onstop: (() => void) | null = null
+      start() { this.state = 'recording' }
+      stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob(['voice']) }); this.onstop?.() }
+    }
+    beforeEach(() => {
+      vi.stubGlobal('MediaRecorder', FakeRecorder)
+      Object.defineProperty(navigator, 'mediaDevices', {
+        value: { getUserMedia: vi.fn().mockResolvedValue({ getTracks: () => [] }) }, configurable: true,
+      })
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('recording adds an entry dated today', async () => {
+      await log.addLogEntry(talk.id, '2026-11-01', 'Old')
+      render(<PracticeLog template={talk} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Record' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }))
+      await waitFor(async () => expect(await log.liveEntries(talk.id)).toHaveLength(2))
+      const [newest] = await log.liveEntries(talk.id)
+      expect(newest!.date).toBe(todayDate())
+      expect(newest!.recordings[0]!.name).toMatch(/^Recording \d{2}:\d{2}$/)
+      expect(newest!.recordings[0]!.mime).toBe('audio/webm')
+    })
+
+    it('recording while an entry is open goes into that entry', async () => {
+      const entry = await log.addLogEntry(talk.id, '2026-11-01', 'Old')
+      render(<PracticeLog template={talk} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Edit entry' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Record' }))
+      await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }))
+      await waitFor(async () => expect((await db.logEntries.get(entry.id))!.recordings).toHaveLength(1))
+      expect(await log.liveEntries(talk.id)).toHaveLength(1)
+    })
   })
 })

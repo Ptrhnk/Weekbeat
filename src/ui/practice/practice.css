@@ -13,6 +13,9 @@
 }
 .practice__icon:hover { color: var(--fg); background: var(--surface-2); }
 .practice__icon[aria-pressed='true'] { color: #fecaca; background: rgba(248, 113, 113, 0.2); }
+/* Recording: widens to show the running time beside the stop square. */
+.practice__icon--rec { width: auto; padding: 0 10px; gap: 6px; border-radius: 14px; }
+.practice__clock { font-size: 12px; font-variant-numeric: tabular-nums; }
 /* Low-key like the playbook's prompt: most activities never keep a log. */
 .practice__start {
   display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0;
