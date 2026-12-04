@@ -12,3 +12,11 @@ describe('buildClaudeInstructions', () => {
     expect(text).toContain(current)
   })
 })
+
+describe('Note lines in the instructions', () => {
+  it('explains the Note format', () => {
+    const text = buildClaudeInstructions({ activities: [], current: '' })
+    expect(text).toContain('Note:')
+    expect(text).not.toContain('No notes inside the block lines')
+  })
+})

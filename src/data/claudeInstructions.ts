@@ -9,6 +9,7 @@ export function buildClaudeInstructions(input: { activities: string[]; current: 
 Routine: <a short name for this routine>
 Mon
 07:00-08:00 Gym
+Note: start with 10 minutes of mobility
 08:30-12:00 Deep work
 Tue
 ...
@@ -19,7 +20,8 @@ Rules for that answer:
 - A block that crosses midnight keeps its start day: 23:00-00:30 Reading.
 - A block that starts after midnight goes under the next day.
 - Reuse my existing activity names exactly where they fit. New names are fine too.
-- Leave out days or times with nothing planned. No notes inside the block lines.
+- Leave out days or times with nothing planned.
+- To add ideas or a link to a block, put lines starting with "Note:" right under it. Only where it helps; most blocks need none.
 
 My activities: ${input.activities.join(', ') || '(none yet)'}
 

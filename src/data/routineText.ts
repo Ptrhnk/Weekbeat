@@ -56,6 +56,9 @@ const DAY_PREFIX_RE = new RegExp(
 )
 
 const ROUTINE_RE = /^routine\s*:\s*(.+)$/i
+/** "Note: …" under a block, optionally list-, quote- or bold-dressed. The text
+ *  after the marker is kept raw: `clean` would strip "__" out of URLs. */
+const NOTE_RE = /^(?:[-•+*>]\s+|\d+[.)]\s+)?(?:\*\*|__)?notes?\s*:\s*(?:\*\*|__)?\s*(.*)$/i
 /** Optional separator before the name ("08:00 — Gym", "08:00: Gym"). A 12-hour
  *  "pm" after the range is refused, not read as part of the name. */
 const BLOCK_RE = /^(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})(?!\s*[ap]\.?m\b)(?:\s*[:|·—–-])?\s+(\S.*)$/i
@@ -102,15 +105,24 @@ function commonDuration(durations: number[]): number {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0]
 }
 
-type Block = { key: string; name: string; weekday: Weekday; startMin: number; durationMin: number }
+type Block = { key: string; name: string; weekday: Weekday; startMin: number; durationMin: number; note?: string }
 
 export function parseRoutineText(text: string, library: Template[], style: TextImportStyle): RoutineTextResult {
   let name = ''
   let day: Weekday | null = null
   const blocks: Block[] = []
   const dropped: string[] = []
+  // A note belongs to the block written just above it. Reset on every day line,
+  // so a stray note under "Tue" never lands on Monday's last block.
+  let lastBlock: Block | null = null
 
   for (const raw of text.split(/\r?\n/)) {
+    const note = NOTE_RE.exec(raw.trim())
+    if (note) {
+      if (lastBlock) lastBlock.note = lastBlock.note === undefined ? note[1]! : `${lastBlock.note}\n${note[1]!}`
+      continue
+    }
+
     const line = clean(raw)
     if (line === '') continue
 
@@ -118,20 +130,21 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
     if (named) { name ||= named[1]!.trim(); continue }
 
     const weekday = dayOf(line)
-    if (weekday !== undefined) { day = weekday; continue }
+    if (weekday !== undefined) { day = weekday; lastBlock = null; continue }
 
     const match = BLOCK_RE.exec(line)
     const start = match ? minutes(match[1]!, match[2]!, false) : null
     const end = match ? minutes(match[3]!, match[4]!, true) : null
     if (match && start !== null && end !== null && day !== null) {
       const activity = match[5]!.trim()
-      blocks.push({
+      lastBlock = {
         key: activityKey(activity),
         name: activity,
         weekday: day,
         startMin: start,
         durationMin: end > start ? end - start : end + 1440 - start,
-      })
+      }
+      blocks.push(lastBlock)
     } else if (TIME_LIKE_RE.test(line) || TIME_RANGE_RE.test(line)) {
       dropped.push(raw.trim())
     }
@@ -180,6 +193,7 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
       startMin: b.startMin,
       durationMin: b.durationMin,
       customDuration: b.durationMin !== activities[activity]!.defaultDurationMin,
+      ...(b.note?.trim() ? { note: b.note.trim() } : {}),
     }
   })
 
@@ -237,7 +251,9 @@ export function formatRoutineText(routine: Routine, templates: Template[], insta
     if (name === undefined) continue
     const weekday = ((i.weekday + Math.floor(i.startMin / 1440)) % 7) as Weekday
     const start = i.startMin % 1440
-    const line = `${format(start as Min)}-${format((start + i.durationMin) as Min)} ${name}`
+    const block = `${format(start as Min)}-${format((start + i.durationMin) as Min)} ${name}`
+    const notes = (i.note ?? '').split('\n').filter((l) => l.trim() !== '').map((l) => `Note: ${l}`)
+    const line = [block, ...notes].join('\n')
     days.set(weekday, [...(days.get(weekday) ?? []), { start, line }])
   }
 

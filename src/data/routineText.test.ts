@@ -209,3 +209,43 @@ describe('round trip', () => {
     ).toEqual(instances.map((i) => key(nameOf.get(i.templateId)!, i.weekday, i.startMin, i.durationMin)).sort())
   })
 })
+
+describe('block notes', () => {
+  const notes = (text: string) => parseRoutineText(text, library, style).file.placements.map((p) => p.note)
+
+  it('attaches Note lines to the block above', () => {
+    expect(notes('Mon\n07:00-08:00 Gym\nNote: scales in G\nNote: https://ex.com/a\n08:30-09:00 Reading'))
+      .toEqual(['scales in G\nhttps://ex.com/a', undefined])
+  })
+
+  it('reads markdown-dressed note lines', () => {
+    expect(notes('Mon\n07:00-08:00 Gym\n- **Note:** legs\n> notes: core')).toEqual(['legs\ncore'])
+  })
+
+  it('keeps URLs intact', () => {
+    expect(notes('Mon\n07:00-08:00 Gym\nNote: https://ex.com/a__b_c')).toEqual(['https://ex.com/a__b_c'])
+  })
+
+  it('skips a note with no block above it in the day', () => {
+    const text = 'Mon\n07:00-08:00 Gym\nTue\nNote: orphan\n09:00-10:00 Gym'
+    expect(notes(text)).toEqual([undefined, undefined])
+    expect(parseRoutineText(text, library, style).dropped).toEqual([])
+  })
+
+  it('reads a time inside a note as text', () => {
+    const text = 'Mon\n07:00-08:00 Gym\nNote: 07:00-07:10 warm-up'
+    expect(notes(text)).toEqual(['07:00-07:10 warm-up'])
+    expect(parseRoutineText(text, library, style).dropped).toEqual([])
+  })
+
+  it('formatRoutineText writes notes back', () => {
+    const routine = { id: 'r', name: 'Week', deletedAt: null } as Routine
+    const gym = {
+      id: 'i', routineId: 'r', templateId: 't-Gym', weekday: 0 as Weekday, startMin: 420 as Min,
+      durationMin: 60, customDuration: false, updatedAt: 0, deletedAt: null, dirty: false, note: 'a\nb',
+    }
+    const text = formatRoutineText(routine, library, [gym])
+    expect(text).toContain('07:00-08:00 Gym\nNote: a\nNote: b')
+    expect(notes(text)).toEqual(['a\nb'])
+  })
+})
