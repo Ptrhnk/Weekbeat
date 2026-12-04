@@ -68,4 +68,32 @@ describe('useRecorder', () => {
     const { result } = renderHook(() => useRecorder(vi.fn()))
     expect(result.current.supported).toBe(false)
   })
+
+  it('closing before the microphone is allowed leaves it off', async () => {
+    let allow!: (s: MediaStream) => void
+    ;(navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>).mockReturnValue(new Promise((r) => { allow = r }))
+    const onDone = vi.fn()
+    FakeRecorder.last = null
+    const { result, unmount } = renderHook(() => useRecorder(onDone))
+    let starting!: Promise<void>
+    act(() => { starting = result.current.start() })
+    unmount()
+    allow(stream)
+    await starting
+    expect(FakeRecorder.last).toBeNull()
+    expect(stopTrack).toHaveBeenCalled()
+  })
+
+  it('a second click while the permission prompt is open starts nothing more', async () => {
+    let allow!: (s: MediaStream) => void
+    const getUserMedia = navigator.mediaDevices.getUserMedia as ReturnType<typeof vi.fn>
+    getUserMedia.mockReturnValue(new Promise((r) => { allow = r }))
+    const { result } = renderHook(() => useRecorder(vi.fn()))
+    let first!: Promise<void>
+    let second!: Promise<void>
+    act(() => { first = result.current.start(); second = result.current.start() })
+    allow(stream)
+    await act(() => Promise.all([first, second]).then(() => {}))
+    expect(getUserMedia).toHaveBeenCalledTimes(1)
+  })
 })

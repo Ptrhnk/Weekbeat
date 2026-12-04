@@ -22,6 +22,10 @@ export function useRecorder(onDone: (blob: Blob, mime: string) => void): Recorde
   const [elapsedSec, setElapsedSec] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
+  // The permission prompt can sit open: a second click must not start a second
+  // take, and a panel closed meanwhile must not leave the microphone on.
+  const starting = useRef(false)
+  const mounted = useRef(true)
   const done = useRef(onDone)
   done.current = onDone
 
@@ -31,13 +35,20 @@ export function useRecorder(onDone: (blob: Blob, mime: string) => void): Recorde
   }, [])
 
   const start = useCallback(async () => {
-    if (!supported || recorder.current) return
+    if (!supported || recorder.current || starting.current) return
+    starting.current = true
     setError(null)
     let stream: MediaStream
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      setError(DENIED)
+      starting.current = false
+      if (mounted.current) setError(DENIED)
+      return
+    }
+    starting.current = false
+    if (!mounted.current) {
+      for (const track of stream.getTracks()) track.stop()
       return
     }
     const r = new MediaRecorder(stream)
@@ -64,7 +75,10 @@ export function useRecorder(onDone: (blob: Blob, mime: string) => void): Recorde
     return () => window.clearInterval(id)
   }, [recording])
 
-  useEffect(() => () => stop(), [stop])
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false; stop() }
+  }, [stop])
 
   return { supported, recording, elapsedSec, error, start, stop }
 }
