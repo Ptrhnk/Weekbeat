@@ -43,10 +43,13 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
           that owns exactly that text. */}
       {/* Drawn like the block it came from: same fill, same colour edge. */}
       <div className="popover__block" style={{ ['--c' as string]: template.color }}>
-        <p className="popover__title"><span><Icon name={template.icon} size={20} /></span> <span>{template.name}</span></p>
-        <p className="popover__meta">
-          {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
-        </p>
+        <span className="popover__block-icon"><Icon name={template.icon} size={28} /></span>
+        <div className="popover__block-text">
+          <p className="popover__title"><span>{template.name}</span></p>
+          <p className="popover__meta">
+            {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
+          </p>
+        </div>
       </div>
 
       {template.playbook && <Playbook text={template.playbook} />}

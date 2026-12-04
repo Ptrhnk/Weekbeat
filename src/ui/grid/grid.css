@@ -150,7 +150,11 @@
 .instance-block--lg .instance-block__title { font-size: 15px; letter-spacing: -0.01em; }
 .instance-block--lg .instance-block__time { font-size: 12px; margin-top: 3px; }
 
+.instance-block__head { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.instance-block__text { flex: 1; min-width: 0; }
 .instance-block__icon { display: inline-flex; align-items: center; flex: none; }
+/* Beside two lines, the icon sits a touch lower so it centres on the pair. */
+.instance-block--md .instance-block__icon, .instance-block--lg .instance-block__icon { margin-top: 2px; }
 .instance-block__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .instance-block__time {
   font-size: 11px;

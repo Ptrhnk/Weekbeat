@@ -114,7 +114,13 @@
   background: color-mix(in oklab, var(--c) 44%, var(--surface));
   color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
+  /* Icon in a left column spanning the title and the time. */
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
+.popover__block-icon { display: inline-flex; flex: none; }
+.popover__block-text { min-width: 0; }
 .popover__block::before {
   content: '';
   position: absolute;

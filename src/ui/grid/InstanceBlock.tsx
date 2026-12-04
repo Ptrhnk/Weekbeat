@@ -183,18 +183,26 @@ export function InstanceBlock({
         if (event.key === 'Enter' || event.key === ' ') onSelect?.(instance.id)
       }}
     >
-      <div className="instance-block__title">
-        <span className="instance-block__icon"><Icon name={template.icon} size={14} /></span>
-        <span className="instance-block__name">{template.name}</span>
-        {instance.note && (
-          <span className="instance-block__note" aria-label="has note"><Icon name="notebook-pen" size={12} /></span>
-        )}
-      </div>
-      {shownDuration > SLOT && (
-        <div className="instance-block__time">
-          {format(shownStart)}–{format(add(shownStart, shownDuration))}
+      {/* Icon in its own column beside the name and time, so the text lines up
+          under itself. It grows with the block, as the type does. */}
+      <div className="instance-block__head">
+        <span className="instance-block__icon">
+          <Icon name={template.icon} size={weight === 'sm' ? 14 : weight === 'md' ? 18 : 22} />
+        </span>
+        <div className="instance-block__text">
+          <div className="instance-block__title">
+            <span className="instance-block__name">{template.name}</span>
+            {instance.note && (
+              <span className="instance-block__note" aria-label="has note"><Icon name="notebook-pen" size={12} /></span>
+            )}
+          </div>
+          {shownDuration > SLOT && (
+            <div className="instance-block__time">
+              {format(shownStart)}–{format(add(shownStart, shownDuration))}
+            </div>
+          )}
         </div>
-      )}
+      </div>
       {draggable && (
         <>
           <div
