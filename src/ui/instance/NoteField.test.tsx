@@ -1,6 +1,6 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import { seedIfEmpty } from '@/data/seed'
@@ -14,6 +14,13 @@ beforeEach(async () => {
   await db.open()
   await seedIfEmpty()
   instance = (await db.instances.toArray())[0]!
+})
+
+// A panel closed mid-edit saves its note on unmount. Unmount here and let that
+// write land, or it hits the database the next test is busy resetting.
+afterEach(async () => {
+  cleanup()
+  await new Promise((r) => setTimeout(r, 20))
 })
 
 const stored = async () => (await db.instances.get(instance.id))!

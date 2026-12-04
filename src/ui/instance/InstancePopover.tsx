@@ -1,4 +1,4 @@
-import { NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
+import { Maximize2, Minimize2, NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
 import { useState, type CSSProperties } from 'react'
 import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
@@ -28,11 +28,14 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
   const end = add(instance.startMin, instance.durationMin)
   const panelDrag = usePanelDrag()
   const [editingNote, setEditingNote] = useState(false)
+  // The larger view: a wide panel where the note and the whole playbook read
+  // without scrolling inside a box.
+  const [expanded, setExpanded] = useState(false)
   const noteLabel = instance.note ? 'Edit note' : 'Add note'
 
   return (
     <div
-      className="popover popover--instance"
+      className={`popover popover--instance${expanded ? ' popover--expanded' : ''}`}
       role="dialog"
       aria-label={`${template.name} options`}
       onPointerDown={panelDrag.onPointerDown}
@@ -60,12 +63,21 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
           </button>
         )}
 
-        {template.playbook && <Playbook text={template.playbook} />}
+        {template.playbook && (
+          <Playbook text={template.playbook} onExpand={expanded ? undefined : () => setExpanded(true)} />
+        )}
       </div>
 
       <div className="panel__rail" role="toolbar" aria-label="Block actions" aria-orientation="vertical">
         <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>
           <X size={18} />
+        </button>
+        <button
+          type="button" className="rail__btn" aria-label={expanded ? 'Smaller view' : 'Larger view'}
+          data-tip={expanded ? 'Smaller view' : 'Larger view'} aria-pressed={expanded}
+          onClick={() => setExpanded(!expanded)}
+        >
+          {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
         </button>
         <button
           type="button" className="rail__btn" aria-label={noteLabel} data-tip={noteLabel}

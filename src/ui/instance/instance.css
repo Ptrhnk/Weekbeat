@@ -100,10 +100,29 @@
   display: flex; align-items: center; gap: 8px;
   margin: 0 0 6px; font-size: 1em; font-weight: 600;
 }
-.playbook__text {
-  max-height: 280px; overflow-y: auto;
-  color: color-mix(in oklab, var(--fg) 88%, var(--muted));
+.playbook__text { color: color-mix(in oklab, var(--fg) 88%, var(--muted)); }
+/* Phone sheet: a long playbook scrolls in place. */
+.playbook__body { max-height: 280px; overflow-y: auto; }
+/* Desktop panel: cut off instead, and the click opens the larger view. */
+.playbook__body--clip { max-height: 240px; overflow: hidden; }
+.playbook__body--cut {
+  cursor: zoom-in;
+  mask-image: linear-gradient(#000 65%, transparent);
 }
+.playbook__more {
+  margin-top: 4px; padding: 4px 0; border: 0; background: none;
+  color: var(--accent); font: inherit; font-size: 14px; cursor: pointer;
+}
+.playbook__more:hover { background: none; text-decoration: underline; }
+
+/* The larger view: wide enough for the playbook to read like a page, with
+   lines held under ~75 characters. The whole content column scrolls. */
+/* Doubled class: .popover--instance below sets its own width at equal weight. */
+.popover--instance.popover--expanded { width: min(760px, 94vw); font-size: 16px; }
+.popover--expanded .panel__main { padding: 24px 28px 12px; }
+.popover--expanded .panel__main > * { max-width: 68ch; }
+.popover--expanded .playbook__body { max-height: none; overflow: visible; }
+.popover--expanded .note__text { max-height: none; }
 
 /* Shared look for formatted Claude text. */
 .rich { line-height: 1.45; overflow-wrap: anywhere; }

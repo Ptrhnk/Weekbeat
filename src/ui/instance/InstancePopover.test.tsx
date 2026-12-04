@@ -1,6 +1,6 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
@@ -23,6 +23,13 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   await seedIfEmpty()
+})
+
+// A panel closed mid-edit saves its note on unmount. Unmount here and let that
+// write land, or it hits the database the next test is busy resetting.
+afterEach(async () => {
+  cleanup()
+  await new Promise((r) => setTimeout(r, 20))
 })
 
 describe('InstancePopover', () => {
@@ -161,5 +168,39 @@ describe('InstancePopover note', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await userEvent.type(screen.getByLabelText('Note'), 'a{Enter}')
     expect(onClose).not.toHaveBeenCalled()
+  })
+})
+
+describe('InstancePopover larger view', () => {
+  const long = '## Level 1\n- Hot Ones\n- Shark Tank\n## Level 2\n- Graham Norton'
+
+  it('the rail button switches to the larger view and back', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={{ ...template, playbook: long }} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Larger view' }))
+    expect(screen.getByRole('dialog')).toHaveClass('popover--expanded')
+    await userEvent.click(screen.getByRole('button', { name: 'Smaller view' }))
+    expect(screen.getByRole('dialog')).not.toHaveClass('popover--expanded')
+  })
+
+  it('a click on a cut-off playbook opens the larger view', async () => {
+    const tall = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(600)
+    try {
+      const { instance, template } = await brusle()
+      render(<InstancePopover instance={instance} template={{ ...template, playbook: long }} onClose={() => {}} />)
+      await userEvent.click(screen.getByText('Hot Ones'))
+      expect(screen.getByRole('dialog')).toHaveClass('popover--expanded')
+      // In the larger view the whole playbook shows, so there is nothing more to open.
+      expect(screen.queryByRole('button', { name: 'Show the whole playbook' })).not.toBeInTheDocument()
+    } finally {
+      tall.mockRestore()
+    }
+  })
+
+  it('a playbook that fits does not react to clicks', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={{ ...template, playbook: long }} onClose={() => {}} />)
+    await userEvent.click(screen.getByText('Hot Ones'))
+    expect(screen.getByRole('dialog')).not.toHaveClass('popover--expanded')
   })
 })
