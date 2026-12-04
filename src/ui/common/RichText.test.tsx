@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest'
 import { RichText } from './RichText'
 
 describe('RichText', () => {
+  it('sizes headings by their markdown level', () => {
+    render(<RichText text={'# One\n\n## Two\n\n### Three\n\n###### Six'} />)
+    expect(screen.getByRole('heading', { name: 'One' })).toHaveClass('rich__h1')
+    expect(screen.getByRole('heading', { name: 'Two' })).toHaveClass('rich__h2')
+    expect(screen.getByRole('heading', { name: 'Three' })).toHaveClass('rich__h3')
+    expect(screen.getByRole('heading', { name: 'Six' })).toHaveClass('rich__h6')
+  })
+
   it('renders headings, bold, italics and code', () => {
     render(<RichText text={'## Level 1\nWatch **muted** and *pause*, use `2x`'} />)
     expect(screen.getByRole('heading', { name: 'Level 1' })).toBeInTheDocument()

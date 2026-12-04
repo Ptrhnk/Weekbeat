@@ -85,9 +85,11 @@ export function RichText({ text, className }: { text: string; className?: string
     <div className={className ?? 'rich'}>
       {blocks(text).map((b, i) => {
         if (b.kind === 'heading') {
-          // Claude's top-level "#" is still a section inside a small panel.
+          // The tag sits two levels down, because "#" is still a section
+          // inside a panel that has its own headings. The size follows the
+          // markdown level (rich__h1 to rich__h6), so it reads like markdown.
           const Tag = (`h${Math.min(6, b.level + 2)}`) as 'h3'
-          return <Tag key={i}>{inline(b.text, `h${i}`)}</Tag>
+          return <Tag key={i} className={`rich__h${Math.min(6, b.level)}`}>{inline(b.text, `h${i}`)}</Tag>
         }
         if (b.kind === 'p') {
           return (
