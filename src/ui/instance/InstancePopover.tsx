@@ -28,7 +28,7 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
 
   return (
     <div
-      className="popover"
+      className="popover popover--instance"
       role="dialog"
       aria-label={`${template.name} options`}
       onPointerDown={panelDrag.onPointerDown}

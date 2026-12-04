@@ -24,6 +24,10 @@
   max-width: min(440px, 92vw);
 }
 
+/* A block's panel holds its note, which can be a whole paragraph from Claude
+   plus links; at the 240px default it reads as a narrow column. */
+.popover--instance { width: min(380px, 92vw); }
+
 .popover__close {
   position: absolute;
   top: 6px;
