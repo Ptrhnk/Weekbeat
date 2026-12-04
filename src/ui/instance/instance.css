@@ -254,6 +254,12 @@
 /* Activity settings beside the card, in the same panel: settings on the left,
    the card on the right previewing the draft. */
 .popover--instance.popover--with-settings { width: min(820px, 96vw); }
+/* The panel is as tall as the settings column, so the card's playbook takes
+   whatever height is left instead of stopping at its usual cap and leaving
+   a blank band under the card. It scrolls (or fades, in the small card) past that. */
+.popover--with-settings .panel__main { display: flex; flex-direction: column; }
+.popover--with-settings .playbook { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.popover--with-settings .playbook__body { flex: 1 1 0; min-height: 160px; max-height: none; }
 .panel__settings {
   /* 340px of content: the six duration chips need 332 side by side. */
   flex: 0 0 372px; min-height: 0; overflow-y: auto;
