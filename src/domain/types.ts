@@ -67,4 +67,6 @@ export type Instance = Synced & {
   startMin: Min
   durationMin: number
   customDuration: boolean
+  /** Free text from the user or Claude: practice ideas, links. Absent when empty. */
+  note?: string
 }

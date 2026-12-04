@@ -40,6 +40,7 @@ export type RoutineFile = {
     startMin: number
     durationMin: number
     customDuration: boolean
+    note?: string
   }[]
 }
 
@@ -86,6 +87,7 @@ export function serializeRoutineFile(
       startMin: i.startMin,
       durationMin: i.durationMin,
       customDuration: i.customDuration,
+      ...(i.note ? { note: i.note } : {}),
     })),
   }
 }
@@ -155,6 +157,7 @@ export function parseRoutineFile(text: string): RoutineFile {
       startMin: Math.round(num(p.startMin, 0)),
       durationMin,
       customDuration: p.customDuration === true,
+      ...(typeof p.note === 'string' && p.note.trim() !== '' ? { note: p.note.trim() } : {}),
     }]
   })
 

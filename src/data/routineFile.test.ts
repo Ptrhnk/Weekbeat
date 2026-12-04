@@ -234,3 +234,44 @@ describe('importRoutineFile', () => {
     expect(result.placements).toBe(1)
   })
 })
+
+describe('block notes in the file', () => {
+  it('round-trips a placement note', async () => {
+    await seedIfEmpty()
+    const routine = (await db.routines.toArray()).find((r) => r.isActive)!
+    const noted = (await db.instances.toArray()).find((i) => i.routineId === routine.id)!
+    await repo.setInstanceNote(noted.id, 'scales\nhttps://ex.com/a__b')
+    const parsed = await roundTrip(routine.id)
+    const withNote = parsed.placements.filter((p) => 'note' in p)
+    expect(withNote).toHaveLength(1)
+    expect(withNote[0]!.note).toBe('scales\nhttps://ex.com/a__b')
+  })
+
+  it('ignores a non-string note', () => {
+    const text = JSON.stringify({
+      format: ROUTINE_FILE_FORMAT, version: 1, exportedAt: '',
+      routine: { name: 'Week' },
+      activities: [{ name: 'Run' }],
+      placements: [{ activity: 0, weekday: 1, startMin: 600, durationMin: 60, note: 42 }],
+    })
+    expect('note' in parseRoutineFile(text).placements[0]!).toBe(false)
+  })
+
+  it('import keeps notes', async () => {
+    const text = JSON.stringify({
+      format: ROUTINE_FILE_FORMAT, version: 1, exportedAt: '',
+      routine: { name: 'Week' },
+      activities: [{ name: 'Run' }],
+      placements: [
+        { activity: 0, weekday: 1, startMin: 600, durationMin: 60, note: 'https://ex.com' },
+        { activity: 0, weekday: 2, startMin: 600, durationMin: 60 },
+      ],
+    })
+    const { routine } = await repo.importRoutineFile(parseRoutineFile(text))
+    const notes = (await db.instances.toArray())
+      .filter((i) => i.routineId === routine.id)
+      .sort((a, b) => a.weekday - b.weekday)
+      .map((i) => i.note)
+    expect(notes).toEqual(['https://ex.com', undefined])
+  })
+})

@@ -661,6 +661,7 @@ export async function importRoutineFile(file: RoutineFile): Promise<RoutineImpor
       startMin: p.startMin as Min,
       durationMin: p.durationMin,
       customDuration: p.customDuration,
+      ...(p.note ? { note: p.note } : {}),
       ...touched({}),
       deletedAt: null,
     }))
@@ -894,6 +895,20 @@ export async function resetInstanceDuration(id: string): Promise<void> {
     durationMin: template.defaultDurationMin,
     customDuration: false,
   }))
+}
+
+/**
+ * Set or clear a block's note. Stored trimmed; an empty note removes the key
+ * rather than storing '', so "has a note" is a plain truthiness check. An
+ * unchanged note writes nothing, so reopening a note and leaving it does not
+ * dirty the row for sync.
+ */
+export async function setInstanceNote(id: string, note: string): Promise<void> {
+  const instance = await requireInstance(id)
+  const next = note.trim()
+  if (next === (instance.note ?? '')) return
+  // Dexie deletes a property that an update sets to undefined.
+  await db.instances.update(id, touched({ note: next === '' ? undefined : next }))
 }
 
 export async function deleteInstance(id: string): Promise<void> {

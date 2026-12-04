@@ -1028,3 +1028,46 @@ describe('followDeviceTimezone', () => {
     expect((await db.routines.get(gone.id))!.timezone).toBe('Europe/Lisbon')
   })
 })
+
+describe('setInstanceNote', () => {
+  async function placed() {
+    const { routine, template } = await fixture()
+    return repo.addInstance({ routineId: routine.id, templateId: template.id, weekday: 0, startMin: 600 as Min })
+  }
+
+  it('stores a trimmed note and marks the row dirty', async () => {
+    const instance = await placed()
+    await db.instances.update(instance.id, { dirty: false })
+    await repo.setInstanceNote(instance.id, '  scales in G \n')
+    const row = (await db.instances.get(instance.id))!
+    expect(row.note).toBe('scales in G')
+    expect(row.dirty).toBe(true)
+  })
+
+  it('removes the note when cleared', async () => {
+    const instance = await placed()
+    await repo.setInstanceNote(instance.id, 'x')
+    await repo.setInstanceNote(instance.id, '   ')
+    expect('note' in (await db.instances.get(instance.id))!).toBe(false)
+  })
+
+  it('leaves the row untouched when the note is unchanged', async () => {
+    const instance = await placed()
+    await repo.setInstanceNote(instance.id, 'x')
+    const before = (await db.instances.get(instance.id))!.updatedAt
+    await new Promise((r) => setTimeout(r, 5))
+    await repo.setInstanceNote(instance.id, 'x')
+    expect((await db.instances.get(instance.id))!.updatedAt).toBe(before)
+  })
+
+  it('throws for an unknown block', async () => {
+    await expect(repo.setInstanceNote('nope', 'x')).rejects.toThrow()
+  })
+
+  it('copies carry the note', async () => {
+    const instance = await placed()
+    await repo.setInstanceNote(instance.id, 'legs day')
+    const [copyId] = await repo.copyInstances([instance.id], 1, 0)
+    expect((await db.instances.get(copyId!))!.note).toBe('legs day')
+  })
+})
