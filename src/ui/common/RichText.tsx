@@ -1,0 +1,104 @@
+import type { ReactNode } from 'react'
+
+/**
+ * The small slice of markdown Claude's replies use: headings, bold, italics,
+ * inline code, bullet and numbered lists, paragraphs and links. Everything
+ * else shows as typed. React escapes all text, and only http(s) targets become
+ * links, so a pasted reply can never inject markup or a script URL.
+ */
+
+/** A markdown link "[label](https://…)" or a bare web address. */
+const LINK_RE = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>]+)/g
+/** Sentence punctuation right after a bare URL belongs to the sentence. */
+const TRAILING_RE = /[.,;:!?)\]]+$/
+const STYLE_RE = /\*\*([^*\n]+)\*\*|__([^_\n]+)__|`([^`\n]+)`|\*([^*\n]+)\*|(?<![\p{L}\p{N}])_([^_\n]+)_(?![\p{L}\p{N}])/gu
+
+/** Bold, italics and code inside a run of text that holds no links. */
+function styled(text: string, key: string): ReactNode[] {
+  const out: ReactNode[] = []
+  let at = 0
+  for (const m of text.matchAll(STYLE_RE)) {
+    out.push(text.slice(at, m.index))
+    const k = `${key}-${m.index}`
+    if (m[1] ?? m[2]) out.push(<strong key={k}>{m[1] ?? m[2]}</strong>)
+    else if (m[3]) out.push(<code key={k}>{m[3]}</code>)
+    else out.push(<em key={k}>{m[4] ?? m[5]}</em>)
+    at = m.index + m[0].length
+  }
+  out.push(text.slice(at))
+  return out
+}
+
+/** One line of text with its links and inline styles. */
+export function inline(line: string, key = 'i'): ReactNode[] {
+  const out: ReactNode[] = []
+  let at = 0
+  for (const m of line.matchAll(LINK_RE)) {
+    out.push(...styled(line.slice(at, m.index), `${key}-${at}`))
+    const k = `${key}-a${m.index}`
+    if (m[1] !== undefined) {
+      out.push(<a key={k} href={m[2]} target="_blank" rel="noreferrer">{m[1]}</a>)
+    } else {
+      const tail = TRAILING_RE.exec(m[3]!)?.[0] ?? ''
+      const url = m[3]!.slice(0, m[3]!.length - tail.length)
+      out.push(<a key={k} href={url} target="_blank" rel="noreferrer">{url}</a>, tail)
+    }
+    at = m.index + m[0].length
+  }
+  out.push(...styled(line.slice(at), `${key}-${at}`))
+  return out
+}
+
+const HEADING_RE = /^(#{1,6})\s+(.*)$/
+const BULLET_RE = /^\s*[-*•+]\s+(.*)$/
+const NUMBERED_RE = /^\s*\d+[.)]\s+(.*)$/
+
+type Block =
+  | { kind: 'heading'; level: number; text: string }
+  | { kind: 'ul' | 'ol'; items: string[] }
+  | { kind: 'p'; lines: string[] }
+
+function blocks(text: string): Block[] {
+  const out: Block[] = []
+  for (const line of text.split(/\r?\n/)) {
+    const last = out[out.length - 1]
+    if (line.trim() === '') { out.push({ kind: 'p', lines: [] }); continue }
+    const heading = HEADING_RE.exec(line)
+    if (heading) { out.push({ kind: 'heading', level: heading[1]!.length, text: heading[2]! }); continue }
+    const bullet = BULLET_RE.exec(line)
+    const numbered = bullet ? null : NUMBERED_RE.exec(line)
+    const item = bullet ?? numbered
+    if (item) {
+      const kind = bullet ? 'ul' : 'ol'
+      if (last?.kind === kind) last.items.push(item[1]!)
+      else out.push({ kind, items: [item[1]!] })
+      continue
+    }
+    if (last?.kind === 'p') last.lines.push(line)
+    else out.push({ kind: 'p', lines: [line] })
+  }
+  return out.filter((b) => b.kind !== 'p' || b.lines.length > 0)
+}
+
+export function RichText({ text, className }: { text: string; className?: string }) {
+  return (
+    <div className={className ?? 'rich'}>
+      {blocks(text).map((b, i) => {
+        if (b.kind === 'heading') {
+          // Claude's top-level "#" is still a section inside a small panel.
+          const Tag = (`h${Math.min(6, b.level + 2)}`) as 'h3'
+          return <Tag key={i}>{inline(b.text, `h${i}`)}</Tag>
+        }
+        if (b.kind === 'ul' || b.kind === 'ol') {
+          const List = b.kind
+          return <List key={i}>{b.items.map((item, j) => <li key={j}>{inline(item, `l${i}-${j}`)}</li>)}</List>
+        }
+        return (
+          <p key={i}>
+            {b.lines.flatMap((line, j) => (j === 0 ? inline(line, `p${i}-${j}`) : [<br key={`br${j}`} />, ...inline(line, `p${i}-${j}`)]))}
+          </p>
+        )
+      })}
+    </div>
+  )
+}
