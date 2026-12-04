@@ -15,6 +15,8 @@ A planner for the week you live over and over, not a calendar of one-off events.
    whole week as plain lines.
    Claude can put `Note:` lines under a block with ideas or links; they show up
    when you click that block.
+   New activities can carry an icon in brackets (`Cardio [heart-pulse]`); the
+   copied instructions list the icon names Claude may pick from.
 5. Copy Claude's reply, go back to **Routines** and click **Paste from Claude**.
    Check the summary and click **Create routine**.
 

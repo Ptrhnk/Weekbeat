@@ -18,7 +18,12 @@ import { ROUTINE_FILE_FORMAT, ROUTINE_FILE_VERSION, type RoutineFile } from './r
  */
 
 /** How activities the library lacks are dressed. Injected so this file stays free of UI code. */
-export type TextImportStyle = { iconFor: (name: string) => string; colors: readonly string[] }
+export type TextImportStyle = {
+  iconFor: (name: string) => string
+  colors: readonly string[]
+  /** Whether Claude's bracketed icon name is one the app can draw. */
+  isIcon: (name: string) => boolean
+}
 
 export type RoutineTextResult = {
   file: RoutineFile
@@ -65,6 +70,9 @@ const NOTE_RE = /^(?:[-•+*>]\s+|\d+[.)]\s+)?(?:(\*\*|__)notes?(?:\s*:\1|\1\s*:
 /** Optional separator before the name ("08:00 — Gym", "08:00: Gym"). A 12-hour
  *  "pm" after the range is refused, not read as part of the name. */
 const BLOCK_RE = /^(\d{1,2}):(\d{2})\s*[-–—]\s*(\d{1,2}):(\d{2})(?!\s*[ap]\.?m\b)(?:\s*[:|·—–-])?\s+(\S.*)$/i
+/** A trailing "[heart-pulse]" is the icon Claude picked. Only an icon-shaped
+ *  slug counts, so "Study [Math 2]" keeps its brackets as part of the name. */
+const ICON_SUFFIX_RE = /\s*\[([a-z0-9]+(?:-[a-z0-9]+)*)\]$/
 const TIME_LIKE_RE = /^\d{1,2}([:.]\d{2}|\s*(am|pm)\b)/i
 const TIME_RANGE_RE = /\d{1,2}[:.]\d{2}\s*[-–—]\s*\d{1,2}[:.]\d{2}/
 /** 05:00 — a block that starts and ends before this belongs to the night before
@@ -108,7 +116,9 @@ function commonDuration(durations: number[]): number {
   return [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]![0]
 }
 
-type Block = { key: string; name: string; weekday: Weekday; startMin: number; durationMin: number; note?: string }
+type Block = {
+  key: string; name: string; weekday: Weekday; startMin: number; durationMin: number; note?: string; icon?: string
+}
 
 export function parseRoutineText(text: string, library: Template[], style: TextImportStyle): RoutineTextResult {
   let name = ''
@@ -140,10 +150,14 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
     const start = match ? minutes(match[1]!, match[2]!, false) : null
     const end = match ? minutes(match[3]!, match[4]!, true) : null
     if (match && start !== null && end !== null && day !== null) {
-      const activity = match[5]!.trim()
+      const written = match[5]!.trim()
+      const iconMatch = ICON_SUFFIX_RE.exec(written)
+      const activity = iconMatch ? written.slice(0, iconMatch.index).trim() : written
+      const icon = iconMatch && style.isIcon(iconMatch[1]!) ? iconMatch[1]! : undefined
       lastBlock = {
         key: activityKey(activity),
         name: activity,
+        ...(icon ? { icon } : {}),
         weekday: day,
         startMin: start,
         durationMin: end > start ? end - start : end + 1440 - start,
@@ -188,7 +202,7 @@ export function parseRoutineText(text: string, library: Template[], style: TextI
     const color = freshColors[newActivities.length]!
     newActivities.push(activityName)
     return {
-      name: activityName, icon: style.iconFor(activityName), color,
+      name: activityName, icon: mine.find((b) => b.icon)?.icon ?? style.iconFor(activityName), color,
       defaultDurationMin: commonDuration(mine.map((b) => b.durationMin)), archived: false,
     }
   })

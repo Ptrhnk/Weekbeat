@@ -372,16 +372,44 @@ const KEYWORDS: { words: string[]; icon: string }[] = [
   { words: ['fire', 'streak'], icon: 'flame' },
 ]
 
+/** True for a name the icon set can render. */
+export function isIconName(name: string): boolean {
+  return name in ICON_MAP
+}
+
+/** A keyword matches a word as itself or with a plural "s". */
+const sameWord = (word: string, keyword: string) => word === keyword || word === `${keyword}s`
+
 /**
  * Suggest an icon for a typed activity name. Matches the whole text then the
  * last word against the keyword list (either as a prefix of the other), then
  * falls back to an icon whose own name the text prefixes. Null when nothing fits.
+ *
+ * Prefixes suit typing, where "cof" should already offer coffee. A finished
+ * name pasted from Claude needs `wholeWords`: there, prefixes turn "Cardio"
+ * into a car and "Skills" into skiing.
  */
-export function suggestIcon(text: string): string | null {
+export function suggestIcon(text: string, options: { wholeWords?: boolean } = {}): string | null {
   const q = text.trim().toLowerCase()
   if (!q) return null
   const tokens = q.split(/\s+/)
   const last = tokens[tokens.length - 1] ?? q
+
+  if (options.wholeWords) {
+    for (const entry of KEYWORDS) {
+      for (const w of entry.words) if (w.includes(' ') && q.includes(w)) return entry.icon
+    }
+    // Last word first: the activity is usually the noun at the end ("Morning
+    // run" is a run, not a sunrise).
+    const words = q.split(/[^\p{L}\p{N}]+/u).filter(Boolean).reverse()
+    for (const word of words) {
+      for (const entry of KEYWORDS) if (entry.words.some((w) => sameWord(word, w))) return entry.icon
+      for (const cat of ICON_CATEGORIES) {
+        for (const name of cat.icons) if (sameWord(word, name)) return name
+      }
+    }
+    return null
+  }
 
   for (const cand of [q, last]) {
     if (!cand) continue

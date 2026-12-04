@@ -4,7 +4,9 @@ import { seedIfEmpty } from './seed'
 import { formatRoutineText, parseRoutineText, type TextImportStyle } from './routineText'
 import type { Min, Routine, Template, Weekday } from '@/domain/types'
 
-const style: TextImportStyle = { iconFor: () => 'circle', colors: ['#111111', '#222222'] }
+const style: TextImportStyle = {
+  iconFor: () => 'circle', colors: ['#111111', '#222222'], isIcon: (n) => ['heart-pulse', 'guitar', 'run'].includes(n),
+}
 
 function template(name: string, extra: Partial<Template> = {}): Template {
   return {
@@ -264,5 +266,28 @@ describe('block notes', () => {
     const text = formatRoutineText(routine, library, [gym])
     expect(text).toContain('07:00-08:00 Gym\nNote: a\nNote: b')
     expect(notes(text)).toEqual(['a\nb'])
+  })
+})
+
+describe('icons in brackets', () => {
+  const parsed = (text: string) => parseRoutineText(text, library, style).file
+
+  it('uses a known icon for a new activity and keeps it out of the name', () => {
+    const file = parsed('Mon\n07:00-07:45 Cardio [heart-pulse]\n08:00-08:45 Cardio')
+    expect(file.activities).toHaveLength(1)
+    expect(file.activities[0]).toMatchObject({ name: 'Cardio', icon: 'heart-pulse' })
+  })
+
+  it('drops an unknown icon and falls back to the guess', () => {
+    expect(parsed('Mon\n07:00-07:45 Cardio [cardio-x]').activities[0]).toMatchObject({ name: 'Cardio', icon: 'circle' })
+  })
+
+  it('keeps the library icon for an activity that exists', () => {
+    const file = parsed('Mon\n07:00-08:00 Gym [run]')
+    expect(file.activities[0]).toMatchObject({ name: 'Gym', icon: 'dumbbell' })
+  })
+
+  it('leaves brackets that are not an icon slug in the name', () => {
+    expect(parsed('Mon\n07:00-08:00 Study [Math 2]').activities[0]!.name).toBe('Study [Math 2]')
   })
 })

@@ -12,6 +12,7 @@ import {
 } from '@/domain/routineSort'
 import { SEASON_LABELS, currentSeason, groupRoutinesBySeason } from '@/domain/season'
 import type { Instance, Routine, Template } from '@/domain/types'
+import { ICON_CATEGORIES } from '@/ui/icons/icons'
 import { PasteRoutineDialog } from './PasteRoutineDialog'
 import { RoutineTile } from './RoutineTile'
 import './routines.css'
@@ -73,7 +74,8 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
     const current = routine ? formatRoutineText(routine, live, instancesByRoutine.get(activeId) ?? NONE) : ''
     const activities = live.filter((t) => !t.archived).map((t) => t.name)
     try {
-      await navigator.clipboard.writeText(buildClaudeInstructions({ activities, current }))
+      const icons = ICON_CATEGORIES.flatMap((c) => c.icons)
+      await navigator.clipboard.writeText(buildClaudeInstructions({ activities, current, icons }))
       showToast('Copied — paste it into Claude')
     } catch {
       showToast("Couldn't copy to the clipboard")

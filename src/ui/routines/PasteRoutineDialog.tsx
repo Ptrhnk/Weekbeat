@@ -5,7 +5,7 @@ import * as repo from '@/data/repo'
 import type { RoutineImport } from '@/data/repo'
 import { parseRoutineText, type TextImportStyle } from '@/data/routineText'
 import type { Template } from '@/domain/types'
-import { defaultIcon, suggestIcon } from '@/ui/icons/icons'
+import { defaultIcon, isIconName, suggestIcon } from '@/ui/icons/icons'
 import { SWATCHES } from '@/ui/palette/TemplateEditor'
 import './routines.css'
 
@@ -17,7 +17,11 @@ export type PasteRoutineDialogProps = {
 }
 
 /** New activities get the icon the New Activity dialog would suggest for their name. */
-const STYLE: TextImportStyle = { iconFor: (name) => suggestIcon(name) ?? defaultIcon(), colors: SWATCHES }
+const STYLE: TextImportStyle = {
+  iconFor: (name) => suggestIcon(name, { wholeWords: true }) ?? defaultIcon(),
+  colors: SWATCHES,
+  isIcon: isIconName,
+}
 
 const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
