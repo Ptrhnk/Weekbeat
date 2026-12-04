@@ -73,11 +73,12 @@ describe('SyncControl', () => {
     expect(screen.getByRole('dialog', { name: 'Sign in to sync' })).toBeInTheDocument()
   })
 
-  it('names the signed-in account inline, with no dialog', () => {
+  it('names the signed-in account on the photo only, with no dialog', () => {
     render(<SyncControl state={state({
       session: { user: { email: 'me@example.com' } } as never,
     })} />)
-    expect(screen.getByText('me@example.com')).toBeInTheDocument()
+    expect(screen.queryByText('me@example.com')).not.toBeInTheDocument()
+    expect(screen.getByRole('img', { name: 'Synced as me@example.com' })).toHaveAttribute('data-tip', 'Synced as me@example.com')
     expect(screen.getByRole('button', { name: /sign out/i })).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })

@@ -7,12 +7,16 @@
   background: var(--line);
   border: 1px solid var(--line);
   font-size: 12px;
-  /* Soften the frame; overflow clips the corner cells to the rounded outline. */
+  /* Soften the frame; overflow clips the corner cells to the rounded outline.
+     clip, not hidden: hidden makes the grid its own scroll box, and the sticky
+     header would then stick to a box that never scrolls. */
   border-radius: var(--r-window); corner-shape: squircle;
-  overflow: hidden;
+  overflow: clip;
 }
 
+/* The weekday row stays in view while the week scrolls under it. */
 .week-grid__header {
+  position: sticky; top: 0; z-index: 30;
   background: var(--surface-2);
   color: var(--fg);
   padding: 6px 4px;
