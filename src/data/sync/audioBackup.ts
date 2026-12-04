@@ -72,6 +72,16 @@ export function setAudioRemote(next: { store: AudioStore; userId: string } | nul
   remote = next
 }
 
+/** The recording's audio if this computer has it. Never touches the network. */
+export async function localRecordingBlob(id: string): Promise<Blob | null> {
+  return (await db.audio.get(id))?.blob ?? null
+}
+
+/** Whether a recording missing here could be fetched from the backup. */
+export function canFetchRecordings(): boolean {
+  return remote !== null
+}
+
 /** The recording's audio: local, or fetched from Storage and kept. Null when
  *  it is neither here nor reachable. */
 export async function recordingBlob(id: string): Promise<Blob | null> {

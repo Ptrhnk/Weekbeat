@@ -50,3 +50,9 @@
 }
 .practice__input { font-size: 14px; line-height: 1.45; }
 .practice__hint { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+.recording__fetch {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 12px;
+  border: 1px solid var(--line); border-radius: 16px; background: var(--surface-3);
+  color: var(--fg); font: inherit; font-size: 13px; cursor: pointer;
+}
+.recording__fetch:disabled { opacity: 0.6; cursor: progress; }
