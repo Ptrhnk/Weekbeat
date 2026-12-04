@@ -38,8 +38,11 @@ export function ActivityEditor({ template: stored, routineId, onClose }: Activit
       if ((event.target as Element).closest('[data-editable]')) return
       closeRef.current()
     }
-    const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
-    return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
+    // Listen straight away. The editor opens on a click, so the press that
+    // opened it is already over. Deferring with setTimeout, as the panels used
+    // to, lost a quick click-away whenever the busy page ran the timer late.
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
   }, [])
 
   return createPortal(

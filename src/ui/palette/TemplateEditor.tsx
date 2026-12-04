@@ -227,8 +227,9 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
       if (el.closest('[data-editable]')) return
       onCloseRef.current()
     }
-    const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
-    return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
+    // Straight away, as in ActivityEditor: the opening press is already over.
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
   }, [docked])
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose

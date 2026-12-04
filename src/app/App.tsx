@@ -66,10 +66,11 @@ function Overlays({
       if (el.closest('[data-editable]')) return
       close()
     }
-    // Attach on the next tick so the click that opened the panel does not
-    // immediately close it.
-    const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
-    return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
+    // Listen straight away: the panel opens on a click, so the press that
+    // opened it is already over. Deferring to the next tick lost a quick
+    // click-away whenever a busy page ran that timer late.
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
   }, [editing.kind, close])
 
   if (editing.kind === 'instance') {

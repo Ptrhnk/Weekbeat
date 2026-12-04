@@ -8,6 +8,17 @@ test.beforeEach(async ({ page }) => {
   await expect(page.getByRole('columnheader', { name: 'Po' })).toBeVisible()
 })
 
+/** An instance's start as stored in IndexedDB, bypassing what the grid draws. */
+function storedStart(page: Page, id: string): Promise<number | null> {
+  return page.evaluate((id) => new Promise<number | null>((resolve) => {
+    const open = indexedDB.open('calendizer')
+    open.onsuccess = () => {
+      const get = open.result.transaction('instances').objectStore('instances').get(id)
+      get.onsuccess = () => { open.result.close(); resolve(get.result?.startMin ?? null) }
+    }
+  }), id)
+}
+
 async function dragTo(page: Page, source: string, target: string) {
   const from = page.locator(source)
   const to = page.locator(target)
@@ -33,6 +44,8 @@ test('Cmd-click builds a group and drags them together', async ({ page }) => {
   await expect(page.getByText('2 selected')).toBeVisible()
 
   const hygieneTopBefore = (await hygiene.boundingBox())!.y
+  const hid = await hygiene.getAttribute('data-instance-id')
+  const storedBefore = await storedStart(page, hid!)
   const wid = await wake.getAttribute('data-instance-id')
   // Drag the wake block down; the hygiene block, selected with it, must follow.
   await dragTo(page, `[data-instance-id="${wid}"]`, '[data-testid="day-column-0"] [data-slot-start="780"]')
@@ -40,6 +53,11 @@ test('Cmd-click builds a group and drags them together', async ({ page }) => {
   await expect(async () => {
     expect((await hygiene.boundingBox())!.y).toBeGreaterThan(hygieneTopBefore)
   }).toPass()
+
+  // The grid draws the move the moment the drop lands, before the write has
+  // committed. Reloading straight away aborted that write and failed this test
+  // whenever the run was quick, so wait for the stored row first.
+  await expect.poll(() => storedStart(page, hid!)).toBeGreaterThan(storedBefore!)
 
   // The group move survives a reload.
   await page.reload()
@@ -207,9 +225,11 @@ test('template editor saves the name on Save', async ({ page }) => {
 test('a click away abandons the edit rather than applying it', async ({ page }) => {
   await page.locator('[data-testid^="template-card-"]', { hasText: 'Piano' }).click()
   await page.getByLabel('Name').fill('Pianko')
-  // Click away on empty grid space — not another editable — closes the panel.
-  // 17:00 on Friday, an empty slot between Serralves and the evening workout.
-  await page.getByTestId('day-column-4').click({ position: { x: 4, y: 530 } })
+  // Click away on empty space — not another editable — closes the panel. The
+  // editor is a wide centred modal, so press below the activity list, clear
+  // of it, rather than on a grid slot it may cover.
+  const viewport = page.viewportSize()!
+  await page.mouse.click(100, viewport.height - 20)
 
   await expect(page.getByRole('dialog')).toHaveCount(0)
   await expect(page.locator('[data-testid^="template-card-"]', { hasText: 'Piano' })).toHaveCount(1)
