@@ -118,14 +118,17 @@
 .instance-block::before {
   content: '';
   position: absolute;
-  /* Flush with the fill's left edge and clipped by the block's rounded corners
-     (overflow: hidden), so it tapers at both ends into the same crescent as
-     the activity's card in the palette. The taper also keeps two blocks
-     stacked in a column from reading as one unbroken line down the week. */
-  left: 0;
-  top: 0;
-  bottom: 0;
+  /* Held 3px off the fill's edge on every side, so the stripe sits inside the
+     block rather than forming its edge. Flush, it read as a border — and two
+     blocks stacked in a column made one unbroken line down the week. */
+  left: 3px;
+  top: 3px;
+  bottom: 3px;
   width: 4px;
+  /* Left corners curved as if the stripe were clipped by a rounded card, the
+     same crescent as the palette card's edge: elliptical (4px across, 7px
+     down) so the ends taper instead of capping as a semicircle. */
+  border-radius: 4px 0 0 4px / 7px 0 0 7px;
   background: var(--c);
   pointer-events: none;
 }
