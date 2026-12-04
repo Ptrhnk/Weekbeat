@@ -316,6 +316,22 @@ describe('Copy for Claude', () => {
     await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/copied/i))
   })
 
+  it('copies only the part chosen in the switch, and remembers it', async () => {
+    localStorage.clear()
+    const { unmount } = renderOverview()
+    await userEvent.click(screen.getByRole('button', { name: 'Routine' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Copy for Claude' }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const copied = writeText.mock.calls[0]![0] as string
+    expect(copied).toContain(`Routine: ${active.name}`)
+    expect(copied).not.toContain('Rules for that answer')
+    await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/copied routine/i))
+    unmount()
+
+    renderOverview()
+    expect(screen.getByRole('button', { name: 'Routine' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
   it('survives a clipboard the browser refuses', async () => {
     writeText.mockRejectedValue(new Error('denied'))
     renderOverview()

@@ -28,3 +28,26 @@ describe('icons in the instructions', () => {
     expect(text).toContain('dumbbell, guitar')
   })
 })
+
+describe('copying only part', () => {
+  const input = { activities: ['Gym'], current: 'Routine: Summer\nMon\n07:00-08:00 Gym', icons: ['dumbbell'] }
+
+  it('rules leave the routine out', () => {
+    const text = buildClaudeInstructions(input, 'rules')
+    expect(text).toContain('Rules for that answer')
+    expect(text).toContain('My activities: Gym')
+    expect(text).not.toContain('Routine: Summer')
+  })
+
+  it('routine is just the week, labelled', () => {
+    const text = buildClaudeInstructions(input, 'routine')
+    expect(text).toContain('Routine: Summer\nMon\n07:00-08:00 Gym')
+    expect(text).not.toContain('Rules for that answer')
+  })
+
+  it('both is the default', () => {
+    expect(buildClaudeInstructions(input)).toBe(buildClaudeInstructions(input, 'both'))
+    expect(buildClaudeInstructions(input)).toContain('Rules for that answer')
+    expect(buildClaudeInstructions(input)).toContain('Routine: Summer')
+  })
+})

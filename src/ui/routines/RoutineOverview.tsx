@@ -4,7 +4,7 @@ import { useUi } from '@/app/store'
 import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
 import * as repo from '@/data/repo'
-import { buildClaudeInstructions } from '@/data/claudeInstructions'
+import { COPY_PARTS, buildClaudeInstructions, isCopyPart, type CopyPart } from '@/data/claudeInstructions'
 import { RoutineFileError, parseRoutineFile } from '@/data/routineFile'
 import { formatRoutineText } from '@/data/routineText'
 import {
@@ -18,6 +18,9 @@ import { RoutineTile } from './RoutineTile'
 import './routines.css'
 
 const NONE: Instance[] = []
+
+const COPY_LABELS: Record<CopyPart, string> = { rules: 'Rules', routine: 'Routine', both: 'Both' }
+const COPIED: Record<CopyPart, string> = { rules: 'rules', routine: 'routine', both: 'rules and routine' }
 
 export type RoutineOverviewProps = {
   routines: Routine[]
@@ -40,6 +43,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   const season = currentSeason()
   const showToast = useUi((s) => s.showToast)
   const [pasting, setPasting] = useState(false)
+  const [copyPart, setCopyPart] = usePersistentChoice<CopyPart>('calendizer:copyPart', 'both', isCopyPart)
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -66,8 +70,9 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
     }
   }
 
-  // Hands a Claude chat the format plus the week as it stands, so the plan it
-  // settles on can come back through Paste from Claude.
+  // Hands a Claude chat the format, the week as it stands, or both (the switch
+  // beside the button), so the plan it settles on can come back through Paste
+  // from Claude.
   async function copyForClaude() {
     const routine = routines.find((r) => r.id === activeId)
     const live = templates.filter((t) => t.deletedAt === null)
@@ -75,8 +80,8 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
     const activities = live.filter((t) => !t.archived).map((t) => t.name)
     try {
       const icons = ICON_CATEGORIES.flatMap((c) => c.icons)
-      await navigator.clipboard.writeText(buildClaudeInstructions({ activities, current, icons }))
-      showToast('Copied — paste it into Claude')
+      await navigator.clipboard.writeText(buildClaudeInstructions({ activities, current, icons }, copyPart))
+      showToast(`Copied ${COPIED[copyPart]} — paste it into Claude`)
     } catch {
       showToast("Couldn't copy to the clipboard")
     }
@@ -115,6 +120,19 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
           <button type="button" onClick={onNew}>+ New</button>
           <button type="button" onClick={() => fileInput.current?.click()}>Import</button>
           <button type="button" onClick={() => void copyForClaude()}>Copy for Claude</button>
+          <div className="routine-overview__sort" role="group" aria-label="What to copy">
+            {COPY_PARTS.map((part) => (
+              <button
+                key={part}
+                type="button"
+                className="routine-overview__sort-btn"
+                aria-pressed={copyPart === part}
+                onClick={() => setCopyPart(part)}
+              >
+                {COPY_LABELS[part]}
+              </button>
+            ))}
+          </div>
           <button type="button" onClick={() => setPasting(true)}>Paste from Claude</button>
           <input
             ref={fileInput}

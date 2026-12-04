@@ -7,10 +7,13 @@ A planner for the week you live over and over, not a calendar of one-off events.
 ## Plan your week with Claude
 
 1. Click the routine name at the top to open **Routines**.
-2. Click **Copy for Claude**. It copies instructions for Claude, your activity
-   names and the current routine.
-3. Paste that into a Claude chat, or into a Claude Project's instructions to
-   reuse it. Talk the week through.
+2. Pick what to copy with the switch next to **Copy for Claude**, then click it:
+   - **Rules**: instructions for Claude, your activity names and the icon list.
+     Put this in a Claude Project's instructions.
+   - **Routine**: only the current week. Paste it into a chat that already has
+     the rules, whenever you have changed the week in the app.
+   - **Both**: everything, for a fresh chat.
+3. Paste it into Claude and talk the week through.
 4. When you're happy with the plan, ask Claude to apply it. It replies with the
    whole week as plain lines.
    Claude can put `Note:` lines under a block with ideas or links; they show up

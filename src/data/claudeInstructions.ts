@@ -1,9 +1,25 @@
 /**
- * The text "Copy for Claude" puts on the clipboard: everything a Claude chat
- * needs to discuss this week and hand back a routine Weekbeat can paste in.
- * Meant to live in a Claude Project's instructions, so it is written to Claude.
+ * What "Copy for Claude" puts on the clipboard. `rules` is the format plus the
+ * activity and icon names: stable, so it suits a Claude Project's instructions.
+ * `routine` is only the week as it stands, for a chat that already has the
+ * rules. `both` hands a fresh chat everything at once.
  */
-export function buildClaudeInstructions(input: { activities: string[]; current: string; icons: string[] }): string {
+export type CopyPart = 'rules' | 'routine' | 'both'
+
+export const COPY_PARTS: readonly CopyPart[] = ['rules', 'routine', 'both']
+
+export const isCopyPart = (value: unknown): value is CopyPart =>
+  typeof value === 'string' && (COPY_PARTS as readonly string[]).includes(value)
+
+type Input = { activities: string[]; current: string; icons: string[] }
+
+export function buildClaudeInstructions(input: Input, part: CopyPart = 'both'): string {
+  if (part === 'routine') return `My current routine in Weekbeat:\n\n${input.current}\n`
+  const rules = rulesText(input)
+  return part === 'rules' ? rules : `${rules}\nCurrent routine:\n${input.current}\n`
+}
+
+function rulesText(input: Input): string {
   return `I plan my weekly routine in an app called Weekbeat. Let's talk it through freely. When I ask you to apply the plan, answer with the whole week in exactly this format, so I can paste it into the app:
 
 Routine: <a short name for this routine>
@@ -27,8 +43,5 @@ Rules for that answer:
 My activities: ${input.activities.join(', ') || '(none yet)'}
 
 Icons: ${input.icons.join(', ')}
-
-Current routine:
-${input.current}
 `
 }
