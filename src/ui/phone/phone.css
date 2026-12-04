@@ -70,7 +70,7 @@
 }
 
 .now-banner {
-  background: var(--surface-3); color: #fff; border-radius: 8px;
+  background: var(--surface-3); color: #fff; border-radius: var(--r-card); corner-shape: squircle;
   padding: 8px 10px; margin-bottom: 8px; font-size: 13px;
 }
 .now-banner__next { opacity: 0.75; font-size: 12px; }
@@ -83,7 +83,7 @@
   position: fixed; left: 0; right: 0; bottom: 0;
   max-height: 70vh; overflow: hidden;
   background: var(--surface); color: var(--fg);
-  border-top-left-radius: 14px; border-top-right-radius: 14px;
+  border-top-left-radius: var(--r-window); border-top-right-radius: var(--r-window); corner-shape: squircle;
   box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.4);
   padding: 12px 12px calc(12px + env(safe-area-inset-bottom));
   z-index: 30;

@@ -62,7 +62,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   align-items: center;
   gap: 6px;
   padding: 6px 8px 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--r-row); corner-shape: squircle;
   border: 1px solid transparent;
   /* The same tint-plus-rail the grid gives an instance. A column of twenty
      saturated fills shouted over the week it was there to serve, and the same
@@ -165,7 +165,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 
 .palette__new {
   padding: 6px 8px;
-  border-radius: 6px;
+  border-radius: var(--r-row); corner-shape: squircle;
   border: 1px dashed var(--line);
   background: none;
   color: var(--muted);

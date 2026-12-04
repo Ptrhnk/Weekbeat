@@ -17,6 +17,20 @@
   --muted: #9fb0d6;
   --danger: #f87171;
   --accent: #93b4ff;
+
+  /* Corner radii by surface, at the sizes macOS draws them: windows and
+     panels 16, cards 12, list rows 10, small blocks 8. Cards add
+     corner-shape: squircle for Apple's continuous curve. A squircle of the
+     same radius looks tighter than a circle, so --sq scales it up to match
+     where the browser draws squircles, and stays 1 where it does not. */
+  --sq: 1;
+  --r-window: calc(16px * var(--sq));
+  --r-card: calc(12px * var(--sq));
+  --r-row: calc(10px * var(--sq));
+  --r-block: calc(8px * var(--sq));
+}
+@supports (corner-shape: squircle) {
+  :root { --sq: 1.6; }
 }
 * { box-sizing: border-box; }
 

@@ -8,7 +8,7 @@
   border: 1px solid var(--line);
   font-size: 12px;
   /* Soften the frame; overflow clips the corner cells to the rounded outline. */
-  border-radius: 10px;
+  border-radius: var(--r-window); corner-shape: squircle;
   overflow: hidden;
 }
 
@@ -96,7 +96,7 @@
      background must be clipped to the padding box or it paints straight through
      the transparent border and no gutter appears at all. */
   border: 2px solid transparent;
-  border-radius: 8px;
+  border-radius: var(--r-block); corner-shape: squircle;
   /* Muted fill from the template colour; the rail is drawn by ::before below. */
   background: color-mix(in oklab, var(--c) 44%, var(--surface));
   background-clip: padding-box;
@@ -210,7 +210,7 @@
   right: 0;
   box-sizing: border-box;
   border: 2px dashed var(--accent);
-  border-radius: 8px;
+  border-radius: var(--r-block); corner-shape: squircle;
   background: rgba(147, 180, 255, 0.14);
   pointer-events: none;
   z-index: 3;

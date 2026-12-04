@@ -8,7 +8,7 @@
   background: var(--surface);
   color: var(--fg);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: var(--r-window); corner-shape: squircle;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   padding: 12px;
   font-size: 13px;
@@ -125,7 +125,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 52px;
   overflow: hidden;
-  border-radius: 12px;
   font-size: 15px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
@@ -137,7 +136,7 @@
 /* The block in miniature. The inset shadow follows the rounded corners, so
    its colour edge tapers like the stripe on the grid. */
 .panel__badge {
-  width: 46px; height: 46px; flex: none; border-radius: 12px;
+  width: 46px; height: 46px; flex: none; border-radius: var(--r-card); corner-shape: squircle;
   display: inline-flex; align-items: center; justify-content: center;
   background: color-mix(in oklab, var(--c) 44%, var(--surface));
   box-shadow: inset 4px 0 0 var(--c);
@@ -147,14 +146,14 @@
    playbook below, shared by every block of the activity, stays neutral. */
 .popover--instance .note { margin-bottom: 14px; }
 .popover--instance .note__text {
-  padding: 12px 14px; border-radius: 10px;
+  padding: 12px 14px; border-radius: var(--r-card); corner-shape: squircle;
   background: color-mix(in oklab, var(--c) 14%, var(--surface));
   border: 1px solid color-mix(in oklab, var(--c) 30%, transparent);
 }
 .popover--instance .note__edit { padding: 7px 12px; font-size: 14px; border-radius: 6px; }
 .panel__note-prompt {
   display: block; width: 100%; margin: 0 0 14px; padding: 12px 14px;
-  border: 1px dashed var(--line); border-radius: 10px; background: transparent;
+  border: 1px dashed var(--line); border-radius: var(--r-card); corner-shape: squircle; background: transparent;
   color: var(--muted); font: inherit; text-align: left; cursor: pointer;
 }
 .panel__note-prompt:hover { color: var(--fg); border-color: color-mix(in oklab, var(--c) 50%, var(--line)); }
