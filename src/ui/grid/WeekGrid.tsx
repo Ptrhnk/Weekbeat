@@ -23,6 +23,8 @@ export type WeekGridProps = {
   /** Empty-slot target while the New Activity modal is open; drawn as a growing outline. */
   pendingPlacement?: PendingPlacement | null
   selection?: string[]
+  /** Activities with practice log entries, so their sessions show the log icon. */
+  loggedTemplateIds?: Set<string>
   /** Shown in the empty corner over the time gutter (the undo and redo buttons). */
   corner?: ReactNode
   /** The move a drag is proposing; blocks are drawn shifted by it. */
@@ -34,7 +36,7 @@ export type WeekGridProps = {
 
 export function WeekGrid({
   routine, templates, instances, zebra = true, creating = false,
-  editingInstanceId, pulseTemplateId, pendingPlacement, selection, dragShift, corner,
+  editingInstanceId, pulseTemplateId, pendingPlacement, selection, dragShift, corner, loggedTemplateIds,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: WeekGridProps) {
   const templatesById = useMemo(
@@ -111,6 +113,7 @@ export function WeekGrid({
           weekday={weekday}
           instances={shown}
           templatesById={templatesById}
+          loggedTemplateIds={loggedTemplateIds}
           gridBounds={gridBounds}
           editingInstanceId={editingInstanceId}
           pulseTemplateId={pulseTemplateId}

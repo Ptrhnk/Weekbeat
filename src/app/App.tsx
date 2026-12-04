@@ -283,6 +283,10 @@ export function App() {
   // wakes the sync.
   const logEntries = useLiveQuery(() => db.logEntries.toArray(), [], [])
   const history = useHistory(ready && !loading, [instances, templates, routines, logEntries])
+  const loggedTemplateIds = useMemo(
+    () => new Set(logEntries.filter((e) => e.deletedAt === null).map((e) => e.templateId)),
+    [logEntries],
+  )
 
   // Opt-in Supabase sync (same change signal drives the debounced push).
   const syncState = useSync([instances, templates, routines, logEntries])
@@ -525,6 +529,7 @@ export function App() {
               onSelectInstance={selectInstance}
               onAdditiveSelectInstance={additiveSelectInstance}
               onRangeSelectInstance={rangeSelectInstance}
+              loggedTemplateIds={loggedTemplateIds}
               corner={
                 // Pressing them must not start a lasso on the grid underneath.
                 <div className="history-buttons" onPointerDown={(e) => e.stopPropagation()}>

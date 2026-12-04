@@ -1,4 +1,5 @@
 import { useDraggable } from '@dnd-kit/core'
+import { BookOpen, NotebookText } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import * as repo from '@/data/repo'
 import { SLOT, add, format } from '@/domain/time'
@@ -16,6 +17,8 @@ export type BlockProps = {
   bounds: Bounds
   lane: number
   lanes: number
+  /** The activity has practice log entries; marked with an icon like a note. */
+  hasLog?: boolean
   editing?: boolean
   pulsing?: boolean
   selected?: boolean
@@ -31,7 +34,7 @@ export type BlockProps = {
 }
 
 export function InstanceBlock({
-  instance, template, bounds, lane, lanes,
+  instance, template, bounds, lane, lanes, hasLog,
   editing, pulsing, selected, draggable = true, onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
@@ -194,6 +197,12 @@ export function InstanceBlock({
             <span className="instance-block__name">{template.name}</span>
             {instance.note && (
               <span className="instance-block__note" aria-label="has note"><Icon name="notebook-pen" size={12} /></span>
+            )}
+            {template.playbook && (
+              <span className="instance-block__note" aria-label="has playbook"><BookOpen size={12} /></span>
+            )}
+            {hasLog && (
+              <span className="instance-block__note" aria-label="has practice log"><NotebookText size={12} /></span>
             )}
           </div>
           {shownDuration > SLOT && (

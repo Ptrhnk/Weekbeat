@@ -13,6 +13,8 @@ export type DayColumnProps = {
   weekday: Weekday
   instances: Instance[]
   templatesById: Map<string, Template>
+  /** Activities with practice log entries, so their sessions show the log icon. */
+  loggedTemplateIds?: Set<string>
   /** Union bounds across the week, so all seven columns share one row grid. */
   gridBounds: Bounds
   editingInstanceId?: string
@@ -52,7 +54,7 @@ function SlotCell({
 }
 
 export function DayColumn({
-  routine, weekday, instances, templatesById, gridBounds,
+  routine, weekday, instances, templatesById, loggedTemplateIds, gridBounds,
   editingInstanceId, pulseTemplateId, pendingPlacement, selection, nowTop, isToday,
   onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
 }: DayColumnProps) {
@@ -100,6 +102,7 @@ export function DayColumn({
             bounds={gridBounds}
             lane={lane}
             lanes={lanes}
+            hasLog={loggedTemplateIds?.has(instance.templateId)}
             editing={editingInstanceId === instance.id}
             pulsing={pulseTemplateId != null && instance.templateId === pulseTemplateId}
             selected={selection?.includes(instance.id)}

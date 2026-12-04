@@ -21,13 +21,14 @@ beforeEach(async () => {
   template = (await db.templates.get(brusle.templateId))!
 })
 
-function Block({ instance }: { instance: Instance }) {
+function Block({ instance, activity = template, hasLog }: { instance: Instance; activity?: Template; hasLog?: boolean }) {
   return (
     <DndContext>
       <div style={{ position: 'relative' }}>
         <InstanceBlock
           instance={instance}
-          template={template}
+          template={activity}
+          hasLog={hasLog}
           bounds={{ start: routine.dayStart, end: routine.dayEnd }}
           lane={0}
           lanes={1}
@@ -95,5 +96,16 @@ describe('InstanceBlock note marker', () => {
     expect(screen.queryByLabelText('has note')).not.toBeInTheDocument()
     rerender(<Block instance={{ ...brusle, note: 'x' }} />)
     expect(screen.getByLabelText('has note')).toBeInTheDocument()
+  })
+})
+
+describe('InstanceBlock playbook and log markers', () => {
+  it('marks a session whose activity has a playbook or a practice log', () => {
+    const { rerender } = render(<Block instance={brusle} />)
+    expect(screen.queryByLabelText('has playbook')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('has practice log')).not.toBeInTheDocument()
+    rerender(<Block instance={brusle} activity={{ ...template, playbook: '## Level 1' }} hasLog />)
+    expect(screen.getByLabelText('has playbook')).toBeInTheDocument()
+    expect(screen.getByLabelText('has practice log')).toBeInTheDocument()
   })
 })
