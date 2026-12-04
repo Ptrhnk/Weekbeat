@@ -24,16 +24,6 @@
   max-width: min(440px, 92vw);
 }
 
-/* A block's panel holds its note, which can be a whole paragraph from Claude
-   plus links; at the 240px default it reads as a narrow column. */
-.popover--instance { width: min(400px, 92vw); font-size: 15px; }
-/* Its buttons were 12px labels in 4px padding: too small to read or hit
-   comfortably next to a paragraph of note text. */
-.popover--instance .popover__actions button,
-.popover--instance .note__edit {
-  padding: 7px 12px; font-size: 14px; border-radius: 6px;
-}
-
 /* Icon-only buttons without a border hover as a circle: square box, round
    corners, so the tint sits around the glyph rather than as a tile. */
 .popover__close {
@@ -103,45 +93,17 @@
   font: inherit; resize: vertical; cursor: text;
 }
 
-/* The panel's header repeats its block from the grid: the activity's muted
-   fill and the crescent colour edge, so the panel reads as that block opened. */
-.popover__block {
-  position: relative;
-  overflow: hidden;
-  margin: 0 28px 12px 0;
-  padding: 8px 10px 8px 16px;
-  border-radius: 8px;
-  background: color-mix(in oklab, var(--c) 44%, var(--surface));
-  color: #fff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35);
-  /* Icon in a left column spanning the title and the time. */
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.popover__block-icon { display: inline-flex; flex: none; }
-.popover__block-text { min-width: 0; }
-.popover__block::before {
-  content: '';
-  position: absolute;
-  left: 0; top: 0; bottom: 0;
-  width: 5px;
-  background: var(--c);
-}
-.popover__block .popover__title { font-size: 17px; gap: 8px; padding-right: 0; margin: 0 0 3px; }
-.popover__block .popover__meta { color: rgba(255, 255, 255, 0.82); margin: 0; }
-
 /* An activity's playbook in the block panel. Capped and scrollable so the
    block's own note and actions stay in view. */
-.playbook {
-  margin: 0 0 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--surface-2); cursor: auto; user-select: text;
-}
+.playbook { margin: 0 0 12px; cursor: auto; user-select: text; }
 .playbook__label {
-  margin: 0 0 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em;
-  text-transform: uppercase; color: var(--muted);
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 6px; font-size: 1em; font-weight: 600;
 }
-.playbook__text { max-height: 280px; overflow-y: auto; }
+.playbook__text {
+  max-height: 280px; overflow-y: auto;
+  color: color-mix(in oklab, var(--fg) 88%, var(--muted));
+}
 
 /* Shared look for formatted Claude text. */
 .rich { line-height: 1.45; overflow-wrap: anywhere; }
@@ -153,3 +115,62 @@
 .rich li { margin: 0 0 3px; }
 .rich code { padding: 0 3px; border-radius: 3px; background: var(--surface-3); font-size: 0.92em; }
 .rich a { color: var(--accent); }
+
+/* A block's panel: content on the left, a slim rail of icon actions on the
+   right, so the actions stay put however long the note or playbook grows. */
+.popover--instance {
+  width: min(420px, 92vw);
+  max-height: 90vh;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 52px;
+  overflow: hidden;
+  border-radius: 12px;
+  font-size: 15px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+.panel__main { min-width: 0; overflow-y: auto; padding: 16px 16px 4px; }
+.panel__head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.panel__head-text { min-width: 0; }
+.panel__head .popover__title { font-size: 17px; padding-right: 0; margin: 0 0 2px; }
+.panel__head .popover__meta { margin: 0; }
+/* The block in miniature. The inset shadow follows the rounded corners, so
+   its colour edge tapers like the stripe on the grid. */
+.panel__badge {
+  width: 46px; height: 46px; flex: none; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in oklab, var(--c) 44%, var(--surface));
+  box-shadow: inset 4px 0 0 var(--c);
+  color: #fff;
+}
+/* The note is this block's own, so it carries the activity's colour; the
+   playbook below, shared by every block of the activity, stays neutral. */
+.popover--instance .note { margin-bottom: 14px; }
+.popover--instance .note__text {
+  padding: 12px 14px; border-radius: 10px;
+  background: color-mix(in oklab, var(--c) 14%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--c) 30%, transparent);
+}
+.popover--instance .note__edit { padding: 7px 12px; font-size: 14px; border-radius: 6px; }
+.panel__note-prompt {
+  display: block; width: 100%; margin: 0 0 14px; padding: 12px 14px;
+  border: 1px dashed var(--line); border-radius: 10px; background: transparent;
+  color: var(--muted); font: inherit; text-align: left; cursor: pointer;
+}
+.panel__note-prompt:hover { color: var(--fg); border-color: color-mix(in oklab, var(--c) 50%, var(--line)); }
+
+.panel__rail {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 10px 0; background: var(--surface-2); border-left: 1px solid var(--line-faint);
+  color: var(--muted); cursor: auto;
+}
+.rail__btn {
+  width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: inherit; cursor: pointer;
+}
+.rail__btn:hover, .rail__btn[aria-pressed='true'] { color: var(--fg); }
+.rail__btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Remove sits apart at the foot of the rail, away from the everyday actions. */
+.rail__btn--danger { margin-top: auto; }
+.rail__btn--danger:hover { color: #fecaca; background: rgba(248, 113, 113, 0.2); }

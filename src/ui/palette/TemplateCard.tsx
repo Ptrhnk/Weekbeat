@@ -99,7 +99,7 @@ export function TemplateCard({
       ].filter(Boolean).join(' ')}
       data-editable="template"
       data-testid={`template-card-${template.id}`}
-      title={compact ? template.name : undefined}
+      data-tip={compact ? template.name : undefined}
       style={{
         // The fill and rail are derived from this in CSS, exactly as a grid
         // block derives its own.

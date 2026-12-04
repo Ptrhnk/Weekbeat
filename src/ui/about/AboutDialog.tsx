@@ -90,7 +90,7 @@ export function AboutDialog({ onClose, tab: initialTab = 'about' }: AboutDialogP
             <dl className="about__facts">
               <dt>Build</dt>
               <dd>
-                <span title={new Date(__BUILD_TIME__).toISOString()}>{buildStamp()}</span>
+                <span data-tip={new Date(__BUILD_TIME__).toISOString()}>{buildStamp()}</span>
                 {' · '}
                 <code>{__BUILD_COMMIT__}</code>
               </dd>

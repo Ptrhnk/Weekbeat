@@ -479,6 +479,7 @@ export function App() {
               type="button"
               className="palette-seam__caret"
               aria-label={paletteCollapsed ? 'expand activity list' : 'collapse activity list'}
+              data-tip={paletteCollapsed ? 'Show activities' : 'Hide activities'}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => setPaletteCollapsed(!paletteCollapsed)}
             >
@@ -528,7 +529,7 @@ export function App() {
         type="button"
         className="settings-fab"
         aria-label="Routine settings"
-        title="Routine settings"
+        data-tip="Routine settings"
         onClick={() => open({ kind: 'routine-settings' })}
       >
         <Settings size={17} />

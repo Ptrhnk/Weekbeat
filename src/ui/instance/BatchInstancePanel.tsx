@@ -34,7 +34,7 @@ export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInsta
       style={panelDrag.style}
       data-editable="panel"
     >
-      <button type="button" className="popover__close" aria-label="close" onClick={onClose}>×</button>
+      <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={onClose}>×</button>
 
       <p className="popover__title">{instanceIds.length} instances</p>
       <p className="popover__meta">Set the duration for all of them.</p>

@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { registerSW } from 'virtual:pwa-register'
 import { App } from './app/App'
 import { watchForUpdates } from './app/pwaUpdate'
+import { TooltipLayer } from './ui/common/Tooltip'
 import './index.css'
 
 watchForUpdates(registerSW)
@@ -17,5 +18,6 @@ window.addEventListener('beforeinstallprompt', (event) => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />
+    <TooltipLayer />
   </StrictMode>,
 )

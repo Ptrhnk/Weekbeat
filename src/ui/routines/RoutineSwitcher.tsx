@@ -30,15 +30,15 @@ export function RoutineSwitcher({ active, ordered, onOpenOverview, onOpenAbout, 
     <div className="routine-bar">
       {/* The mark is the way into About, where the build stamp lives — it used
           to sit in the bar, where it was noise for everyone but the deployer. */}
-      <button type="button" className="routine-bar__logo" aria-label="About Weekbeat" onClick={onOpenAbout}>
+      <button type="button" className="routine-bar__logo" aria-label="About Weekbeat" data-tip="About Weekbeat" onClick={onOpenAbout}>
         <img src="/logo.svg" alt="" width={22} height={22} />
       </button>
       {ordered.length > 1 && (
         <div className="routine-bar__steps">
-          <button type="button" aria-label="Previous routine" onClick={() => step(-1)}>
+          <button type="button" aria-label="Previous routine" data-tip="Previous routine" onClick={() => step(-1)}>
             <ChevronLeft size={14} />
           </button>
-          <button type="button" aria-label="Next routine" onClick={() => step(1)}>
+          <button type="button" aria-label="Next routine" data-tip="Next routine" onClick={() => step(1)}>
             <ChevronRight size={14} />
           </button>
         </div>

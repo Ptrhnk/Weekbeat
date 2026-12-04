@@ -90,6 +90,7 @@ export function SharingRow({ routine }: SharingRowProps) {
               <button
                 type="button"
                 aria-label={`copy ${link.label} link`}
+                data-tip="Copy link"
                 onClick={() => void copy(link)}
               >
                 {copied === link.key ? <Check size={14} /> : <Copy size={14} />}

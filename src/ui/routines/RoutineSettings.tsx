@@ -95,7 +95,7 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
       style={panelDrag.style}
       data-editable="panel"
     >
-      <button type="button" className="popover__close" aria-label="close" onClick={() => { saveName(); onClose() }}>×</button>
+      <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={() => { saveName(); onClose() }}>×</button>
 
       <div className="settings__tabs" role="tablist" aria-label="Routine settings">
         {(['routine', 'sharing'] as const).map((value) => (

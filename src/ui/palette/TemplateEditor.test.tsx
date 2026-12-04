@@ -124,7 +124,7 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     const tab = screen.getByRole('tab', { name: /sport/i })
     expect(tab).toHaveAttribute('aria-selected', 'true')
-    expect(tab).toHaveAttribute('title', 'Sport') // hover tooltip
+    expect(tab).toHaveAttribute('data-tip', 'Sport') // hover tooltip
     expect(screen.getByTestId('icon-category-label')).toHaveTextContent('Sport')
   })
 

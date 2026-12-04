@@ -13,10 +13,10 @@ export function SelectionBadge({ count, onClear, onEdit, onDelete }: SelectionBa
   return (
     <div className="selection-badge" role="status">
       <span>{count} selected</span>
-      <button type="button" className="selection-badge__icon" aria-label="edit selected" onClick={onEdit}>
+      <button type="button" className="selection-badge__icon" aria-label="edit selected" data-tip="Edit selected" onClick={onEdit}>
         <Icon name="pencil" size={16} />
       </button>
-      <button type="button" className="selection-badge__icon selection-badge__icon--danger" aria-label="remove selected" onClick={onDelete}>
+      <button type="button" className="selection-badge__icon selection-badge__icon--danger" aria-label="remove selected" data-tip="Remove selected" onClick={onDelete}>
         <Icon name="trash-2" size={16} />
       </button>
       <button type="button" onClick={onClear}>Clear</button>

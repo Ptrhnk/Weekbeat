@@ -1,0 +1,22 @@
+/* Light chip on the dark app, so it reads as a different layer than the panel
+   it points into. Fades and lifts 2px in; still under reduced motion. */
+.tooltip {
+  position: fixed;
+  z-index: 1000;
+  max-width: 240px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  background: #eef2ff;
+  color: #16223f;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+  animation: tooltip-in 120ms ease-out;
+}
+.tooltip--below { animation-name: tooltip-in-below; }
+@keyframes tooltip-in { from { opacity: 0; transform: translateY(2px); } }
+@keyframes tooltip-in-below { from { opacity: 0; transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .tooltip { animation: none; } }

@@ -99,14 +99,13 @@ describe('InstancePopover header', () => {
   it('shows the activity in its own colour, like its block on the grid', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
-    const header = screen.getByText('Brusle').closest('.popover__block') as HTMLElement
-    expect(header).not.toBeNull()
-    expect(header.style.getPropertyValue('--c')).toBe(template.color)
+    const panel = screen.getByRole('dialog')
+    expect(panel.style.getPropertyValue('--c')).toBe(template.color)
   })
 })
 
 describe('InstancePopover playbook', () => {
-  it("shows the activity's playbook, formatted, above the block's note", async () => {
+  it("shows the activity's playbook, formatted, below the block's own note", async () => {
     const { instance, template } = await brusle()
     render(
       <InstancePopover
@@ -119,13 +118,32 @@ describe('InstancePopover playbook', () => {
     expect(within(playbook).getByRole('heading', { name: 'Level 1' })).toBeInTheDocument()
     expect(within(playbook).getAllByRole('listitem')).toHaveLength(2)
     const note = screen.getByText('Tue: Hot Ones ep. 3')
-    expect(playbook.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(playbook.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 
   it('shows no playbook section when the activity has none', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     expect(screen.queryByRole('region', { name: 'Playbook' })).not.toBeInTheDocument()
+  })
+})
+
+describe('InstancePopover actions rail', () => {
+  it('holds the actions as icon buttons with tooltips', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    const rail = screen.getByRole('toolbar', { name: 'Block actions' })
+    for (const name of ['close', 'Add note', 'Repeat every day', 'Edit activity', 'Remove']) {
+      expect(within(rail).getByRole('button', { name })).toHaveAttribute('data-tip')
+    }
+  })
+
+  it('the empty-note prompt opens the note for writing', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Write a note for this block' }))
+    expect(screen.getByLabelText('Note')).toHaveFocus()
+    expect(screen.queryByRole('button', { name: 'Write a note for this block' })).not.toBeInTheDocument()
   })
 })
 

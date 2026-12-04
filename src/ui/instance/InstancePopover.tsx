@@ -1,3 +1,5 @@
+import { NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
+import { useState, type CSSProperties } from 'react'
 import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
@@ -18,14 +20,15 @@ export type InstancePopoverProps = {
 }
 
 /**
- * Lightweight info + destructive-action popover for a placed instance. On the
- * desktop an instance is fully editable by dragging (move) and by its resize
- * handles (duration), so this panel holds no move/duration controls — only the
- * read-only header, a duration reset, and remove.
+ * A placed block's panel. On the desktop a block is moved and resized on the
+ * grid itself, so this holds what the grid cannot show: the note, the
+ * activity's playbook, and a rail of actions on the right.
  */
 export function InstancePopover({ instance, template, onClose, onEditTemplate }: InstancePopoverProps) {
   const end = add(instance.startMin, instance.durationMin)
   const panelDrag = usePanelDrag()
+  const [editingNote, setEditingNote] = useState(false)
+  const noteLabel = instance.note ? 'Edit note' : 'Add note'
 
   return (
     <div
@@ -34,49 +37,70 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
       aria-label={`${template.name} options`}
       onPointerDown={panelDrag.onPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
-      style={panelDrag.style}
+      style={{ ...panelDrag.style, ['--c' as string]: template.color } as CSSProperties}
       data-editable="panel"
     >
-      <button type="button" className="popover__close" aria-label="close" onClick={onClose}>×</button>
-
-      {/* Icon and name are separate spans so getByText('Brusle') finds an element
-          that owns exactly that text. */}
-      {/* Drawn like the block it came from: same fill, same colour edge. */}
-      <div className="popover__block" style={{ ['--c' as string]: template.color }}>
-        <span className="popover__block-icon"><Icon name={template.icon} size={28} /></span>
-        <div className="popover__block-text">
-          <p className="popover__title"><span>{template.name}</span></p>
-          <p className="popover__meta">
-            {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
-          </p>
+      <div className="panel__main">
+        <div className="panel__head">
+          {/* The block in miniature: its fill and crescent edge around the icon. */}
+          <span className="panel__badge"><Icon name={template.icon} size={24} /></span>
+          <div className="panel__head-text">
+            {/* Own span so getByText('Brusle') finds an element holding exactly that. */}
+            <p className="popover__title"><span>{template.name}</span></p>
+            <p className="popover__meta">
+              {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
+            </p>
+          </div>
         </div>
+
+        <NoteField instance={instance} editing={editingNote} onEditingChange={setEditingNote} />
+        {!instance.note && !editingNote && (
+          <button type="button" className="panel__note-prompt" onClick={() => setEditingNote(true)}>
+            Write a note for this block
+          </button>
+        )}
+
+        {template.playbook && <Playbook text={template.playbook} />}
       </div>
 
-      {template.playbook && <Playbook text={template.playbook} />}
-
-      <NoteField instance={instance} />
-
-      <div className="popover__actions">
-        <button type="button" onClick={() => repo.repeatDaily(instance.id)}>
-          Repeat every day
+      <div className="panel__rail" role="toolbar" aria-label="Block actions" aria-orientation="vertical">
+        <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>
+          <X size={18} />
         </button>
-        <button type="button" onClick={() => onEditTemplate?.()}>
-          Edit activity
+        <button
+          type="button" className="rail__btn" aria-label={noteLabel} data-tip={noteLabel}
+          aria-pressed={editingNote} onClick={() => setEditingNote(true)}
+        >
+          <NotebookPen size={18} />
+        </button>
+        <button
+          type="button" className="rail__btn" aria-label="Repeat every day" data-tip="Repeat every day"
+          onClick={() => repo.repeatDaily(instance.id)}
+        >
+          <Repeat size={18} />
+        </button>
+        <button
+          type="button" className="rail__btn" aria-label="Edit activity" data-tip="Edit activity"
+          onClick={() => onEditTemplate?.()}
+        >
+          <SlidersHorizontal size={18} />
         </button>
         {instance.customDuration && (
-          <button type="button" onClick={() => repo.resetInstanceDuration(instance.id)}>
-            Reset duration
+          <button
+            type="button" className="rail__btn" aria-label="Reset duration" data-tip="Reset to the activity's length"
+            onClick={() => repo.resetInstanceDuration(instance.id)}
+          >
+            <TimerReset size={18} />
           </button>
         )}
         <button
-          type="button"
-          className="popover__danger"
+          type="button" className="rail__btn rail__btn--danger" aria-label="Remove" data-tip="Remove block"
           onClick={async () => {
             await repo.deleteInstance(instance.id)
             onClose()
           }}
         >
-          Remove
+          <Trash2 size={18} />
         </button>
       </div>
     </div>

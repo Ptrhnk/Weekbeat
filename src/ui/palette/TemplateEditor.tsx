@@ -72,9 +72,9 @@ export function DurationPicker({ value, onChange }: { value: number; onChange: (
       </div>
       {fineVisible && (
         <div className="duration-fine">
-          <button type="button" aria-label="decrease duration" onClick={() => onChange(Math.max(SLOT, value - SLOT))}>−</button>
+          <button type="button" aria-label="decrease duration" data-tip="30 min shorter" onClick={() => onChange(Math.max(SLOT, value - SLOT))}>−</button>
           <span>{formatDuration(value)}</span>
-          <button type="button" aria-label="increase duration" onClick={() => onChange(value + SLOT)}>+</button>
+          <button type="button" aria-label="increase duration" data-tip="30 min longer" onClick={() => onChange(value + SLOT)}>+</button>
         </div>
       )}
     </div>
@@ -107,7 +107,7 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
             key={cat.name}
             type="button"
             role="tab"
-            title={cat.name}
+            data-tip={cat.name}
             aria-label={`category ${cat.name}`}
             aria-selected={index === category}
             className={`icon-tab${index === category ? ' icon-tab--on' : ''}`}
@@ -124,6 +124,7 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
             key={icon}
             type="button"
             aria-label={`icon ${icon}`}
+            data-tip={icon.replace(/-/g, ' ')}
             aria-pressed={value === icon}
             className={`icon-grid__icon${value === icon ? ' icon-grid__icon--on' : ''}`}
             onClick={() => onPick(icon)}
@@ -287,7 +288,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
     >
       {/* Save and Discard both go dead on a clean draft, so the panel needs a
           way out that never does. */}
-      <button type="button" className="popover__close" aria-label="close" onClick={onClose}>×</button>
+      <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={onClose}>×</button>
 
       <div className="editor__identity">
         <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>

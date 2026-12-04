@@ -27,7 +27,7 @@ export function SyncControl({ state }: { state: SyncState }) {
 
     return (
       <div className="sync-control">
-        <span className="sync-control__ok" title={`Synced as ${who}`}>
+        <span className="sync-control__ok" data-tip={`Synced as ${who}`}>
           {avatar
             ? <img className="sync-control__avatar" src={avatar} alt="" width={20} height={20} />
             : <span className="sync-control__avatar sync-control__avatar--none" aria-hidden>

@@ -48,7 +48,7 @@ export function SignInDialog({ state, onClose }: SignInDialogProps) {
         aria-label="Sign in to sync"
         onPointerDown={(event) => event.stopPropagation()}
       >
-        <button type="button" className="popover__close" aria-label="close" onClick={onClose}>×</button>
+        <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={onClose}>×</button>
 
         <p className="popover__title">Sign in to sync</p>
         <p className="popover__meta">

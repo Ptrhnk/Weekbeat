@@ -51,6 +51,7 @@ export function RoutineTile({
         <button
           type="button"
           aria-label={`duplicate ${routine.name}`}
+          data-tip="Duplicate"
           onClick={(event) => {
             event.stopPropagation()
             void repo.duplicateRoutine(routine.id, `${routine.name} copy`)
@@ -62,6 +63,7 @@ export function RoutineTile({
           <button
             type="button"
             aria-label={`delete ${routine.name}`}
+            data-tip="Delete"
             onClick={(event) => {
               event.stopPropagation()
               // Deleting a routine takes its instances with it, and the tile is

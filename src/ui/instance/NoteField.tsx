@@ -39,13 +39,29 @@ export function NoteText({ text }: { text: string }) {
   )
 }
 
+type NoteFieldProps = {
+  instance: Instance
+  /** Set by a parent that owns the edit button (the desktop panel's rail).
+   *  Left out, the field shows its own Add/Edit note button. */
+  editing?: boolean
+  onEditingChange?: (editing: boolean) => void
+}
+
 /**
  * A block's note in the instance popover and phone sheet: read view with links,
  * or a textarea with Save and Discard while editing.
  */
-export function NoteField({ instance }: { instance: Instance }) {
-  const [editing, setEditing] = useState(false)
+export function NoteField({ instance, editing: controlled, onEditingChange }: NoteFieldProps) {
+  const [own, setOwn] = useState(false)
+  const editing = controlled ?? own
+  const setEditing = (next: boolean) => (onEditingChange ? onEditingChange(next) : setOwn(next))
   const [draft, setDraft] = useState(instance.note ?? '')
+  // Edit started from outside: begin from the stored note, as the own button does.
+  const [wasEditing, setWasEditing] = useState(editing)
+  if (editing !== wasEditing) {
+    setWasEditing(editing)
+    if (editing) setDraft(instance.note ?? '')
+  }
   // Unsaved text, if any. Closing the panel (click outside, ×) without pressing
   // Save or Discard still saves it: losing a long paste is worse than keeping
   // an edit the user forgot to confirm.
@@ -89,6 +105,10 @@ export function NoteField({ instance }: { instance: Instance }) {
         </div>
       </div>
     )
+  }
+
+  if (controlled !== undefined) {
+    return instance.note ? <div className="note"><NoteText text={instance.note} /></div> : null
   }
 
   return (

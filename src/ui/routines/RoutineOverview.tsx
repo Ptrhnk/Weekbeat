@@ -147,7 +147,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
               if (picked) void importFile(picked)
             }}
           />
-          <button type="button" aria-label="Close routines" onClick={onClose}>
+          <button type="button" aria-label="Close routines" data-tip="Close" onClick={onClose}>
             <X size={16} />
           </button>
         </header>
