@@ -220,6 +220,7 @@ function ActivityEditing({ template, routineId, when, panelRef, mainRef, onDone,
 }) {
   const draft = useTemplateDraft(template, onDone)
   const [lookOpen, setLookOpen] = useState(false)
+  const badgeRef = useRef<HTMLButtonElement>(null)
   const shown = draft.preview
 
   return (
@@ -235,7 +236,7 @@ function ActivityEditing({ template, routineId, when, panelRef, mainRef, onDone,
     >
       <div className="panel__column">
         <header className="panel__header">
-          <LookBadge icon={shown.icon} color={shown.color} open={lookOpen} onToggle={() => setLookOpen((v) => !v)} />
+          <LookBadge ref={badgeRef} icon={shown.icon} color={shown.color} open={lookOpen} onToggle={() => setLookOpen((v) => !v)} />
           <div className="panel__head-text">
             <input
               className="panel__name"
@@ -256,18 +257,20 @@ function ActivityEditing({ template, routineId, when, panelRef, mainRef, onDone,
             </>
           )}
         </header>
+        {lookOpen && (
+          <LookPanel
+            name={draft.name}
+            icon={draft.icon}
+            color={draft.color}
+            onIcon={draft.setIcon}
+            onColor={draft.setColor}
+            anchor={badgeRef}
+            onClose={() => setLookOpen(false)}
+          />
+        )}
+
         <div className="panel__body">
           <section className="panel__activity" aria-label="Activity settings">
-            {lookOpen && (
-              <LookPanel
-                name={draft.name}
-                icon={draft.icon}
-                color={draft.color}
-                onIcon={draft.setIcon}
-                onColor={draft.setColor}
-                onClose={() => setLookOpen(false)}
-              />
-            )}
             {draft.prompting ? (
               <div className="duration-prompt">
                 <DurationPrompt template={template} draft={draft} routineId={routineId} />

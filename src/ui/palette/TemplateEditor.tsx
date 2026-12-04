@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { Bold, Check, ChevronDown, Heading, Italic, Link, List, ListOrdered, Search, Sparkles, Table, Timer } from 'lucide-react'
-import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type Ref, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
@@ -169,9 +170,12 @@ type LookProps = {
 }
 
 /** The activity's badge, its icon on its colour as the block shows it. Pressing it opens the look panel. */
-export function LookBadge({ icon, color, open, onToggle }: { icon: string; color: string; open: boolean; onToggle: () => void }) {
+export function LookBadge({ icon, color, open, onToggle, ref }: {
+  icon: string; color: string; open: boolean; onToggle: () => void; ref?: Ref<HTMLButtonElement>
+}) {
   return (
     <button
+      ref={ref}
       type="button"
       className="look__badge"
       aria-label="Icon and colour"
@@ -193,8 +197,32 @@ export function LookBadge({ icon, color, open, onToggle }: { icon: string; color
  * colours. Icon and colour are picked once and rarely changed, so they wait
  * behind the badge instead of taking half the editor.
  */
-export function LookPanel({ name, icon, color, onIcon, onColor, onClose }: LookProps & { onClose: () => void }) {
+export function LookPanel({ name, icon, color, onIcon, onColor, onClose, anchor }: LookProps & {
+  onClose: () => void
+  /** The badge it opens from: the panel floats just under it. */
+  anchor: RefObject<HTMLElement | null>
+}) {
   const [query, setQuery] = useState('')
+  const [place, setPlace] = useState<{ top: number; left: number; maxHeight: number } | null>(null)
+
+  // Floats over everything, in <body>, so no panel's overflow clips it and it
+  // never adds to a panel's height. Kept under the badge and inside the window.
+  useLayoutEffect(() => {
+    function measure() {
+      const r = anchor.current?.getBoundingClientRect()
+      if (!r) return
+      const top = r.bottom + 8
+      const left = Math.max(8, Math.min(r.left, window.innerWidth - 348))
+      setPlace({ top, left, maxHeight: Math.max(160, window.innerHeight - top - 12) })
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    window.addEventListener('scroll', measure, true)
+    return () => {
+      window.removeEventListener('resize', measure)
+      window.removeEventListener('scroll', measure, true)
+    }
+  }, [anchor])
   const panelRef = useRef<HTMLDivElement>(null)
   const suggested = suggestIcons(name)
   const results = searchIcons(query)
@@ -212,15 +240,23 @@ export function LookPanel({ name, icon, color, onIcon, onColor, onClose }: LookP
     return () => document.removeEventListener('pointerdown', onDown)
   }, [])
 
-  return (
+  return createPortal(
     <div
       ref={panelRef}
       className="look__pop"
       role="dialog"
       aria-label="Icon and colour"
-      // Escape folds the picker away and stops there: App's Escape would
-      // close the whole editor.
-      onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }}
+      // Inside the editor as far as click-away goes, though it lives in <body>.
+      data-editable="panel"
+      style={place ?? { visibility: 'hidden' }}
+      // React passes events up through the portal to the editor. Escape folds
+      // the picker and stops (App's Escape would close the editor); Enter in the
+      // search must not save the activity; a press must not drag the panel.
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') { e.stopPropagation(); onClose() }
+        if (e.key === 'Enter') e.stopPropagation()
+      }}
+      onPointerDown={(e) => e.stopPropagation()}
     >
       {suggested.length > 0 && (
         <>
@@ -252,18 +288,20 @@ export function LookPanel({ name, icon, color, onIcon, onColor, onClose }: LookP
       )}
       <hr className="look__rule" />
       <Swatches value={color} onPick={onColor} dots />
-    </div>
+    </div>,
+    document.body,
   )
 }
 
-/** Badge and panel together, the panel opening under the badge's row. */
+/** Badge and its floating panel together. */
 function LookPicker(props: LookProps) {
   const [open, setOpen] = useState(false)
+  const badgeRef = useRef<HTMLButtonElement>(null)
   return (
-    <div className="look">
-      <LookBadge icon={props.icon} color={props.color} open={open} onToggle={() => setOpen((v) => !v)} />
-      {open && <LookPanel {...props} onClose={() => setOpen(false)} />}
-    </div>
+    <>
+      <LookBadge ref={badgeRef} icon={props.icon} color={props.color} open={open} onToggle={() => setOpen((v) => !v)} />
+      {open && <LookPanel {...props} anchor={badgeRef} onClose={() => setOpen(false)} />}
+    </>
   )
 }
 

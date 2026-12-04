@@ -298,7 +298,6 @@
   flex: 1 1 0; min-width: 0; padding: 16px 18px; overflow-y: auto;
   display: flex; flex-direction: column; border-right: 1px solid var(--line-faint);
 }
-.panel__activity .look__pop { margin-bottom: 14px; }
 .panel__activity .editor__playbook { flex: 1; min-height: 0; margin: 0; }
 .panel__activity .playbook-field { flex: 1; min-height: 0; }
 .panel__activity .playbook-field textarea { flex: 1; resize: none; }
