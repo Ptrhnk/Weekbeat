@@ -490,6 +490,8 @@ export function App() {
             // Bottom gutter lives inside the scroll area, so it only appears once
             // the table is scrolled fully down — matching the 12px page top gutter.
             style={{ flex: 1, minWidth: 0, overflow: 'auto', paddingBottom: 12 }}
+            // A block's open panel holds this still and takes its wheel.
+            data-week-scroll
             onPointerDownCapture={() => {
               const ui = useUi.getState()
               emptyPress.current = { hadEditor: ui.editing.kind !== 'none', hadSelection: ui.selection.length > 0 }

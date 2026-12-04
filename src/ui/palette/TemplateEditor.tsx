@@ -8,6 +8,7 @@ import { affectedInstances, type PropagationMode } from '@/domain/propagation'
 import { SLOT } from '@/domain/time'
 import type { Min, Template, Weekday } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
+import { useContainWheel } from '@/ui/common/useContainWheel'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { ICON_CATEGORIES, Icon, defaultIcon, suggestIcon } from '@/ui/icons/icons'
 import { formatDuration } from './TemplateCard'
@@ -152,6 +153,8 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
   const [playbook, setPlaybook] = useState(template.playbook ?? '')
   const [prompting, setPrompting] = useState(false)
   const panelDrag = usePanelDrag()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useContainWheel(panelRef)
 
   // Counts span every routine, because the library is global.
   const placed = useLiveQuery(
@@ -283,6 +286,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
       aria-label="Edit template"
       onPointerDown={onPanelPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); save() } }}
+      ref={panelRef}
       style={panelDrag.style}
       data-editable="panel"
     >

@@ -1,9 +1,10 @@
 import { Maximize2, Minimize2, NotebookPen, Repeat, SlidersHorizontal, TimerReset, Trash2, X } from 'lucide-react'
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import * as repo from '@/data/repo'
 import { add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
+import { useContainWheel } from '@/ui/common/useContainWheel'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
@@ -27,6 +28,23 @@ export type InstancePopoverProps = {
 export function InstancePopover({ instance, template, onClose, onEditTemplate }: InstancePopoverProps) {
   const end = add(instance.startMin, instance.durationMin)
   const panelDrag = usePanelDrag()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useContainWheel(panelRef)
+  const mainRef = useRef<HTMLDivElement>(null)
+
+  // While the panel is open the week behind it stays put: a wheel over the
+  // week scrolls the panel's content instead, so a long playbook reads from
+  // wherever the pointer happens to be.
+  useEffect(() => {
+    function onWheel(event: WheelEvent) {
+      const target = event.target as Element | null
+      if (!target?.closest('[data-week-scroll]') || panelRef.current?.contains(target)) return
+      event.preventDefault()
+      if (mainRef.current) mainRef.current.scrollTop += event.deltaY
+    }
+    document.addEventListener('wheel', onWheel, { passive: false, capture: true })
+    return () => document.removeEventListener('wheel', onWheel, { capture: true })
+  }, [])
   const [editingNote, setEditingNote] = useState(false)
   // The larger view: a wide panel where the note and the whole playbook read
   // without scrolling inside a box.
@@ -41,12 +59,13 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
       className={`popover popover--instance${expanded ? ' popover--expanded' : ''}`}
       role="dialog"
       aria-label={`${template.name} options`}
+      ref={panelRef}
       onPointerDown={panelDrag.onPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
       style={{ ...panelDrag.style, ['--c' as string]: template.color } as CSSProperties}
       data-editable="panel"
     >
-      <div className="panel__main">
+      <div className="panel__main" ref={mainRef}>
         <div className="panel__head">
           {/* The block in miniature: its fill and crescent edge around the icon. */}
           <span className="panel__badge"><Icon name={template.icon} size={24} /></span>

@@ -249,3 +249,20 @@ describe('InstancePopover playbook saved from the panel', () => {
     await waitFor(async () => expect((await db.templates.get(template.id))!.playbook).toBe('Level 1'))
   })
 })
+
+describe('InstancePopover holds the week still', () => {
+  it('a wheel over the week while the panel is open scrolls the panel, not the week', async () => {
+    const { instance, template } = await brusle()
+    const { getByTestId } = render(
+      <>
+        <div data-week-scroll data-testid="week">week</div>
+        <InstancePopover instance={instance} template={template} onClose={() => {}} />
+      </>,
+    )
+    const main = document.querySelector('.panel__main') as HTMLElement
+    const event = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
+    getByTestId('week').dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+    expect(main.scrollTop).toBe(120)
+  })
+})

@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import * as repo from '@/data/repo'
 import { enterConfirms } from '@/ui/common/keys'
+import { useContainWheel } from '@/ui/common/useContainWheel'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { DurationPicker } from '@/ui/palette/TemplateEditor'
 import './instance.css'
@@ -17,6 +18,8 @@ export type BatchInstancePanelProps = {
 export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInstancePanelProps) {
   const [duration, setDuration] = useState(60)
   const panelDrag = usePanelDrag()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useContainWheel(panelRef)
 
   function applyDuration(min: number) {
     setDuration(min)
@@ -29,6 +32,7 @@ export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInsta
       className="popover popover--fit"
       role="dialog"
       aria-label="Edit instances"
+      ref={panelRef}
       onPointerDown={panelDrag.onPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); onClose() } }}
       style={panelDrag.style}

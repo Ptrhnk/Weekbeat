@@ -8,6 +8,7 @@ import { SEASON_LABELS, routineSeason, seasonOrder } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
 import { type Min, type Routine, type Season, type SuggesterMode } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
+import { useContainWheel } from '@/ui/common/useContainWheel'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { SharingRow } from './SharingRow'
 import { TimeStepper } from './TimeStepper'
@@ -38,6 +39,8 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
   const setShade = (next: Shade) => { setShadeState(next); applyShade(next) }
   const phone = usePhoneLayout()
   const panelDrag = usePanelDrag()
+  const panelRef = useRef<HTMLDivElement>(null)
+  useContainWheel(panelRef)
 
   function saveName() {
     if (name !== routine.name) repo.updateRoutine(routine.id, { name })
@@ -96,6 +99,7 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
       aria-label="Routine settings"
       onPointerDown={onPanelPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); saveName(); onClose() } }}
+      ref={panelRef}
       style={panelDrag.style}
       data-editable="panel"
     >
