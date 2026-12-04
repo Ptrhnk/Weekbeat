@@ -1,28 +1,41 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
 import type { Instance } from '@/domain/types'
 import './instance.css'
 
-const URL_RE = /(https?:\/\/[^\s<>]+)/g
-/** Sentence punctuation right after a URL belongs to the sentence, not the link. */
+/** A markdown link "[Playbook](https://…)" or a bare web address. Only
+ *  http(s) targets become links, so nothing else can be smuggled into an href. */
+const LINK_RE = /\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<>]+)/g
+/** Sentence punctuation right after a bare URL belongs to the sentence. */
 const TRAILING_RE = /[.,;:!?)\]]+$/
 
-/** A note as plain text, with every URL clickable. No markdown: what Claude
- *  wrote shows exactly as pasted. */
+function linked(line: string) {
+  const parts: ReactNode[] = []
+  let at = 0
+  for (const m of line.matchAll(LINK_RE)) {
+    parts.push(line.slice(at, m.index))
+    if (m[1] !== undefined) {
+      parts.push(<a key={m.index} href={m[2]} target="_blank" rel="noreferrer">{m[1]}</a>)
+    } else {
+      const tail = TRAILING_RE.exec(m[3]!)?.[0] ?? ''
+      const url = m[3]!.slice(0, m[3]!.length - tail.length)
+      parts.push(<a key={m.index} href={url} target="_blank" rel="noreferrer">{url}</a>, tail)
+    }
+    at = m.index + m[0].length
+  }
+  parts.push(line.slice(at))
+  return parts
+}
+
+/** A note as plain text, one row per line, with web links clickable. Markdown
+ *  links show their label; nothing else from markdown is rendered. */
 export function NoteText({ text }: { text: string }) {
   return (
-    <p className="note__text" data-no-drag>
-      {text.split(URL_RE).map((part, i) => {
-        if (i % 2 === 0) return part
-        const tail = TRAILING_RE.exec(part)?.[0] ?? ''
-        const url = part.slice(0, part.length - tail.length)
-        return (
-          <span key={i}>
-            <a href={url} target="_blank" rel="noreferrer">{url}</a>{tail}
-          </span>
-        )
-      })}
-    </p>
+    <div className="note__text" data-no-drag>
+      {text.split('\n').map((line, i) => (
+        <p className="note__line" key={i}>{line === '' ? '\u00a0' : linked(line)}</p>
+      ))}
+    </div>
   )
 }
 

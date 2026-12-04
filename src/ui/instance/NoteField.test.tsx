@@ -28,6 +28,26 @@ describe('NoteText', () => {
   })
 })
 
+describe('NoteText formatting', () => {
+  it('shows a markdown link as its label', () => {
+    const { container } = render(<NoteText text={'See [Playbook](https://claude.ai/artifact/35G) now'} />)
+    const link = screen.getByRole('link', { name: 'Playbook' })
+    expect(link).toHaveAttribute('href', 'https://claude.ai/artifact/35G')
+    expect(container.textContent).toBe('See Playbook now')
+  })
+
+  it('leaves a bracketed label without a web link as text', () => {
+    const { container } = render(<NoteText text={'[draft](notes.txt)'} />)
+    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(container.textContent).toBe('[draft](notes.txt)')
+  })
+
+  it('puts each line on its own row', () => {
+    const { container } = render(<NoteText text={'a\nb\n\nc'} />)
+    expect(container.querySelectorAll('.note__line')).toHaveLength(4)
+  })
+})
+
 describe('NoteText selection', () => {
   it('opts out of panel dragging', () => {
     const { container } = render(<NoteText text="x" />)

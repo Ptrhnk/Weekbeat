@@ -72,7 +72,11 @@
 .note__text {
   margin: 0; max-height: 180px; overflow-y: auto; align-self: stretch;
   white-space: pre-wrap; overflow-wrap: anywhere; cursor: text; user-select: text;
+  line-height: 1.45;
 }
+/* Each note line is usually its own thought from Claude, so give it air. */
+.note__line { margin: 0 0 6px; }
+.note__line:last-child { margin-bottom: 0; }
 .note__text a { color: var(--accent, inherit); }
 .note__edit {
   padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
