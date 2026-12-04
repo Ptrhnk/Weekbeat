@@ -213,11 +213,15 @@
 .playbook__input { font-size: 14px; line-height: 1.45; margin-bottom: 6px; }
 /* Low-key: most activities never need a playbook, so this must not compete
    with the note prompt above it. */
+/* The hover tint bleeds 8px past the content edge (negative margin, matching
+   padding), so the icon keeps its line with the content above yet does not
+   sit on the tint's edge. */
 .panel__playbook-add {
-  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 4px 0;
-  border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px -8px; padding: 6px 10px 6px 8px;
+  border: 0; border-radius: var(--r-row); corner-shape: squircle; background: none;
+  color: var(--muted); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
 }
-.panel__playbook-add:hover { color: var(--fg); background: none; }
+.panel__playbook-add:hover { color: var(--fg); }
 
 /* The everyday card floats where it was last dragged (usePanelDrag sets its
    transform); the larger view and activity settings are a centred modal over
