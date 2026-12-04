@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
@@ -102,6 +102,30 @@ describe('InstancePopover header', () => {
     const header = screen.getByText('Brusle').closest('.popover__block') as HTMLElement
     expect(header).not.toBeNull()
     expect(header.style.getPropertyValue('--c')).toBe(template.color)
+  })
+})
+
+describe('InstancePopover playbook', () => {
+  it("shows the activity's playbook, formatted, above the block's note", async () => {
+    const { instance, template } = await brusle()
+    render(
+      <InstancePopover
+        instance={{ ...instance, note: 'Tue: Hot Ones ep. 3' }}
+        template={{ ...template, playbook: '## Level 1\n- Hot Ones\n- Shark Tank' }}
+        onClose={() => {}}
+      />,
+    )
+    const playbook = screen.getByRole('region', { name: 'Playbook' })
+    expect(within(playbook).getByRole('heading', { name: 'Level 1' })).toBeInTheDocument()
+    expect(within(playbook).getAllByRole('listitem')).toHaveLength(2)
+    const note = screen.getByText('Tue: Hot Ones ep. 3')
+    expect(playbook.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows no playbook section when the activity has none', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    expect(screen.queryByRole('region', { name: 'Playbook' })).not.toBeInTheDocument()
   })
 })
 

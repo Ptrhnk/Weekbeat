@@ -148,6 +148,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
   const [icon, setIcon] = useState(template.icon)
   const [color, setColor] = useState(template.color)
   const [duration, setDuration] = useState(template.defaultDurationMin)
+  const [playbook, setPlaybook] = useState(template.playbook ?? '')
   const [prompting, setPrompting] = useState(false)
   const panelDrag = usePanelDrag()
 
@@ -168,7 +169,8 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
     name.trim() !== template.name ||
     icon !== template.icon ||
     color !== template.color ||
-    duration !== template.defaultDurationMin
+    duration !== template.defaultDurationMin ||
+    playbook.trim() !== (template.playbook ?? '')
 
   /**
    * Write the draft.
@@ -184,6 +186,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
     if (name.trim() !== '' && name.trim() !== template.name) patch.name = name.trim()
     if (icon !== template.icon) patch.icon = icon
     if (color !== template.color) patch.color = color
+    if (playbook.trim() !== (template.playbook ?? '')) patch.playbook = playbook
     if (Object.keys(patch).length > 0) void repo.updateTemplate(template.id, patch)
 
     if (duration !== template.defaultDurationMin) {
@@ -300,6 +303,18 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
       <IconChoices value={icon} onPick={setIcon} />
 
       <Swatches value={color} onPick={setColor} />
+
+      {/* Shown on every block of this activity. Pasted from Claude as-is;
+          headings, lists and links are formatted where it is shown. */}
+      <label className="editor__field editor__playbook">
+        Playbook
+        <textarea
+          rows={8}
+          value={playbook}
+          placeholder="Paste guidance from Claude: levels, steps, links…"
+          onChange={(e) => setPlaybook(e.target.value)}
+        />
+      </label>
 
       <div className="popover__actions">
         <button type="button" disabled={!dirty} onClick={onClose}>Discard</button>

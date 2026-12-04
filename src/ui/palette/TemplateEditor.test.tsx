@@ -371,3 +371,18 @@ describe('NewTemplateDialog colour', () => {
     expect(screen.getByLabelText(`colour ${SWATCHES[3]}`)).toHaveAttribute('aria-pressed', 'true')
   })
 })
+
+describe('TemplateEditor playbook', () => {
+  it('saves a pasted playbook on Save, and Enter adds a line instead of saving', async () => {
+    const template = await workout()
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+    const box = screen.getByLabelText('Playbook')
+    await userEvent.click(box)
+    await userEvent.paste('## Level 1\n- Hot Ones')
+    await userEvent.keyboard('{Enter}- Shark Tank')
+    expect(onClose).not.toHaveBeenCalled()
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))!.playbook).toBe('## Level 1\n- Hot Ones\n- Shark Tank'))
+  })
+})

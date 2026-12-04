@@ -6,6 +6,7 @@ import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
+import { Playbook } from './Playbook'
 import './instance.css'
 
 export type InstancePopoverProps = {
@@ -47,6 +48,8 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
           {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
         </p>
       </div>
+
+      {template.playbook && <Playbook text={template.playbook} />}
 
       <NoteField instance={instance} />
 

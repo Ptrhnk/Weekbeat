@@ -5,6 +5,7 @@ import { SLOT, add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Routine, type Template } from '@/domain/types'
 import { Icon } from '@/ui/icons/icons'
 import { NoteField } from '@/ui/instance/NoteField'
+import { Playbook } from '@/ui/instance/Playbook'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import './phone.css'
 
@@ -65,6 +66,8 @@ export function PhoneInstanceSheet({
       <p className="instance-sheet__meta">
         {WEEKDAY_LABELS[instance.weekday]} {format(instance.startMin)}–{format(end)} · {formatDuration(instance.durationMin)}
       </p>
+
+      {template.playbook && <Playbook text={template.playbook} />}
 
       <NoteField instance={instance} />
 

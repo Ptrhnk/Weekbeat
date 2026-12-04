@@ -296,3 +296,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 .palette__merge:hover { background: var(--surface-2); }
 .palette__delete { border-color: var(--danger); color: var(--danger); }
 .palette__batch { display: flex; flex-direction: column; gap: 6px; flex: none; }
+.editor__playbook textarea {
+  padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; resize: vertical;
+  background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13px; line-height: 1.4;
+}

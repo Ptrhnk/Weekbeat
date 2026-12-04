@@ -89,15 +89,15 @@ export function RichText({ text, className }: { text: string; className?: string
           const Tag = (`h${Math.min(6, b.level + 2)}`) as 'h3'
           return <Tag key={i}>{inline(b.text, `h${i}`)}</Tag>
         }
-        if (b.kind === 'ul' || b.kind === 'ol') {
-          const List = b.kind
-          return <List key={i}>{b.items.map((item, j) => <li key={j}>{inline(item, `l${i}-${j}`)}</li>)}</List>
+        if (b.kind === 'p') {
+          return (
+            <p key={i}>
+              {b.lines.flatMap((line, j) => (j === 0 ? inline(line, `p${i}-${j}`) : [<br key={`br${j}`} />, ...inline(line, `p${i}-${j}`)]))}
+            </p>
+          )
         }
-        return (
-          <p key={i}>
-            {b.lines.flatMap((line, j) => (j === 0 ? inline(line, `p${i}-${j}`) : [<br key={`br${j}`} />, ...inline(line, `p${i}-${j}`)]))}
-          </p>
-        )
+        const List = b.kind
+        return <List key={i}>{b.items.map((item, j) => <li key={j}>{inline(item, `l${i}-${j}`)}</li>)}</List>
       })}
     </div>
   )
