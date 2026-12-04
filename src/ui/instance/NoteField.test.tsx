@@ -36,20 +36,43 @@ describe('NoteText selection', () => {
 })
 
 describe('NoteField', () => {
-  it('adds a note', async () => {
+  const save = () => userEvent.click(screen.getByRole('button', { name: 'Save note' }))
+
+  it('adds a note on Save and goes back to reading it', async () => {
     render(<NoteField instance={instance} />)
     await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await userEvent.type(screen.getByLabelText('Note'), 'scales')
-    await userEvent.tab()
+    await save()
     await waitFor(async () => expect((await stored()).note).toBe('scales'))
+    expect(screen.queryByLabelText('Note')).not.toBeInTheDocument()
   })
 
-  it('stays in edit mode after blur, so the panel keeps its size', async () => {
+  it('Discard keeps the old note and saves nothing', async () => {
+    await repo.setInstanceNote(instance.id, 'old')
+    const { unmount } = render(<NoteField instance={await stored()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit note' }))
+    await userEvent.type(screen.getByLabelText('Note'), ' new')
+    await userEvent.click(screen.getByRole('button', { name: 'Discard note changes' }))
+    expect(screen.queryByLabelText('Note')).not.toBeInTheDocument()
+    unmount()
+    await new Promise((r) => setTimeout(r, 20))
+    expect((await stored()).note).toBe('old')
+  })
+
+  it('puts the cursor at the end, so typing or pasting appends', async () => {
+    await repo.setInstanceNote(instance.id, 'old')
+    render(<NoteField instance={await stored()} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit note' }))
+    await userEvent.keyboard(' new')
+    await save()
+    await waitFor(async () => expect((await stored()).note).toBe('old new'))
+  })
+
+  it('blur alone does not leave edit mode, so the panel keeps its size', async () => {
     render(<NoteField instance={instance} />)
     await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await userEvent.type(screen.getByLabelText('Note'), 'x')
     await userEvent.tab()
-    await waitFor(async () => expect((await stored()).note).toBe('x'))
     expect(screen.getByLabelText('Note')).toBeInTheDocument()
   })
 
@@ -65,7 +88,7 @@ describe('NoteField', () => {
     render(<NoteField instance={instance} />)
     await userEvent.click(screen.getByRole('button', { name: 'Add note' }))
     await userEvent.type(screen.getByLabelText('Note'), 'a{Enter}b')
-    await userEvent.tab()
+    await save()
     await waitFor(async () => expect((await stored()).note).toBe('a\nb'))
   })
 
@@ -74,7 +97,7 @@ describe('NoteField', () => {
     render(<NoteField instance={await stored()} />)
     await userEvent.click(screen.getByRole('button', { name: 'Edit note' }))
     await userEvent.clear(screen.getByLabelText('Note'))
-    await userEvent.tab()
+    await save()
     await waitFor(async () => expect('note' in (await stored())).toBe(false))
   })
 })

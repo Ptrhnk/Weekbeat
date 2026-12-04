@@ -78,8 +78,9 @@
   padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
   background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
 }
+.note__buttons { display: flex; gap: 6px; align-self: flex-end; }
 .note__input {
-  display: block; box-sizing: border-box; width: 100%; margin: 0 0 10px; padding: 6px 8px;
+  display: block; box-sizing: border-box; width: 100%; margin: 0; padding: 6px 8px;
   border: 1px solid var(--line); border-radius: 5px; background: var(--surface-2); color: var(--fg);
   font: inherit; resize: vertical; cursor: text;
 }

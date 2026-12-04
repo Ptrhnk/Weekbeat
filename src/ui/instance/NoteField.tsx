@@ -28,38 +28,53 @@ export function NoteText({ text }: { text: string }) {
 
 /**
  * A block's note in the instance popover and phone sheet: read view with links,
- * or a textarea once editing starts, until the panel closes.
+ * or a textarea with Save and Discard while editing.
  */
 export function NoteField({ instance }: { instance: Instance }) {
   const [editing, setEditing] = useState(false)
   const [draft, setDraft] = useState(instance.note ?? '')
-  // The panel unmounts on a click outside or ×, often before the textarea's blur
-  // reaches React. Saving on unmount too means typed text is never lost.
+  // Unsaved text, if any. Closing the panel (click outside, ×) without pressing
+  // Save or Discard still saves it: losing a long paste is worse than keeping
+  // an edit the user forgot to confirm.
   const pending = useRef<string | null>(null)
 
   useEffect(() => () => {
     if (pending.current !== null) void repo.setInstanceNote(instance.id, pending.current)
   }, [instance.id])
 
-  // Blur saves but stays in edit mode. Swapping back to the shorter read view
-  // would shrink the centred panel under the pointer, so the × or Remove the
-  // user was pressing (which caused the blur) moves away and the click misses.
   function save() {
-    if (pending.current !== null) void repo.setInstanceNote(instance.id, pending.current)
+    void repo.setInstanceNote(instance.id, draft)
     pending.current = null
+    setEditing(false)
   }
 
+  function discard() {
+    pending.current = null
+    setDraft(instance.note ?? '')
+    setEditing(false)
+  }
+
+  // Blur does nothing on purpose: leaving edit mode on blur shrinks the panel
+  // under the pointer, and the × or Remove that caused the blur misses.
   if (editing) {
     return (
-      <textarea
-        className="note__input"
-        aria-label="Note"
-        autoFocus
-        rows={5}
-        value={draft}
-        onChange={(e) => { setDraft(e.target.value); pending.current = e.target.value }}
-        onBlur={save}
-      />
+      <div className="note">
+        <textarea
+          className="note__input"
+          aria-label="Note"
+          autoFocus
+          rows={5}
+          // Browsers focus a textarea with the caret at the start; a pasted
+          // link belongs after what is already there.
+          onFocus={(e) => { const end = e.target.value.length; e.target.setSelectionRange(end, end) }}
+          value={draft}
+          onChange={(e) => { setDraft(e.target.value); pending.current = e.target.value }}
+        />
+        <div className="note__buttons">
+          <button type="button" className="note__edit" aria-label="Discard note changes" onClick={discard}>Discard</button>
+          <button type="button" className="note__edit" aria-label="Save note" onClick={save}>Save</button>
+        </div>
+      </div>
     )
   }
 
