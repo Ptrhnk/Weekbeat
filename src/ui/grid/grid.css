@@ -118,17 +118,14 @@
 .instance-block::before {
   content: '';
   position: absolute;
-  /* Held 3px off the fill's edge on every side, so the stripe sits inside the
-     block rather than forming its edge. Flush, it read as a border — and two
-     blocks stacked in a column made one unbroken line down the week. */
-  left: 3px;
-  top: 3px;
-  bottom: 3px;
+  /* Flush with the fill's left edge and clipped by the block's rounded corners
+     (overflow: hidden), so it tapers at both ends into the same crescent as
+     the activity's card in the palette. The taper also keeps two blocks
+     stacked in a column from reading as one unbroken line down the week. */
+  left: 0;
+  top: 0;
+  bottom: 0;
   width: 4px;
-  /* Left corners as round as they can be, right corners square. The browser
-     clamps a radius to what the box can carry, so 999px on a 4px-wide stripe
-     comes out as a semicircular cap rather than a pill. */
-  border-radius: 999px 0 0 999px;
   background: var(--c);
   pointer-events: none;
 }
