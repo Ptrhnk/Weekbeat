@@ -243,3 +243,24 @@ test('clicking another card switches the editor to it', async ({ page }) => {
   await page.locator('[data-testid^="template-card-"]', { hasText: 'Book' }).click()
   await expect(page.getByLabel('Name')).toHaveValue('Book')
 })
+
+test('the block card floats; its larger view opens centred over the week', async ({ page }) => {
+  await page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Hygiene' }).click()
+  const card = page.getByRole('dialog', { name: /options/ })
+  await expect(page.locator('.modal-backdrop')).toHaveCount(0)
+  await card.getByRole('button', { name: 'Larger view' }).click()
+  await expect(page.locator('.modal-backdrop')).toHaveCount(1)
+  const box = (await card.boundingBox())!
+  const viewport = page.viewportSize()!
+  expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2)
+  expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(2)
+})
+
+test('the activity editor opens centred over the week', async ({ page }) => {
+  await page.locator('[data-testid^="template-card-"]', { hasText: 'Piano' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Edit Piano' })
+  const box = (await dialog.boundingBox())!
+  const viewport = page.viewportSize()!
+  expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2)
+  expect(Math.abs(box.y + box.height / 2 - viewport.height / 2)).toBeLessThan(2)
+})

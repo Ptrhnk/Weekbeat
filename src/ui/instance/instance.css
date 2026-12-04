@@ -223,7 +223,9 @@
    transform); the larger view and activity settings are a centred modal over
    a dimmed, blurred app. */
 .popover--instance { z-index: 61; }
-.popover--instance.popover--modal { transform: translate(-50%, -50%); cursor: default; }
+/* Not .popover--modal: that name belongs to the overlay dialogs (palette.css)
+   and would make this panel position: relative. */
+.popover--instance.popover--centred { transform: translate(-50%, -50%); cursor: default; }
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 60;
   background: rgba(0, 0, 0, 0.35);

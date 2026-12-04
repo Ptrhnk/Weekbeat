@@ -50,7 +50,7 @@ export function ActivityEditor({ template: stored, routineId, onClose }: Activit
       <div className="modal-backdrop" aria-hidden="true" />
       <div
         ref={panelRef}
-        className="popover popover--instance popover--with-settings"
+        className="popover popover--instance popover--centred popover--with-settings"
         role="dialog"
         aria-modal="true"
         aria-label={`Edit ${stored.name}`}

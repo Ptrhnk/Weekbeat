@@ -74,7 +74,7 @@ export function InstancePopover({ instance, template: stored, onClose, routineId
     <>
     {modal && <div className="modal-backdrop" aria-hidden="true" />}
     <div
-      className={`popover popover--instance${modal ? ' popover--modal' : ''}${expanded && !editingActivity ? ' popover--expanded' : ''}${editingActivity ? ' popover--with-settings' : ''}`}
+      className={`popover popover--instance${modal ? ' popover--centred' : ''}${expanded && !editingActivity ? ' popover--expanded' : ''}${editingActivity ? ' popover--with-settings' : ''}`}
       role="dialog"
       aria-modal={modal || undefined}
       aria-label={`${template.name} options`}
