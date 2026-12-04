@@ -5,6 +5,7 @@ import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
 import { InstancePopover } from './InstancePopover'
+import { SWATCHES } from '@/ui/palette/TemplateEditor'
 
 async function brusle() {
   const template = (await db.templates.toArray()).find((t) => t.name === 'Brusle')!
@@ -74,12 +75,41 @@ describe('InstancePopover', () => {
     })
   })
 
-  it('switches to editing the template', async () => {
+  it('opens the activity settings beside the card, and the card previews the draft', async () => {
     const { instance, template } = await brusle()
-    const onEditTemplate = vi.fn()
-    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} onEditTemplate={onEditTemplate} />)
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
     await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
-    expect(onEditTemplate).toHaveBeenCalled()
+    const settings = screen.getByRole('region', { name: 'Activity settings' })
+    const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
+    expect(screen.getByRole('dialog').style.getPropertyValue('--c')).toBe(other)
+    // Not saved yet: picking a colour to see it is not a decision.
+    expect((await db.templates.get(template.id))!.color).toBe(template.color)
+  })
+
+  it('Save writes the activity and goes back to the card', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
+    const settings = screen.getByRole('region', { name: 'Activity settings' })
+    const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
+    await userEvent.click(within(settings).getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))!.color).toBe(other))
+    expect(screen.queryByRole('region', { name: 'Activity settings' })).not.toBeInTheDocument()
+  })
+
+  it('Discard drops the draft and goes back to the card', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={vi.fn()} />)
+    await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
+    const settings = screen.getByRole('region', { name: 'Activity settings' })
+    const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
+    await userEvent.click(within(settings).getByRole('button', { name: 'Discard' }))
+    expect(screen.queryByRole('region', { name: 'Activity settings' })).not.toBeInTheDocument()
+    expect(screen.getByRole('dialog').style.getPropertyValue('--c')).toBe(template.color)
+    expect((await db.templates.get(template.id))!.color).toBe(template.color)
   })
 
   it('removes and closes', async () => {

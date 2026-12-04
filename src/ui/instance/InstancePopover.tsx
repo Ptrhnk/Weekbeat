@@ -10,14 +10,15 @@ import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
 import { Playbook, PlaybookEditor } from './Playbook'
+import { TemplateEditor, type TemplateDraft } from '@/ui/palette/TemplateEditor'
 import './instance.css'
 
 export type InstancePopoverProps = {
   instance: Instance
   template: Template
   onClose: () => void
-  /** Switch the editor to this instance's template. */
-  onEditTemplate?: () => void
+  /** The open routine, so a duration change in the activity settings can be confined to it. */
+  routineId?: string
 }
 
 /**
@@ -25,7 +26,13 @@ export type InstancePopoverProps = {
  * grid itself, so this holds what the grid cannot show: the note, the
  * activity's playbook, and a rail of actions on the right.
  */
-export function InstancePopover({ instance, template, onClose, onEditTemplate }: InstancePopoverProps) {
+export function InstancePopover({ instance, template: stored, onClose, routineId }: InstancePopoverProps) {
+  // Activity settings open beside the card; while they do, the card shows the
+  // unsaved draft so a colour or icon can be judged before saving.
+  const [editingActivity, setEditingActivity] = useState(false)
+  const [draft, setDraft] = useState<TemplateDraft | null>(null)
+  const template: Template = editingActivity && draft ? { ...stored, ...draft } : stored
+  const closeActivity = () => { setEditingActivity(false); setDraft(null) }
   const end = add(instance.startMin, instance.durationMin)
   const panelRef = useRef<HTMLDivElement>(null)
   useContainWheel(panelRef)
@@ -61,7 +68,7 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
     <>
     <div className="modal-backdrop" aria-hidden="true" />
     <div
-      className={`popover popover--instance${expanded ? ' popover--expanded' : ''}`}
+      className={`popover popover--instance${expanded && !editingActivity ? ' popover--expanded' : ''}${editingActivity ? ' popover--with-settings' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label={`${template.name} options`}
@@ -70,6 +77,17 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
       style={{ ['--c' as string]: template.color } as CSSProperties}
       data-editable="panel"
     >
+      {editingActivity && (
+        <div className="panel__settings">
+          <TemplateEditor
+            template={stored}
+            routineId={routineId}
+            docked
+            onDraftChange={setDraft}
+            onClose={closeActivity}
+          />
+        </div>
+      )}
       <div className="panel__main" ref={mainRef}>
         <div className="panel__head">
           {/* The block in miniature: its fill and crescent edge around the icon. */}
@@ -130,7 +148,8 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
         </button>
         <button
           type="button" className="rail__btn" aria-label="Edit activity" data-tip="Edit activity"
-          onClick={() => onEditTemplate?.()}
+          aria-pressed={editingActivity}
+          onClick={() => (editingActivity ? closeActivity() : setEditingActivity(true))}
         >
           <SlidersHorizontal size={18} />
         </button>

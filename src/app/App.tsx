@@ -93,7 +93,7 @@ function Overlays({
         instance={instance}
         template={template}
         onClose={close}
-        onEditTemplate={() => open({ kind: 'template', templateId: template.id })}
+        routineId={routine.id}
       />
     )
   }

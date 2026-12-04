@@ -143,15 +143,27 @@ export type TemplateEditorProps = {
   /** The open routine, so a duration change can be confined to it. */
   routineId?: string
   onClose: () => void
+  /** Inside a block's panel, beside its card: no floating, no drag, no
+   *  click-away of its own (the panel owns those), and no close button. */
+  docked?: boolean
+  /** Every draft change, so the card beside a docked editor can preview it. */
+  onDraftChange?: (draft: TemplateDraft) => void
 }
 
-export function TemplateEditor({ template, routineId, onClose }: TemplateEditorProps) {
+export type TemplateDraft = Pick<Template, 'name' | 'icon' | 'color' | 'playbook'>
+
+export function TemplateEditor({ template, routineId, onClose, docked, onDraftChange }: TemplateEditorProps) {
   const [name, setName] = useState(template.name)
   const [icon, setIcon] = useState(template.icon)
   const [color, setColor] = useState(template.color)
   const [duration, setDuration] = useState(template.defaultDurationMin)
   const [playbook, setPlaybook] = useState(template.playbook ?? '')
   const [prompting, setPrompting] = useState(false)
+  const draftListener = useRef(onDraftChange)
+  draftListener.current = onDraftChange
+  useEffect(() => {
+    draftListener.current?.({ name: name.trim() || template.name, icon, color, playbook: playbook.trim() || undefined })
+  }, [name, icon, color, playbook, template.name])
   const panelDrag = usePanelDrag()
   const panelRef = useRef<HTMLDivElement>(null)
   useContainWheel(panelRef)
@@ -207,6 +219,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
   // with Save. Clicking another card switches the editor to it (its own onClick,
   // hence the [data-editable] escape) and abandons this draft the same way.
   useEffect(() => {
+    if (docked) return
     function onDown(event: PointerEvent) {
       const el = event.target as HTMLElement
       if (el.closest('[data-editable]')) return
@@ -214,7 +227,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
     }
     const id = setTimeout(() => document.addEventListener('pointerdown', onDown), 0)
     return () => { clearTimeout(id); document.removeEventListener('pointerdown', onDown) }
-  }, [])
+  }, [docked])
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
 
@@ -224,7 +237,7 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
     if (!(event.target as HTMLElement).closest('input, textarea')) {
       (document.activeElement as HTMLElement | null)?.blur()
     }
-    panelDrag.onPointerDown(event)
+    if (!docked) panelDrag.onPointerDown(event)
   }
 
   async function applyDuration(mode: PropagationMode, hereOnly = false) {
@@ -241,11 +254,11 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
   if (prompting) {
     return (
       <div
-        className="popover"
-        role="dialog"
-        aria-label="Duration propagation"
-        onPointerDown={panelDrag.onPointerDown}
-        style={panelDrag.style}
+        className={docked ? 'editor--docked' : 'popover'}
+        role={docked ? 'region' : 'dialog'}
+        aria-label={docked ? 'Activity settings' : 'Duration propagation'}
+        onPointerDown={docked ? undefined : panelDrag.onPointerDown}
+        style={docked ? undefined : panelDrag.style}
         data-editable="panel"
       >
         <p className="popover__title">Apply the new duration?</p>
@@ -281,18 +294,22 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
 
   return (
     <div
-      className="popover popover--editor"
-      role="dialog"
-      aria-label="Edit template"
+      className={docked ? 'editor--docked' : 'popover popover--editor'}
+      role={docked ? 'region' : 'dialog'}
+      aria-label={docked ? 'Activity settings' : 'Edit template'}
       onPointerDown={onPanelPointerDown}
       onKeyDown={(e) => { if (enterConfirms(e)) { e.preventDefault(); save() } }}
       ref={panelRef}
-      style={panelDrag.style}
+      style={docked ? undefined : panelDrag.style}
       data-editable="panel"
     >
       {/* Save and Discard both go dead on a clean draft, so the panel needs a
-          way out that never does. */}
-      <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={onClose}>×</button>
+          way out that never does. Docked, the sliders button beside it is that way out. */}
+      {docked ? (
+        <p className="editor__docked-title">Edit activity</p>
+      ) : (
+        <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={onClose}>×</button>
+      )}
 
       <div className="editor__identity">
         <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
@@ -322,7 +339,8 @@ export function TemplateEditor({ template, routineId, onClose }: TemplateEditorP
       </label>
 
       <div className="popover__actions">
-        <button type="button" disabled={!dirty} onClick={onClose}>Discard</button>
+        {/* Docked, Discard is also the way back to the card, so it never goes dead. */}
+        <button type="button" disabled={!dirty && !docked} onClick={onClose}>Discard</button>
         <button type="button" disabled={!dirty} onClick={save}>Save</button>
       </div>
     </div>
