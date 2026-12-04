@@ -279,11 +279,12 @@ export function App() {
 
   // Undo/redo (Cmd/Ctrl+Z, Shift for redo). The live-query arrays change on every
   // DB write, so they double as the change signal.
-  useHistory(ready && !loading, [instances, templates, routines])
+  // Log entries are read here only so an edit to one is an undo step and
+  // wakes the sync.
+  const logEntries = useLiveQuery(() => db.logEntries.toArray(), [], [])
+  useHistory(ready && !loading, [instances, templates, routines, logEntries])
 
   // Opt-in Supabase sync (same change signal drives the debounced push).
-  // Log entries are read here only so an edit to one wakes the sync.
-  const logEntries = useLiveQuery(() => db.logEntries.toArray(), [], [])
   const syncState = useSync([instances, templates, routines, logEntries])
 
   // Keyboard control of the selected instance(s): the shift-selected group if

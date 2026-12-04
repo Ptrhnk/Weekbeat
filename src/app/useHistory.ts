@@ -1,29 +1,39 @@
 import { useEffect, useRef } from 'react'
 import { db } from '@/data/db'
-import type { Instance, Routine, Template } from '@/domain/types'
+import type { Instance, LogEntry, Routine, Template } from '@/domain/types'
 import { useUi } from './store'
 
-type Snapshot = { routines: Routine[]; templates: Template[]; instances: Instance[] }
+/** Practice log entries ride along so undoing an activity's deletion brings
+ *  its log back. They are put back, never cleared: an entry added since the
+ *  snapshot stays, because a session must not vanish on Cmd+Z. Audio is left
+ *  out; it is never dropped while its entry might come back. */
+type Snapshot = { routines: Routine[]; templates: Template[]; instances: Instance[]; logEntries: LogEntry[] }
 
 const MAX_DEPTH = 50
 /** Coalesce a burst of writes (e.g. a batch of resizes) into one undo step. */
 const DEBOUNCE_MS = 250
 
-async function snapshot(): Promise<Snapshot> {
-  const [routines, templates, instances] = await Promise.all([
-    db.routines.toArray(), db.templates.toArray(), db.instances.toArray(),
+export async function snapshot(): Promise<Snapshot> {
+  const [routines, templates, instances, logEntries] = await Promise.all([
+    db.routines.toArray(), db.templates.toArray(), db.instances.toArray(), db.logEntries.toArray(),
   ])
-  return { routines, templates, instances }
+  return { routines, templates, instances, logEntries }
 }
 
-async function restore(s: Snapshot): Promise<void> {
-  await db.transaction('rw', db.routines, db.templates, db.instances, async () => {
+export async function restore(s: Snapshot): Promise<void> {
+  await db.transaction('rw', [db.routines, db.templates, db.instances, db.logEntries], async () => {
     await Promise.all([db.routines.clear(), db.templates.clear(), db.instances.clear()])
     await Promise.all([
       db.routines.bulkAdd(s.routines),
       db.templates.bulkAdd(s.templates),
       db.instances.bulkAdd(s.instances),
     ])
+    // Stamped as fresh writes, so the put-back version also wins on sync.
+    for (const entry of s.logEntries) {
+      const current = await db.logEntries.get(entry.id)
+      if (current && JSON.stringify({ ...current, updatedAt: 0, dirty: false }) === JSON.stringify({ ...entry, updatedAt: 0, dirty: false })) continue
+      await db.logEntries.put({ ...entry, updatedAt: Date.now(), dirty: true })
+    }
   })
 }
 
