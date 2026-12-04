@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { ClipboardCopy, FileAudio, Mic, NotebookText, Pencil, Plus, Square, Trash2, X } from 'lucide-react'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
 import { useUi } from '@/app/store'
+import { db } from '@/data/db'
 import * as log from '@/data/practiceLog'
 import { buildPracticeCopy, shortDate } from '@/data/practiceCopy'
 import type { LogEntry, Template } from '@/domain/types'
@@ -43,7 +44,10 @@ export function PracticeLog({ template, readOnly }: Props) {
     void readDurationSec(blob).then(async (durationSec) => {
       const meta = { name, mime, durationSec }
       try {
-        if (entryId) await log.addRecording(entryId, blob, meta)
+        // The entry may be gone by the time the take ends (emptied and saved,
+        // or removed): the take then becomes an entry of its own, never lost.
+        const target = entryId ? await db.logEntries.get(entryId) : undefined
+        if (target && target.deletedAt === null) await log.addRecording(target.id, blob, meta)
         else await log.addRecordingAsEntry(template.id, todayDate(), blob, meta)
       } catch (e) {
         showToast(e instanceof log.RecordingTooLarge ? e.message : 'That recording could not be saved.')
@@ -98,7 +102,8 @@ export function PracticeLog({ template, readOnly }: Props) {
     }
   }
 
-  const empty = entries.length === 0 && !drafting
+  // While recording the heading stays, so the stop control never disappears.
+  const empty = entries.length === 0 && !drafting && !recorder.recording
 
   return (
     <section

@@ -156,6 +156,19 @@ describe('PracticeLog', () => {
       expect(newest!.recordings[0]!.mime).toBe('audio/webm')
     })
 
+    it('a take whose entry was removed meanwhile becomes a new entry', async () => {
+      const entry = await log.addLogEntry(talk.id, '2026-11-01', 'Old')
+      render(<PracticeLog template={talk} />)
+      await userEvent.click(await screen.findByRole('button', { name: 'Edit entry' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Record' }))
+      await log.deleteLogEntry(entry.id)
+      await userEvent.click(await screen.findByRole('button', { name: 'Stop recording' }))
+      await waitFor(async () => expect(await log.liveEntries(talk.id)).toHaveLength(1))
+      const [kept] = await log.liveEntries(talk.id)
+      expect(kept!.id).not.toBe(entry.id)
+      expect(kept!.recordings).toHaveLength(1)
+    })
+
     it('recording while an entry is open goes into that entry', async () => {
       const entry = await log.addLogEntry(talk.id, '2026-11-01', 'Old')
       render(<PracticeLog template={talk} />)
