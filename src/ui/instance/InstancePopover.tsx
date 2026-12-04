@@ -40,19 +40,6 @@ export function InstancePopover({ instance, template: stored, onClose, routineId
   useContainWheel(panelRef)
   const mainRef = useRef<HTMLDivElement>(null)
 
-  // While the panel is open the week behind it stays put: a wheel over the
-  // week scrolls the panel's content instead, so a long playbook reads from
-  // wherever the pointer happens to be.
-  useEffect(() => {
-    function onWheel(event: WheelEvent) {
-      const target = event.target as Element | null
-      if (!target?.closest('[data-week-scroll]') || panelRef.current?.contains(target)) return
-      event.preventDefault()
-      if (mainRef.current) mainRef.current.scrollTop += event.deltaY
-    }
-    document.addEventListener('wheel', onWheel, { passive: false, capture: true })
-    return () => document.removeEventListener('wheel', onWheel, { capture: true })
-  }, [])
   const [editingNote, setEditingNote] = useState(false)
   // The larger view: a wide panel where the note and the whole playbook read
   // without scrolling inside a box.
@@ -67,6 +54,21 @@ export function InstancePopover({ instance, template: stored, onClose, routineId
   // the activity settings are for reading or editing: a centred modal over a
   // blurred week.
   const modal = expanded || editingActivity
+
+  // The floating card leaves the week free to scroll under it. The modal looks
+  // hold the week still: a wheel over it scrolls the panel's content instead,
+  // so a long playbook reads from wherever the pointer happens to be.
+  useEffect(() => {
+    if (!modal) return
+    function onWheel(event: WheelEvent) {
+      const target = event.target as Element | null
+      if (!target?.closest('[data-week-scroll]') || panelRef.current?.contains(target)) return
+      event.preventDefault()
+      if (mainRef.current) mainRef.current.scrollTop += event.deltaY
+    }
+    document.addEventListener('wheel', onWheel, { passive: false, capture: true })
+    return () => document.removeEventListener('wheel', onWheel, { capture: true })
+  }, [modal])
 
   // The backdrop takes no presses (see .modal-backdrop), so click-away and
   // multi-select work the same in both looks. Portalled to <body> so no

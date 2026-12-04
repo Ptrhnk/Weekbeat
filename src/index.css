@@ -64,6 +64,13 @@
 }
 body { margin: 0; background: var(--bg); color: var(--fg); }
 
+/* The desktop planner fits the window: only the activity list and the week
+   scroll. The page itself must not move, not even the macOS rubber band that
+   a wheel past the end of either list hands up to it, which dragged the bar
+   and everything under it off the top. The phone layout scrolls the page, so
+   this is scoped to the planner. */
+html:has(main.planner), html:has(main.planner) body { overflow: hidden; overscroll-behavior: none; }
+
 /* No accidental text highlighting anywhere in the UI (labels, times, cards);
    real text fields stay selectable so editing works. */
 body { -webkit-user-select: none; user-select: none; }

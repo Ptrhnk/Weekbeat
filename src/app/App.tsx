@@ -437,7 +437,7 @@ export function App() {
     <PlannerDnd routineId={routine.id}>
       {/* Even 12px gutter (matches the routine-bar → table gap) on top/sides; no
           bottom gutter so the grid runs to the viewport edge. */}
-      <main style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '12px 12px 0' }}>
+      <main className="planner" style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '12px 12px 0' }}>
         <RoutineSwitcher
           active={routine}
           ordered={orderedRoutines}
@@ -500,7 +500,7 @@ export function App() {
             // Bottom gutter lives inside the scroll area, so it only appears once
             // the table is scrolled fully down — matching the 12px page top gutter.
             style={{ flex: 1, minWidth: 0, overflow: 'auto', paddingBottom: 12 }}
-            // A block's open panel holds this still and takes its wheel.
+            // A block's larger view or activity settings hold this still and take its wheel.
             data-week-scroll
             onPointerDownCapture={() => {
               const ui = useUi.getState()

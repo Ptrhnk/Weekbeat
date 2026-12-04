@@ -278,8 +278,8 @@ describe('InstancePopover playbook saved from the panel', () => {
   })
 })
 
-describe('InstancePopover holds the week still', () => {
-  it('a wheel over the week while the panel is open scrolls the panel, not the week', async () => {
+describe('InstancePopover and the wheel over the week', () => {
+  it('the floating card leaves the week free to scroll', async () => {
     const { instance, template } = await brusle()
     const { getByTestId } = render(
       <>
@@ -287,6 +287,20 @@ describe('InstancePopover holds the week still', () => {
         <InstancePopover instance={instance} template={template} onClose={() => {}} />
       </>,
     )
+    const event = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
+    getByTestId('week').dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('the larger view holds the week still and scrolls the panel instead', async () => {
+    const { instance, template } = await brusle()
+    const { getByTestId } = render(
+      <>
+        <div data-week-scroll data-testid="week">week</div>
+        <InstancePopover instance={instance} template={template} onClose={() => {}} />
+      </>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Larger view' }))
     const main = document.querySelector('.panel__main') as HTMLElement
     const event = new WheelEvent('wheel', { deltaY: 120, bubbles: true, cancelable: true })
     getByTestId('week').dispatchEvent(event)
