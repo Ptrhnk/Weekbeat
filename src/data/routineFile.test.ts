@@ -275,3 +275,19 @@ describe('block notes in the file', () => {
     expect(notes).toEqual(['https://ex.com', undefined])
   })
 })
+
+describe('activity playbook in the file', () => {
+  it('round-trips and lands on a newly created activity', async () => {
+    const routine = await repo.createRoutine({ name: 'P', timezone: 'Europe/Prague' })
+    const t = await repo.createTemplate({ name: 'Muted interview', icon: 'film', color: '#fff', defaultDurationMin: 30 })
+    await repo.updateTemplate(t.id, { playbook: 'Level 1: Hot Ones' })
+    await repo.addInstance({ routineId: routine.id, templateId: t.id, weekday: 0 as Weekday, startMin: 600 as Min })
+    const file = await roundTrip(routine.id)
+    expect(file.activities[0]!.playbook).toBe('Level 1: Hot Ones')
+
+    await db.delete(); await db.open()
+    const { routine: imported } = await repo.importRoutineFile(file)
+    const inst = (await db.instances.toArray()).find((i) => i.routineId === imported.id)!
+    expect((await db.templates.get(inst.templateId))!.playbook).toBe('Level 1: Hot Ones')
+  })
+})

@@ -32,6 +32,7 @@ export type RoutineFile = {
     color: string
     defaultDurationMin: number
     archived: boolean
+    playbook?: string
   }[]
   /** `activity` indexes into `activities` — names are not unique enough to key on. */
   placements: {
@@ -79,6 +80,7 @@ export function serializeRoutineFile(
         color: t.color,
         defaultDurationMin: t.defaultDurationMin,
         archived: t.archived,
+        ...(t.playbook ? { playbook: t.playbook } : {}),
       }
     }),
     placements: used.map((i) => ({
@@ -140,6 +142,7 @@ export function parseRoutineFile(text: string): RoutineFile {
       color: str(a.color, '#64748B'),
       defaultDurationMin: Math.max(1, Math.round(num(a.defaultDurationMin, 30))),
       archived: a.archived === true,
+      ...(typeof a.playbook === 'string' && a.playbook.trim() !== '' ? { playbook: a.playbook.trim() } : {}),
     }]
   })
 

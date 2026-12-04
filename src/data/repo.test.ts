@@ -1071,3 +1071,13 @@ describe('setInstanceNote', () => {
     expect((await db.instances.get(copyId!))!.note).toBe('legs day')
   })
 })
+
+describe('activity playbook', () => {
+  it('stores a trimmed playbook and removes an empty one', async () => {
+    const { template } = await fixture()
+    await repo.updateTemplate(template.id, { playbook: '  ## Level 1\nHot Ones \n' })
+    expect((await db.templates.get(template.id))!.playbook).toBe('## Level 1\nHot Ones')
+    await repo.updateTemplate(template.id, { playbook: '   ' })
+    expect('playbook' in (await db.templates.get(template.id))!).toBe(false)
+  })
+})

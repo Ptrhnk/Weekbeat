@@ -57,6 +57,9 @@ export type Template = Synced & {
   archived: boolean
   /** Manual palette order, lowest first. Set on create, rewritten on reorder. */
   sortIndex: number
+  /** Lasting guidance for this activity, usually pasted from Claude (light
+   *  markdown). Shown on every block that places it. Absent when empty. */
+  playbook?: string
 }
 
 export type Instance = Synced & {

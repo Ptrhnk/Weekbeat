@@ -109,9 +109,12 @@ export async function moveTemplateOrder(activeId: string, overId: string): Promi
 
 export async function updateTemplate(
   id: string,
-  patch: Partial<Pick<Template, 'name' | 'icon' | 'color' | 'archived'>>,
+  patch: Partial<Pick<Template, 'name' | 'icon' | 'color' | 'archived' | 'playbook'>>,
 ): Promise<void> {
-  await db.templates.update(id, touched(patch))
+  // An empty playbook removes the key (Dexie deletes a property set to
+  // undefined), so "has a playbook" stays a plain truthiness check.
+  const playbook = patch.playbook === undefined ? {} : { playbook: patch.playbook.trim() || undefined }
+  await db.templates.update(id, touched({ ...patch, ...playbook }))
 }
 
 /**
@@ -614,6 +617,7 @@ export async function importRoutineFile(file: RoutineFile): Promise<RoutineImpor
         color: activity.color,
         defaultDurationMin: activity.defaultDurationMin,
         archived: activity.archived,
+        ...(activity.playbook ? { playbook: activity.playbook } : {}),
         sortIndex: sortIndex++,
         ...touched({}),
         deletedAt: null,
