@@ -19,6 +19,17 @@
   --accent: #93b4ff;
 }
 * { box-sizing: border-box; }
+
+/* Every button shows when it is under the pointer: a faint white layer over
+   whatever background it already has. Layering, rather than a new colour, lets
+   one rule fit filled, outlined and bare buttons alike and leaves text alone.
+   Buttons with their own :hover rule keep it. Touch screens have no hover, and
+   a tap would leave the tint stuck, so it is mouse-only. */
+@media (hover: hover) {
+  button:not(:disabled):hover {
+    background-image: linear-gradient(rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.08));
+  }
+}
 body { margin: 0; background: var(--bg); color: var(--fg); }
 
 /* No accidental text highlighting anywhere in the UI (labels, times, cards);
