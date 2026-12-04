@@ -4,6 +4,7 @@ import * as repo from '@/data/repo'
 import { supabase } from '@/data/supabase'
 import { clearWatermark, pullOnly, sync } from '@/data/sync/engine'
 import { supabaseBackend } from '@/data/sync/supabase-backend'
+import { setAudioRemote, supabaseAudioStore, syncAudio } from '@/data/sync/audioBackup'
 
 /** Local work found on the device when an account signed in. */
 export type PendingClaim = { routines: number; activities: number }
@@ -60,11 +61,19 @@ export function useSync(changeSignal: unknown[]): SyncState {
     return () => data.subscription.unsubscribe()
   }, [])
 
+  // Signed in, a recording missing from this computer can be fetched.
+  useEffect(() => {
+    setAudioRemote(supabase && session ? { store: supabaseAudioStore(supabase), userId: session.user.id } : null)
+    return () => setAudioRemote(null)
+  }, [session])
+
   const syncNow = useCallback(async () => {
     if (!supabase || !session || running.current) return
     running.current = true
     try {
       await sync(supabaseBackend(supabase, session.user.id), session.user.id)
+      // Recordings upload on their own queue; a failure retries next time.
+      await syncAudio(supabaseAudioStore(supabase), session.user.id)
     } catch {
       // Offline or a transient error: rows stay dirty and drain next time.
     } finally {
@@ -196,6 +205,12 @@ export function useSync(changeSignal: unknown[]): SyncState {
       await sync(supabaseBackend(supabase, session.user.id), session.user.id)
     } catch {
       return { error: 'Could not save your changes. Check your connection and try again.' }
+    }
+    // Clearing the device deletes its audio, so every recording must be in
+    // Storage first.
+    const audio = await syncAudio(supabaseAudioStore(supabase), session.user.id)
+    if (audio.failed > 0) {
+      return { error: 'Some recordings are not backed up yet. Check your connection and try again.' }
     }
     await repo.clearLocalData()
     clearWatermark(session.user.id)

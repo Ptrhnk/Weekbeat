@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import 'fake-indexeddb/auto'
+import { Blob as NodeBlob, File as NodeFile } from 'node:buffer'
 
 // jsdom has no matchMedia, and `useMediaQuery` calls it during render. Reports
 // desktop; a test that needs the phone layout stubs this itself.
@@ -28,3 +29,10 @@ if (!Blob.prototype.text) {
     })
   }
 }
+
+// fake-indexeddb copies values with Node's structuredClone, which turns a
+// jsdom Blob into an empty object: a stored recording would come back as
+// nothing. Node's own Blob and File survive the copy, and browsers keep
+// Blobs in IndexedDB natively, so tests use Node's.
+globalThis.Blob = NodeBlob as unknown as typeof Blob
+globalThis.File = NodeFile as unknown as typeof File
