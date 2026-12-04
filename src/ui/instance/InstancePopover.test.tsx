@@ -81,8 +81,9 @@ describe('InstancePopover', () => {
     await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
     const settings = screen.getByRole('region', { name: 'Activity settings' })
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(within(settings).getByRole('button', { name: 'Icon and colour' }))
     await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
-    expect(screen.getByRole('dialog').style.getPropertyValue('--c')).toBe(other)
+    expect(screen.getByRole('dialog', { name: `${template.name} options` }).style.getPropertyValue('--c')).toBe(other)
     // Not saved yet: picking a colour to see it is not a decision.
     expect((await db.templates.get(template.id))!.color).toBe(template.color)
   })
@@ -93,6 +94,7 @@ describe('InstancePopover', () => {
     await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
     const settings = screen.getByRole('region', { name: 'Activity settings' })
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(within(settings).getByRole('button', { name: 'Icon and colour' }))
     await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
     await userEvent.click(within(settings).getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))!.color).toBe(other))
@@ -105,6 +107,7 @@ describe('InstancePopover', () => {
     await userEvent.click(screen.getByRole('button', { name: /edit activity/i }))
     const settings = screen.getByRole('region', { name: 'Activity settings' })
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(within(settings).getByRole('button', { name: 'Icon and colour' }))
     await userEvent.click(within(settings).getByRole('button', { name: `colour ${other}` }))
     await userEvent.click(within(settings).getByRole('button', { name: 'Discard' }))
     expect(screen.queryByRole('region', { name: 'Activity settings' })).not.toBeInTheDocument()

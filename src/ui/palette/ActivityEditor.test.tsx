@@ -33,8 +33,9 @@ describe('ActivityEditor', () => {
   it('the preview follows the draft before anything is saved', async () => {
     render(<ActivityEditor template={template} onClose={vi.fn()} />)
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(screen.getByRole('button', { name: 'Icon and colour' }))
     await userEvent.click(screen.getByRole('button', { name: `colour ${other}` }))
-    expect(screen.getByRole('dialog').style.getPropertyValue('--c')).toBe(other)
+    expect(screen.getByRole('dialog', { name: `Edit ${template.name}` }).style.getPropertyValue('--c')).toBe(other)
     expect((await db.templates.get(template.id))!.color).toBe(template.color)
   })
 
@@ -42,6 +43,7 @@ describe('ActivityEditor', () => {
     const onClose = vi.fn()
     const { unmount } = render(<ActivityEditor template={template} onClose={onClose} />)
     const other = SWATCHES.find((c) => c.toLowerCase() !== template.color.toLowerCase())!
+    await userEvent.click(screen.getByRole('button', { name: 'Icon and colour' }))
     await userEvent.click(screen.getByRole('button', { name: `colour ${other}` }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))!.color).toBe(other))

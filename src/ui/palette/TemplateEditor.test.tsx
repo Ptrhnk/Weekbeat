@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
@@ -6,8 +6,13 @@ import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
 import { SLOT } from '@/domain/time'
 import type { Min, Weekday } from '@/domain/types'
-import { ICON_CATEGORIES, suggestIcon } from '@/ui/icons/icons'
+import { ICON_CATEGORIES, searchIcons, suggestIcon, suggestIcons } from '@/ui/icons/icons'
 import { NewTemplateDialog, SWATCHES, TemplateEditor } from './TemplateEditor'
+
+/** The icon and colour live behind the badge; open it before picking either. */
+async function openLook() {
+  await userEvent.click(screen.getByRole('button', { name: 'Icon and colour' }))
+}
 
 async function workout() {
   return (await db.templates.toArray()).find((t) => t.name === 'Workout')!
@@ -42,8 +47,9 @@ describe('TemplateEditor', () => {
 
     await userEvent.clear(screen.getByLabelText('Name'))
     await userEvent.type(screen.getByLabelText('Name'), 'Bar hang')
+    await openLook()
     await userEvent.click(screen.getByLabelText('colour #2563EB'))
-    await userEvent.click(screen.getByRole('button', { name: 'icon dumbbell' }))
+    await userEvent.click(screen.getByRole('button', { name: 'icon run' }))
     await userEvent.click(screen.getByRole('button', { name: 'Discard' }))
 
     const stored = await db.templates.get(template.id)
@@ -57,6 +63,7 @@ describe('TemplateEditor', () => {
     const template = await workout()
     const onClose = vi.fn()
     render(<TemplateEditor template={template} onClose={onClose} />)
+    await openLook()
     await userEvent.click(screen.getByLabelText('colour #2563EB'))
 
     // The listener is attached a tick after mount, so let that happen first.
@@ -70,6 +77,7 @@ describe('TemplateEditor', () => {
   it('leaves Save and Discard disabled until something actually changes', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await openLook()
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Discard' })).toBeDisabled()
 
@@ -102,6 +110,7 @@ describe('TemplateEditor', () => {
   it('switches category and saves the icon on Save', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await openLook()
     // piano lives in the Music & Art category, not the default (Workout's
     // dumbbell → Sport), so this also proves the tab switch.
     await userEvent.click(screen.getByRole('tab', { name: /music/i }))
@@ -113,15 +122,17 @@ describe('TemplateEditor', () => {
   it('saves an icon picked from the set', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await openLook()
     // The grid shows icon names; pick one from the default (Sport) tab.
-    await userEvent.click(screen.getByRole('button', { name: 'icon dumbbell' }))
+    await userEvent.click(screen.getByRole('button', { name: 'icon run' }))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
-    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('dumbbell'))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('run'))
   })
 
   it('opens on the category holding the current icon and labels it', async () => {
     const template = await workout() // icon 🤸, in Sport
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await openLook()
     const tab = screen.getByRole('tab', { name: /sport/i })
     expect(tab).toHaveAttribute('aria-selected', 'true')
     expect(tab).toHaveAttribute('data-tip', 'Sport') // hover tooltip
@@ -131,6 +142,7 @@ describe('TemplateEditor', () => {
   it('saves the colour on Save', async () => {
     const template = await workout()
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await openLook()
     await userEvent.click(screen.getByLabelText('colour #2563EB'))
     await userEvent.click(screen.getByRole('button', { name: 'Save' }))
     await waitFor(async () => expect((await db.templates.get(template.id))?.color).toBe('#2563EB'))
@@ -253,6 +265,63 @@ describe('TemplateEditor', () => {
     render(<TemplateEditor template={template} onClose={vi.fn()} />)
     expect(screen.queryByRole('button', { name: /archive/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /delete/i })).not.toBeInTheDocument()
+  })
+})
+
+describe('TemplateEditor look picker', () => {
+  it('keeps icon and colour behind the badge until it is pressed', async () => {
+    const template = await workout()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    expect(screen.queryByLabelText('colour #2563EB')).not.toBeInTheDocument()
+    await openLook()
+    expect(screen.getByLabelText('colour #2563EB')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Icon and colour' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('Escape closes the picker, not the editor', async () => {
+    const template = await workout()
+    const onClose = vi.fn()
+    render(<TemplateEditor template={template} onClose={onClose} />)
+    await openLook()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByLabelText('colour #2563EB')).not.toBeInTheDocument()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('finds an icon by search, in place of the category tabs', async () => {
+    const template = await workout()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await openLook()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Search icons' }), 'pian')
+    expect(screen.queryByRole('tab', { name: /sport/i })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'icon piano' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))?.icon).toBe('piano'))
+  })
+
+  it('suggests icons from the name', async () => {
+    const template = await workout()
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+    await openLook()
+    const suggested = screen.getByRole('group', { name: 'Suggested icons' })
+    expect(within(suggested).getByRole('button', { name: 'icon dumbbell' })).toBeInTheDocument()
+  })
+})
+
+describe('searchIcons and suggestIcons', () => {
+  it('finds icons by their name or a keyword', () => {
+    expect(searchIcons('pian')).toContain('piano')
+    expect(searchIcons('coff')).toContain('coffee')
+    expect(searchIcons('gym')).toContain('dumbbell')
+    expect(searchIcons('  ')).toEqual([])
+  })
+
+  it('offers several icons for a name, the best guess first', () => {
+    const icons = suggestIcons('Morning run')
+    expect(icons[0]).toBe('run')
+    expect(icons).toContain('sun')
+    expect(new Set(icons).size).toBe(icons.length)
+    expect(suggestIcons('')).toEqual([])
   })
 })
 

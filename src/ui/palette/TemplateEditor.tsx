@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { Bold, ChevronDown, Heading, Italic, Link, List, ListOrdered, Search, Sparkles, Table } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
@@ -10,7 +11,8 @@ import type { Min, Template, Weekday } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
 import { useContainWheel } from '@/ui/common/useContainWheel'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
-import { ICON_CATEGORIES, Icon, defaultIcon, suggestIcon } from '@/ui/icons/icons'
+import { applyMarkdown, type MarkdownAction } from '@/ui/common/markdownEdit'
+import { ICON_CATEGORIES, Icon, defaultIcon, searchIcons, suggestIcon, suggestIcons } from '@/ui/icons/icons'
 import { formatDuration } from './TemplateCard'
 
 export const SWATCHES = [
@@ -23,9 +25,9 @@ export const SWATCHES = [
 /** Common durations as a quick switch: 0.5h, 1h, 1.5h, 2h, 3h. */
 const DURATION_PRESETS = [30, 60, 90, 120, 180]
 
-function Swatches({ value, onPick }: { value: string; onPick: (color: string) => void }) {
+function Swatches({ value, onPick, dots }: { value: string; onPick: (color: string) => void; dots?: boolean }) {
   return (
-    <div className="editor__swatches">
+    <div className={`editor__swatches${dots ? ' editor__swatches--dots' : ''}`}>
       {SWATCHES.map((swatch) => (
         <button
           key={swatch}
@@ -133,6 +135,169 @@ function IconChoices({ value, onPick }: { value: string; onPick: (icon: string) 
             <Icon name={icon} size={22} />
           </button>
         ))}
+      </div>
+    </div>
+  )
+}
+
+function IconButtons({ icons, value, onPick }: { icons: string[]; value: string; onPick: (icon: string) => void }) {
+  return (
+    <>
+      {icons.map((icon) => (
+        <button
+          key={icon}
+          type="button"
+          aria-label={`icon ${icon}`}
+          data-tip={icon.replace(/-/g, ' ')}
+          aria-pressed={value === icon}
+          className={`icon-grid__icon${value === icon ? ' icon-grid__icon--on' : ''}`}
+          onClick={() => onPick(icon)}
+        >
+          <Icon name={icon} size={20} />
+        </button>
+      ))}
+    </>
+  )
+}
+
+/**
+ * The activity's look behind its own badge: the icon on its colour, as the
+ * block shows it. Pressing it opens icons suggested by the name, a search, the
+ * full set by category, and the colours. Icon and colour are picked once and
+ * rarely changed, so they no longer take half the editor.
+ */
+function LookPicker({ name, icon, color, onIcon, onColor }: {
+  name: string
+  icon: string
+  color: string
+  onIcon: (icon: string) => void
+  onColor: (color: string) => void
+}) {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  const suggested = suggestIcons(name)
+  const results = searchIcons(query)
+
+  useEffect(() => {
+    if (!open) return
+    function onDown(event: PointerEvent) {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('pointerdown', onDown)
+    return () => document.removeEventListener('pointerdown', onDown)
+  }, [open])
+
+  return (
+    <div className="look" ref={rootRef}>
+      <button
+        type="button"
+        className="look__badge"
+        aria-label="Icon and colour"
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        data-tip="Icon and colour"
+        style={{ ['--c' as string]: color }}
+        onClick={() => { setOpen((v) => !v); setQuery('') }}
+      >
+        <Icon name={icon || defaultIcon()} size={26} />
+        <span className="look__caret" aria-hidden="true"><ChevronDown size={10} strokeWidth={3} /></span>
+      </button>
+      {open && (
+        <div
+          className="look__pop"
+          role="dialog"
+          aria-label="Icon and colour"
+          // Escape folds the picker away and stops there: App's Escape would
+          // close the whole editor.
+          onKeyDown={(e) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }}
+        >
+          {suggested.length > 0 && (
+            <>
+              <p className="look__sub"><Sparkles size={12} /> Suggested for “{name.trim()}”</p>
+              <div className="icon-grid look__icons" role="group" aria-label="Suggested icons">
+                <IconButtons icons={suggested} value={icon} onPick={onIcon} />
+              </div>
+            </>
+          )}
+          <label className="look__search">
+            <Search size={14} />
+            <input
+              type="search"
+              aria-label="Search icons"
+              placeholder="Search icons: run, piano, book…"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              autoFocus
+            />
+          </label>
+          {query.trim() ? (
+            results.length > 0 ? (
+              <div className="icon-grid look__icons"><IconButtons icons={results} value={icon} onPick={onIcon} /></div>
+            ) : (
+              <p className="look__empty">No icon matches “{query.trim()}”.</p>
+            )
+          ) : (
+            <IconChoices value={icon} onPick={onIcon} />
+          )}
+          <hr className="look__rule" />
+          <Swatches value={color} onPick={onColor} dots />
+        </div>
+      )}
+    </div>
+  )
+}
+
+const TOOLBAR: { action: MarkdownAction; label: string; Glyph: typeof Bold }[] = [
+  { action: 'heading', label: 'Heading', Glyph: Heading },
+  { action: 'bold', label: 'Bold', Glyph: Bold },
+  { action: 'italic', label: 'Italic', Glyph: Italic },
+  { action: 'bullet', label: 'Bulleted list', Glyph: List },
+  { action: 'numbered', label: 'Numbered list', Glyph: ListOrdered },
+  { action: 'table', label: 'Table', Glyph: Table },
+  { action: 'link', label: 'Link', Glyph: Link },
+]
+
+/** The playbook's markdown with a small formatting toolbar over it. */
+function PlaybookField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const id = useId()
+  const boxRef = useRef<HTMLTextAreaElement>(null)
+  function format(action: MarkdownAction) {
+    const box = boxRef.current
+    if (!box) return
+    const edit = applyMarkdown(value, box.selectionStart, box.selectionEnd, action)
+    onChange(edit.value)
+    // After React writes the new value, put the caret where the edit wants it.
+    requestAnimationFrame(() => { box.focus(); box.setSelectionRange(edit.start, edit.end) })
+  }
+  return (
+    <div className="editor__playbook">
+      <label className="editor__label" htmlFor={id}>Playbook</label>
+      <div className="playbook-field">
+        <div className="playbook-field__toolbar" role="toolbar" aria-label="Formatting">
+          {TOOLBAR.map(({ action, label, Glyph }, i) => (
+            <button
+              key={action}
+              type="button"
+              aria-label={label}
+              data-tip={label}
+              className={i === 3 || i === 5 ? 'playbook-field__gap' : undefined}
+              // Keep the textarea's selection: a press would otherwise move focus first.
+              onPointerDown={(e) => e.preventDefault()}
+              onClick={() => format(action)}
+            >
+              <Glyph size={15} />
+            </button>
+          ))}
+        </div>
+        <textarea
+          id={id}
+          ref={boxRef}
+          rows={10}
+          value={value}
+          placeholder="Paste guidance from Claude: levels, steps, links…"
+          onChange={(e) => onChange(e.target.value)}
+        />
       </div>
     </div>
   )
@@ -325,7 +490,7 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
           <button type="button" onClick={() => { setPrompting(false); onClose() }}>
             Keep {oldLength}
           </button>
-          <button type="button" className="duration-prompt__apply" onClick={apply}>
+          <button type="button" className="popover__primary" onClick={apply}>
             {resizeCount > 0 ? `Resize ${blocks(resizeCount)}` : 'Apply'}
           </button>
         </div>
@@ -352,37 +517,27 @@ export function TemplateEditor({ template, routineId, onClose, docked, onDraftCh
         <button type="button" className="popover__close" aria-label="close" data-tip="Close" onClick={onClose}>×</button>
       )}
 
-      <div className="editor__identity">
-        <span className="editor__icon-preview" aria-hidden="true"><Icon name={icon} size={22} /></span>
+      <div className="editor__identity editor__identity--look">
+        <LookPicker name={name} icon={icon} color={color} onIcon={setIcon} onColor={setColor} />
         <input
+          className="editor__name"
           aria-label="Name"
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
       </div>
 
+      <p className="editor__label">Duration</p>
       <DurationPicker value={duration} onChange={setDuration} />
-
-      <IconChoices value={icon} onPick={setIcon} />
-
-      <Swatches value={color} onPick={setColor} />
 
       {/* Shown on every block of this activity. Pasted from Claude as-is;
           headings, lists and links are formatted where it is shown. */}
-      <label className="editor__field editor__playbook">
-        Playbook
-        <textarea
-          rows={8}
-          value={playbook}
-          placeholder="Paste guidance from Claude: levels, steps, links…"
-          onChange={(e) => setPlaybook(e.target.value)}
-        />
-      </label>
+      <PlaybookField value={playbook} onChange={setPlaybook} />
 
       <div className="popover__actions">
         {/* Docked, Discard is also the way back to the card, so it never goes dead. */}
         <button type="button" disabled={!dirty && !docked} onClick={onClose}>Discard</button>
-        <button type="button" disabled={!dirty} onClick={save}>Save</button>
+        <button type="button" className="popover__primary" disabled={!dirty} onClick={save}>Save</button>
       </div>
     </div>
   )

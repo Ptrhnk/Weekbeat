@@ -121,7 +121,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   margin-bottom: 12px; /* gutter before the icon picker */
 }
 
-.editor__identity input {
+.editor__identity > input {
   flex: 1;
   min-width: 0;
   padding: 7px 10px;
@@ -134,7 +134,7 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   border-radius: 8px;
   outline: none;
 }
-.editor__identity input:focus {
+.editor__identity > input:focus {
   border-color: rgba(255, 255, 255, 0.75);
   box-shadow: 0 0 0 3px rgba(147, 180, 255, 0.25);
 }
@@ -260,19 +260,25 @@ body.is-resizing-palette * { cursor: col-resize !important; }
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 4px;
+  gap: 2px;
+  padding: 3px;
   margin-bottom: 6px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-faint);
+  border-radius: var(--r-row); corner-shape: squircle;
 }
+/* One segmented control: the chosen length is a raised segment. */
 .duration-preset {
   /* The floor is a min-width rather than side padding: padding inflates the
      chip's intrinsic width, which in the fixed-width editor would push "Custom"
      past its even share and out of step with the rest. */
-  min-width: 52px;
-  padding: 5px 4px; border: 1px solid var(--line); border-radius: 6px;
-  background: rgba(0, 0, 0, 0.2); color: var(--fg); cursor: pointer;
+  min-width: 48px;
+  padding: 6px 2px; border: 0; border-radius: 7px;
+  background: none; color: var(--muted); cursor: pointer;
   font-size: 12px; font-variant-numeric: tabular-nums;
 }
-.duration-preset--on { border-color: var(--accent); background: var(--surface-3); }
+.duration-preset:hover { color: var(--fg); }
+.duration-preset--on { background: var(--surface-3); color: var(--fg); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
 .duration-fine { display: flex; gap: 6px; align-items: center; justify-content: center; }
 .duration-fine button {
   padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px;
@@ -296,10 +302,6 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 .palette__merge:hover { background: var(--surface-2); }
 .palette__delete { border-color: var(--danger); color: var(--danger); }
 .palette__batch { display: flex; flex-direction: column; gap: 6px; flex: none; }
-.editor__playbook textarea {
-  padding: 6px 8px; border: 1px solid var(--line); border-radius: 5px; resize: vertical;
-  background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13px; line-height: 1.4;
-}
 
 /* "X is now 2h": one row per outcome, each saying what changes and where, so
    the choice reads as a decision rather than a row of equal-looking buttons. */
@@ -322,7 +324,82 @@ body.is-resizing-palette * { cursor: col-resize !important; }
 }
 .duration-prompt__hand input { margin: 0; accent-color: var(--accent); }
 .duration-prompt__actions { margin-top: 14px; }
-/* The one primary action here. Doubled class to beat .popover__actions button. */
-.duration-prompt__apply.duration-prompt__apply {
+/* A panel's one primary action. Doubled class to beat .popover__actions button. */
+.popover__primary.popover__primary {
   background: var(--accent); border-color: var(--accent); color: #0b1224; font-weight: 600;
+}
+.popover__primary.popover__primary:disabled { background: var(--surface-2); border-color: var(--line); color: var(--muted); }
+
+/* Edit activity: the badge (icon on its colour, as the block shows it) beside
+   a large name. The picker opens in place under the row and pushes the rest
+   down: floating, it ran past the bottom of the panel and was cut off. */
+.editor__identity--look { flex-wrap: wrap; gap: 12px; margin-bottom: 16px; }
+/* Docked there is no × in the corner to keep clear of. */
+.editor--docked .editor__identity--look { padding-right: 0; }
+.editor__identity--look .editor__name {
+  padding: 6px 2px; text-align: left; font-size: 20px; font-weight: 700;
+  background: none; border: 0; border-bottom: 1px solid transparent; border-radius: 0;
+}
+.editor__identity--look .editor__name:hover { border-bottom-color: var(--line); }
+.editor__identity--look .editor__name:focus { border-bottom-color: var(--accent); box-shadow: none; }
+.editor__label {
+  margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted);
+}
+
+/* Contents, so the badge and the picker are items of the identity row: the
+   picker wraps to its own full-width line below the badge and the name. */
+.look { display: contents; }
+.look__badge { flex: none; }
+.look__badge {
+  position: relative; width: 52px; height: 52px; padding: 0; border: 0;
+  border-radius: var(--r-card); corner-shape: squircle;
+  display: grid; place-items: center; color: #fff; cursor: pointer;
+  background: color-mix(in oklab, var(--c) 45%, var(--surface));
+  box-shadow: inset 4px 0 0 var(--c);
+}
+.look__badge[aria-expanded='true'] { outline: 2px solid var(--accent); outline-offset: 2px; }
+.look__caret {
+  position: absolute; right: -4px; bottom: -4px; width: 17px; height: 17px; border-radius: 50%;
+  display: grid; place-items: center; color: var(--fg);
+  background: var(--surface-3); border: 2px solid var(--surface);
+}
+.look__pop {
+  order: 1; flex: 0 0 100%;
+  padding: 12px; border: 1px solid var(--line); border-radius: var(--r-card); corner-shape: squircle;
+  background: var(--surface-2);
+}
+.look__sub { display: flex; align-items: center; gap: 5px; margin: 0 0 6px; font-size: 11px; color: var(--muted); }
+.look__icons { margin-bottom: 10px; }
+.look__search {
+  display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 6px 10px;
+  border: 1px solid var(--line); border-radius: var(--r-row); corner-shape: squircle;
+  background: var(--surface); color: var(--muted);
+}
+.look__search:focus-within { border-color: var(--accent); }
+.look__search input { flex: 1; min-width: 0; border: 0; background: none; outline: none; color: var(--fg); font: inherit; font-size: 13px; }
+.look__empty { margin: 4px 0 8px; font-size: 13px; color: var(--muted); }
+.look__rule { border: 0; border-top: 1px solid var(--line-faint); margin: 10px 0; }
+/* 21 colours as two even rows of dots. */
+.editor__swatches--dots { grid-template-columns: repeat(11, 1fr); gap: 8px 4px; justify-items: center; margin: 0; }
+.editor__swatches--dots .editor__swatch { width: 22px; height: 22px; border: 0; border-radius: 50%; }
+.editor__swatches--dots .editor__swatch--on { outline-offset: 2px; }
+
+/* The playbook: the only long content, so it takes the room the pickers gave up. */
+.editor__playbook { display: flex; flex-direction: column; margin: 14px 0 12px; }
+.playbook-field {
+  display: flex; flex-direction: column; overflow: hidden;
+  border: 1px solid var(--line); border-radius: var(--r-card); corner-shape: squircle; background: var(--surface-2);
+}
+.playbook-field:focus-within { border-color: var(--accent); }
+.playbook-field__toolbar { display: flex; gap: 2px; padding: 4px; border-bottom: 1px solid var(--line-faint); }
+.playbook-field__toolbar button {
+  display: grid; place-items: center; padding: 5px; border: 0; border-radius: 6px;
+  background: none; color: var(--muted); cursor: pointer;
+}
+.playbook-field__toolbar button:hover { color: var(--fg); }
+.playbook-field__gap { margin-left: 8px; }
+.playbook-field textarea {
+  min-height: 220px; padding: 10px 12px; border: 0; resize: vertical; outline: none;
+  background: none; color: var(--fg);
+  font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; line-height: 1.55;
 }

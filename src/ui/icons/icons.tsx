@@ -428,6 +428,39 @@ export function suggestIcon(text: string, options: { wholeWords?: boolean } = {}
   return null
 }
 
+/** Every icon in the picker, in its browsing order. */
+const ALL_ICONS = ICON_CATEGORIES.flatMap((c) => c.icons)
+
+/**
+ * Icons for a search box: keywords that start with the query ("gym" finds the
+ * dumbbell), then icons whose name holds it ("pian" finds the piano).
+ */
+export function searchIcons(query: string): string[] {
+  const q = query.trim().toLowerCase()
+  if (!q) return []
+  const found = new Set<string>()
+  for (const entry of KEYWORDS) {
+    if (entry.words.some((w) => w.startsWith(q))) found.add(entry.icon)
+  }
+  for (const name of ALL_ICONS) {
+    if (name.includes(q) || name.replace(/-/g, ' ').includes(q)) found.add(name)
+  }
+  return [...found].filter(isIconName)
+}
+
+/**
+ * A short row of icons that fit an activity's name: the single best guess
+ * first, then matches for each word, the last word (usually the activity) leading.
+ */
+export function suggestIcons(name: string, limit = 8): string[] {
+  const found = new Set<string>()
+  const best = suggestIcon(name, { wholeWords: true })
+  if (best) found.add(best)
+  const words = name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 3).reverse()
+  for (const word of words) for (const icon of searchIcons(word)) found.add(icon)
+  return [...found].slice(0, limit)
+}
+
 /**
  * Renders an activity's icon in currentColor.
  *
