@@ -204,3 +204,48 @@ describe('InstancePopover larger view', () => {
     expect(screen.getByRole('dialog')).not.toHaveClass('popover--expanded')
   })
 })
+
+describe('InstancePopover playbook editing', () => {
+  const live = async (id: string) => (await db.templates.get(id))!
+
+  it('edits the playbook in place: pencil, type, Save writes it to the activity', async () => {
+    const { instance, template } = await brusle()
+    await repo.updateTemplate(template.id, { playbook: '## Level 1' })
+    render(<InstancePopover instance={instance} template={await live(template.id)} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit playbook' }))
+    const box = screen.getByLabelText('Playbook text')
+    expect(box).toHaveFocus()
+    await userEvent.keyboard('{Enter}- Hot Ones')
+    await userEvent.click(screen.getByRole('button', { name: 'Save playbook' }))
+    await waitFor(async () => expect((await live(template.id)).playbook).toBe('## Level 1\n- Hot Ones'))
+    expect(screen.queryByLabelText('Playbook text')).not.toBeInTheDocument()
+  })
+
+  it('Discard leaves the playbook as it was', async () => {
+    const { instance, template } = await brusle()
+    await repo.updateTemplate(template.id, { playbook: 'keep' })
+    render(<InstancePopover instance={instance} template={await live(template.id)} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Edit playbook' }))
+    await userEvent.keyboard(' more')
+    await userEvent.click(screen.getByRole('button', { name: 'Discard playbook changes' }))
+    expect((await live(template.id)).playbook).toBe('keep')
+  })
+
+  it('an activity without a playbook offers to add one', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: /Add a playbook/ }))
+    expect(screen.getByLabelText('Playbook text')).toHaveFocus()
+  })
+})
+
+describe('InstancePopover playbook saved from the panel', () => {
+  it('lands in the activity, where Edit activity shows it too', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    await userEvent.click(screen.getByRole('button', { name: /Add a playbook/ }))
+    await userEvent.keyboard('Level 1')
+    await userEvent.click(screen.getByRole('button', { name: 'Save playbook' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))!.playbook).toBe('Level 1'))
+  })
+})

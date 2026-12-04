@@ -109,11 +109,17 @@
   cursor: zoom-in;
   mask-image: linear-gradient(#000 65%, transparent);
 }
+.playbook__frame { position: relative; }
+/* Sits in the faded strip at the foot of the cut-off text. */
 .playbook__more {
-  margin-top: 4px; padding: 4px 0; border: 0; background: none;
-  color: var(--accent); font: inherit; font-size: 14px; cursor: pointer;
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 28px 0 2px; border: 0; text-align: left;
+  /* Covers the last faded line so the link never sits on top of text. */
+  background: linear-gradient(transparent, var(--surface) 60%);
+  color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
 }
-.playbook__more:hover { background: none; text-decoration: underline; }
+.playbook__more:hover { background: linear-gradient(transparent, var(--surface) 60%); text-decoration: underline; }
+.playbook .note__buttons { justify-content: flex-end; }
 
 /* The larger view: wide enough for the playbook to read like a page, with
    lines held under ~75 characters. The whole content column scrolls. */
@@ -192,3 +198,20 @@
 /* Remove sits apart at the foot of the rail, away from the everyday actions. */
 .rail__btn--danger { margin-top: auto; }
 .rail__btn--danger:hover { color: #fecaca; background: rgba(248, 113, 113, 0.2); }
+
+/* Pencil by the playbook heading, quiet until hovered. */
+.playbook__edit {
+  width: 28px; height: 28px; margin-left: 2px; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.playbook__edit:hover { color: var(--fg); }
+.playbook__hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+.playbook__input { font-size: 14px; line-height: 1.45; margin-bottom: 6px; }
+/* Low-key: most activities never need a playbook, so this must not compete
+   with the note prompt above it. */
+.panel__playbook-add {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0 0 14px; padding: 4px 0;
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
+}
+.panel__playbook-add:hover { color: var(--fg); background: none; }

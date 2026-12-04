@@ -8,7 +8,7 @@ import { usePanelDrag } from '@/ui/common/usePanelDrag'
 import { Icon } from '@/ui/icons/icons'
 import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
-import { Playbook } from './Playbook'
+import { Playbook, PlaybookEditor } from './Playbook'
 import './instance.css'
 
 export type InstancePopoverProps = {
@@ -31,6 +31,9 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
   // The larger view: a wide panel where the note and the whole playbook read
   // without scrolling inside a box.
   const [expanded, setExpanded] = useState(false)
+  const [editingPlaybook, setEditingPlaybook] = useState(false)
+  // A playbook is usually a long paste: edit it in the larger view.
+  const editPlaybook = () => { setExpanded(true); setEditingPlaybook(true) }
   const noteLabel = instance.note ? 'Edit note' : 'Add note'
 
   return (
@@ -63,8 +66,18 @@ export function InstancePopover({ instance, template, onClose, onEditTemplate }:
           </button>
         )}
 
-        {template.playbook && (
-          <Playbook text={template.playbook} onExpand={expanded ? undefined : () => setExpanded(true)} />
+        {editingPlaybook ? (
+          <PlaybookEditor templateId={template.id} text={template.playbook ?? ''} onDone={() => setEditingPlaybook(false)} />
+        ) : template.playbook ? (
+          <Playbook
+            text={template.playbook}
+            onExpand={expanded ? undefined : () => setExpanded(true)}
+            onEdit={editPlaybook}
+          />
+        ) : (
+          <button type="button" className="panel__playbook-add" onClick={editPlaybook}>
+            <Icon name="book-open" size={15} /> Add a playbook for every {template.name} block
+          </button>
         )}
       </div>
 
