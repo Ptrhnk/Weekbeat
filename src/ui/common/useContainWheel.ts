@@ -20,7 +20,9 @@ export function useContainWheel(ref: RefObject<HTMLElement | null>) {
     if (!node) return
     const panel: HTMLElement = node
     function onWheel(event: WheelEvent) {
-      if (event.deltaY === 0) return
+      // A trackpad pinch arrives as a wheel with ctrlKey set (so does Ctrl+wheel).
+      // Both mean zoom the page, never scroll, so they pass untouched.
+      if (event.deltaY === 0 || event.ctrlKey) return
       for (let el = event.target as HTMLElement | null; el && el !== panel.parentElement; el = el.parentElement) {
         if (canScroll(el, event.deltaY)) return
         if (el === panel) break

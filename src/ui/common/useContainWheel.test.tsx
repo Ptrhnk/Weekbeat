@@ -27,6 +27,13 @@ const wheel = (el: Element, deltaY: number) => {
 }
 
 describe('useContainWheel', () => {
+  it('lets a trackpad pinch (a wheel with ctrlKey) through, so the page still zooms', () => {
+    const { getByTestId } = render(<Panel />)
+    const event = new WheelEvent('wheel', { deltaY: 100, ctrlKey: true, bubbles: true, cancelable: true })
+    getByTestId('rail').dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
   it('blocks the wheel where nothing inside can scroll, so the page behind stays put', () => {
     const { getByTestId } = render(<Panel />)
     expect(wheel(getByTestId('rail'), 100)).toBe(true)

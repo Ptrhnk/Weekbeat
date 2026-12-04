@@ -61,6 +61,8 @@ export function InstancePopover({ instance, template: stored, onClose, routineId
   useEffect(() => {
     if (!modal) return
     function onWheel(event: WheelEvent) {
+      // A pinch (ctrlKey) zooms the page; it is not a scroll to redirect.
+      if (event.ctrlKey) return
       const target = event.target as Element | null
       if (!target?.closest('[data-week-scroll]') || panelRef.current?.contains(target)) return
       event.preventDefault()

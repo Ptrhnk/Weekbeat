@@ -307,6 +307,20 @@ describe('InstancePopover and the wheel over the week', () => {
     expect(event.defaultPrevented).toBe(true)
     expect(main.scrollTop).toBe(120)
   })
+
+  it('the larger view still lets a pinch over the week zoom the page', async () => {
+    const { instance, template } = await brusle()
+    const { getByTestId } = render(
+      <>
+        <div data-week-scroll data-testid="week">week</div>
+        <InstancePopover instance={instance} template={template} onClose={() => {}} />
+      </>,
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Larger view' }))
+    const event = new WheelEvent('wheel', { deltaY: 120, ctrlKey: true, bubbles: true, cancelable: true })
+    getByTestId('week').dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(false)
+  })
 })
 
 describe('InstancePopover: floating card or modal', () => {
