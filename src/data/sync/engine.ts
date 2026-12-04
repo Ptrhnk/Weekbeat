@@ -14,8 +14,10 @@ export type Snapshot = {
 }
 
 export interface SyncBackend {
-  /** Upsert dirty rows. The server records its own receive time. */
-  push(rows: Snapshot): Promise<void>
+  /** Upsert dirty rows. The server records its own receive time. Returns the
+   *  rows it stored when that is fewer than were sent (a table not set up yet);
+   *  only those lose their dirty flag. */
+  push(rows: Snapshot): Promise<Snapshot | void>
   /** Rows changed on the server strictly after `since`, and the new watermark. */
   pull(since: number): Promise<{ rows: Snapshot; watermark: number }>
 }
@@ -121,8 +123,8 @@ export async function pullOnly(backend: SyncBackend, userId: string): Promise<vo
 export async function sync(backend: SyncBackend, userId: string): Promise<void> {
   const outgoing = await dirtyRows()
   if (!isEmpty(outgoing)) {
-    await backend.push(outgoing)
-    await clearDirty(outgoing)
+    const accepted = await backend.push(outgoing)
+    await clearDirty(accepted ?? outgoing)
   }
 
   await pullOnly(backend, userId)

@@ -14,6 +14,7 @@ function fakeClient() {
     from(table: string) {
       return {
         upsert(rows: Omit<StoredRow, 'server_updated_at'>[]) {
+          if (!(table in store)) return Promise.resolve({ error: { code: 'PGRST205', message: 'missing table' } })
           for (const r of rows) {
             const row = { ...r, server_updated_at: STAMP }
             const i = store[table]!.findIndex((x) => x.id === r.id)
@@ -25,6 +26,7 @@ function fakeClient() {
         select() {
           return {
             gt(_col: string, value: string) {
+              if (!(table in store)) return Promise.resolve({ data: null, error: { code: 'PGRST205', message: 'missing table' } })
               return Promise.resolve({ data: store[table]!.filter((r) => r.server_updated_at > value), error: null })
             },
           }
@@ -82,5 +84,21 @@ describe('supabaseBackend', () => {
     expect(store.log_entries![0]).toMatchObject({ id: 'e1', user_id: 'user-1' })
     const { rows } = await backend.pull(0)
     expect(rows.logEntries.map((e) => e.id)).toEqual(['e1'])
+  })
+
+  it('without the log_entries table, log entries are left out and the rest syncs', async () => {
+    const { client, store } = fakeClient()
+    delete store.log_entries
+    const backend = supabaseBackend(client, 'user-1')
+    const entry = {
+      id: 'e1', templateId: 't1', date: '2026-12-04', text: 'Notes', recordings: [],
+      updatedAt: 5, deletedAt: null, dirty: true,
+    }
+    const accepted = (await backend.push({ ...empty(), templates: [template('t1')], logEntries: [entry] }))!
+    expect(accepted.templates.map((t) => t.id)).toEqual(['t1'])
+    expect(accepted.logEntries).toEqual([])
+    const { rows } = await backend.pull(0)
+    expect(rows.templates.map((t) => t.id)).toEqual(['t1'])
+    expect(rows.logEntries).toEqual([])
   })
 })

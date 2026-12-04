@@ -14,9 +14,15 @@ class FakeBackend implements SyncBackend {
   pullWatermark = 0
   onPush: (() => Promise<void>) | null = null
 
-  async push(rows: Snapshot): Promise<void> {
+  /** Rows the fake server turns away, as a backend without a table would. */
+  refuse: (keyof Snapshot)[] = []
+
+  async push(rows: Snapshot): Promise<Snapshot> {
     this.pushed.push(rows)
     if (this.onPush) await this.onPush()
+    const accepted = { ...rows }
+    for (const key of this.refuse) accepted[key] = []
+    return accepted
   }
 
   async pull(since: number): Promise<{ rows: Snapshot; watermark: number }> {
@@ -150,5 +156,19 @@ describe('the watermark belongs to an account, not the device', () => {
 
     expect(backend.pushed[0]!.logEntries.map((e) => e.id)).toEqual([entry.id])
     expect(await db.logEntries.get(entry.id)).toMatchObject({ text: 'From the other computer', dirty: false })
+  })
+
+  it('a log entry the server could not take stays dirty, and the rest still syncs', async () => {
+    const t = await repo.createTemplate({ name: 'A', icon: 'a', color: '#000', defaultDurationMin: 60 })
+    const entry = await log.addLogEntry(t.id, '2026-12-01', 'Mine')
+    const backend = new FakeBackend()
+    backend.refuse = ['logEntries']
+    backend.pullWatermark = 42
+
+    await sync(backend, USER)
+
+    expect((await db.templates.get(t.id))?.dirty).toBe(false)
+    expect((await db.logEntries.get(entry.id))?.dirty).toBe(true)
+    expect(backend.sinceSeen).toEqual([0])
   })
 })
