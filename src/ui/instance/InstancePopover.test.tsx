@@ -220,8 +220,6 @@ describe('InstancePopover larger view', () => {
       render(<InstancePopover instance={instance} template={{ ...template, playbook: long }} onClose={() => {}} />)
       await userEvent.click(screen.getByText('Hot Ones'))
       expect(screen.getByRole('dialog')).toHaveClass('popover--expanded')
-      // In the larger view the whole playbook shows, so there is nothing more to open.
-      expect(screen.queryByRole('button', { name: 'Show the whole playbook' })).not.toBeInTheDocument()
     } finally {
       tall.mockRestore()
     }

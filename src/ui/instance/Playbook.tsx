@@ -6,9 +6,10 @@ import { Icon } from '@/ui/icons/icons'
 
 type PlaybookProps = {
   text: string
-  /** Desktop panel: a long playbook is cut off with a fade, and a click on it
-   *  calls this to open the panel's larger view. Left out (phone sheet, or the
-   *  larger view itself), a long playbook scrolls in place. */
+  /** Desktop panel: a long playbook is cut off with a fade, and a click
+   *  anywhere on it (the pointer shows a zoom cursor) opens the panel's larger
+   *  view. Left out (phone sheet, or the larger view itself), a long playbook
+   *  scrolls in place. */
   onExpand?: () => void
   /** Shows a pencil by the heading that starts editing in place. */
   onEdit?: () => void
@@ -45,24 +46,17 @@ export function Playbook({ text, onExpand, onEdit }: PlaybookProps) {
           </button>
         )}
       </h2>
-      {/* Wrapper holds the fade and the link on top of it: the link must sit
-          outside the masked body, or it would fade out with the text. */}
-      <div className="playbook__frame">
-          <div
-            ref={body}
-            className={['playbook__body', onExpand ? 'playbook__body--clip' : '', expand ? 'playbook__body--cut' : ''].filter(Boolean).join(' ')}
-            onClick={(e) => {
-              // A link opens itself, and a drag that selected text is not a click.
-              if (!expand || (e.target as Element).closest('a')) return
-              if (window.getSelection()?.toString()) return
-              expand()
-            }}
-          >
-            <RichText text={text} className="rich playbook__text" />
-          </div>
-          {expand && (
-            <button type="button" className="playbook__more" onClick={expand}>Show the whole playbook</button>
-          )}
+      <div
+        ref={body}
+        className={['playbook__body', onExpand ? 'playbook__body--clip' : '', expand ? 'playbook__body--cut' : ''].filter(Boolean).join(' ')}
+        onClick={(e) => {
+          // A link opens itself, and a drag that selected text is not a click.
+          if (!expand || (e.target as Element).closest('a')) return
+          if (window.getSelection()?.toString()) return
+          expand()
+        }}
+      >
+        <RichText text={text} className="rich playbook__text" />
       </div>
     </section>
   )

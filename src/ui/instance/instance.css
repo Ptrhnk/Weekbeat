@@ -111,16 +111,6 @@
   cursor: zoom-in;
   mask-image: linear-gradient(#000 65%, transparent);
 }
-.playbook__frame { position: relative; }
-/* Sits in the faded strip at the foot of the cut-off text. */
-.playbook__more {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 28px 0 2px; border: 0; text-align: left;
-  /* Covers the last faded line so the link never sits on top of text. */
-  background: linear-gradient(transparent, var(--surface) 60%);
-  color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
-}
-.playbook__more:hover { background: linear-gradient(transparent, var(--surface) 60%); text-decoration: underline; }
 .playbook .note__buttons { justify-content: flex-end; }
 
 /* The larger view: wide enough for the playbook to read like a page, with
