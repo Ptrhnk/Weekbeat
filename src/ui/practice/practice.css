@@ -1,0 +1,49 @@
+/* An activity's practice log in the block panel, under the playbook. */
+.practice { margin: 0 0 12px; cursor: auto; user-select: text; border-radius: var(--r-card); corner-shape: squircle; }
+.practice--over { outline: 2px dashed color-mix(in oklab, var(--c) 60%, var(--line)); outline-offset: 4px; }
+.practice__label {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0 0 8px; font-size: 1em; font-weight: 600; color: var(--muted);
+}
+.practice__actions { display: inline-flex; gap: 2px; margin-left: auto; }
+.practice__icon {
+  width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--muted); cursor: pointer;
+}
+.practice__icon:hover { color: var(--fg); background: var(--surface-2); }
+.practice__icon[aria-pressed='true'] { color: #fecaca; background: rgba(248, 113, 113, 0.2); }
+/* Low-key like the playbook's prompt: most activities never keep a log. */
+.practice__start {
+  display: inline-flex; align-items: center; gap: 8px; margin: 0; padding: 4px 0;
+  border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px; cursor: pointer;
+}
+.practice__start:hover { color: var(--fg); background: none; }
+
+.practice__entry {
+  margin: 0 0 8px; padding: 10px 12px;
+  border: 1px solid var(--line-faint); border-radius: var(--r-card); corner-shape: squircle;
+  background: var(--surface-2);
+}
+.practice__entry--over { outline: 2px dashed color-mix(in oklab, var(--c) 60%, var(--line)); outline-offset: 2px; }
+.practice__entry-head { display: flex; align-items: center; min-height: 28px; margin: 0 0 4px; }
+.practice__date { font-weight: 600; font-size: 0.93em; }
+.practice__text { color: color-mix(in oklab, var(--fg) 88%, var(--muted)); font-size: 0.95em; }
+.practice__recording { display: flex; align-items: center; gap: 4px; margin: 0 0 8px; }
+.recording { flex: 1; min-width: 0; }
+.recording__meta { display: flex; gap: 8px; font-size: 12px; color: var(--muted); margin: 0 0 2px; }
+.recording__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.recording__audio { display: block; width: 100%; height: 32px; color-scheme: dark; }
+.recording__missing { margin: 0; font-size: 13px; color: var(--muted); }
+.practice__confirm {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 0 0 8px; font-size: 13px;
+}
+.practice__confirm span { flex: 1; }
+.practice__danger { color: #fecaca; border-color: rgba(248, 113, 113, 0.4); }
+.practice__editor { display: flex; flex-direction: column; gap: 6px; margin: 0 0 8px; }
+.practice__date-input {
+  align-self: flex-start; padding: 4px 8px; border: 1px solid var(--line); border-radius: 5px;
+  background: var(--surface-2); color: var(--fg); font: inherit; font-size: 13px; color-scheme: dark;
+}
+.practice__input { font-size: 14px; line-height: 1.45; }
+.practice__hint { margin: 4px 0 0; font-size: 12px; color: var(--muted); }

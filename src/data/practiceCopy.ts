@@ -13,6 +13,11 @@ export function longDate(date: string): string {
   return `${DAYS[day.getDay()]} ${d} ${MONTHS[m - 1]} ${y}`
 }
 
+/** "2026-12-04" as "Fri 4 Dec": the date on a log entry's card. */
+export function shortDate(date: string): string {
+  return longDate(date).replace(/ \d{4}$/, '')
+}
+
 export function formatClock(seconds: number): string {
   const s = Math.max(0, Math.round(seconds))
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
