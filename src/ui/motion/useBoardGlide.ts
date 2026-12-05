@@ -18,6 +18,8 @@ type Seen = {
   key: string
   rect: DOMRect
   dragging: boolean
+  /** Its own release settles it (InstanceBlock), so the board leaves it be. */
+  resizing: boolean
 }
 
 type Snapshot = {
@@ -53,7 +55,10 @@ function take(root: HTMLElement, keep: Set<string>): Snapshot {
   const leaving: Snapshot['leaving'] = []
   for (const el of blocksIn(root)) {
     const id = el.dataset.instanceId!
-    seen.set(id, { key: keyOf(el), rect: el.getBoundingClientRect(), dragging: el.hasAttribute('data-dragging') })
+    seen.set(id, {
+      key: keyOf(el), rect: el.getBoundingClientRect(),
+      dragging: el.hasAttribute('data-dragging'), resizing: el.hasAttribute('data-resizing'),
+    })
     if (!keep.has(id) && el.parentElement) {
       leaving.push({ id, clone: el.cloneNode(true) as HTMLElement, parent: el.parentElement })
     }
@@ -150,7 +155,7 @@ export function useBoardGlide(
       const id = el.dataset.instanceId!
       const prev = snapshot.seen.get(id)
       if (prev) {
-        if (prev.key !== keyOf(el)) glide(el, prev.rect, prev.dragging)
+        if (!prev.resizing && prev.key !== keyOf(el)) glide(el, prev.rect, prev.dragging)
         continue
       }
       const made = byId.get(id)

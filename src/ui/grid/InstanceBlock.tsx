@@ -8,7 +8,9 @@ import type { Instance, Min, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
 import { Icon } from '@/ui/icons/icons'
 import type { Bounds } from './geometry'
-import { ROW_HEIGHT, durationFromDelta, heightFor, topFor } from './geometry'
+import { canAnimate } from '@/ui/motion/gate'
+import { EASE, MS } from '@/ui/motion/spring'
+import { freeResize, heightFor, topFor } from './geometry'
 
 type Preview = { startMin: number; durationMin: number }
 
@@ -68,7 +70,11 @@ export function InstanceBlock({
   })
 
   const [preview, setPreview] = useState<Preview | null>(null)
+  /** The block's box while an edge is held: it follows the pointer, unsnapped. */
+  const [live, setLive] = useState<{ top: number; height: number } | null>(null)
   const resizeStart = useRef<{ y: number; startMin: number; durationMin: number } | null>(null)
+  const element = useRef<HTMLDivElement | null>(null)
+  const setRefs = (el: HTMLDivElement | null) => { element.current = el; setNodeRef(el) }
 
   // A finished or interrupted resize must never outlive the value it previewed.
   // Once the persisted start or duration changes — a reset, a nudge, template
@@ -86,20 +92,24 @@ export function InstanceBlock({
     event.currentTarget.setPointerCapture(event.pointerId)
   }
 
-  function onBottomMove(event: React.PointerEvent) {
+  // The held edge follows the pointer to the pixel; the preview (the time line,
+  // and what is written) snaps to whole slots. The top edge holds the end.
+  const onEdgeMove = (edge: 'top' | 'bottom') => (event: React.PointerEvent) => {
     const start = resizeStart.current
     if (!start) return
-    setPreview({ startMin: start.startMin, durationMin: durationFromDelta(start.durationMin, event.clientY - start.y) })
+    const next = freeResize(edge, start, event.clientY - start.y, bounds)
+    setLive({ top: next.top, height: next.height })
+    setPreview(next.preview)
   }
 
-  function onTopMove(event: React.PointerEvent) {
-    const start = resizeStart.current
-    if (!start) return
-    // Drag the top edge: shift the start by whole slots, hold the end fixed.
-    const end = start.startMin + start.durationMin
-    const slots = Math.round((event.clientY - start.y) / ROW_HEIGHT)
-    const startMin = Math.min(Math.max(bounds.start, start.startMin + slots * SLOT), end - SLOT)
-    setPreview({ startMin, durationMin: end - startMin })
+  /** Glides the box from where the pointer left it into its slot. */
+  function settle(from: { top: number; height: number } | null, to: Preview) {
+    const el = element.current
+    if (!from || !el || !canAnimate()) return
+    el.animate([
+      { top: `${from.top}px`, height: `${from.height}px` },
+      { top: `${topFor(bounds, to.startMin as Min)}px`, height: `${heightFor(to.durationMin)}px` },
+    ], { duration: MS.settle, easing: EASE })
   }
 
   // Set for as long as a resize write is in flight. Releasing the pointer
@@ -116,17 +126,22 @@ export function InstanceBlock({
 
   function cancelResize() {
     resizeStart.current = null
+    setLive(null)
     if (committing.current) return
     setPreview(null)
   }
 
   async function commitResize(persist: (p: Preview) => Promise<void>) {
     const next = preview
+    const from = live
     resizeStart.current = null
+    setLive(null)
     if (!next || (next.startMin === instance.startMin && next.durationMin === instance.durationMin)) {
+      settle(from, instance)
       setPreview(null)
       return
     }
+    settle(from, next)
     // The preview stays on screen until the stored geometry catches up with it;
     // the effect above drops it when that lands.
     committing.current = true
@@ -134,7 +149,8 @@ export function InstanceBlock({
     try {
       await persist(next)
     } catch {
-      // Rejected by the day's bounds; the block snaps back to what is stored.
+      // Rejected by the day's bounds: back to what is stored. The board's
+      // glide (useBoardGlide) carries it there from where it was drawn.
       setPreview(null)
     } finally {
       committing.current = false
@@ -165,7 +181,7 @@ export function InstanceBlock({
 
   return (
     <div
-      ref={setNodeRef}
+      ref={setRefs}
       className={className}
       data-instance-id={instance.id}
       // The row this block claims. Positioning is done in pixels, so without
@@ -175,11 +191,12 @@ export function InstanceBlock({
       data-testid={`instance-${instance.id}`}
       data-saving={saving || undefined}
       data-dragging={dragging || undefined}
+      data-resizing={live ? '' : undefined}
       inert={standIn || undefined}
       aria-hidden={standIn || undefined}
       style={{
-        top: `${topFor(bounds, shownStart)}px`,
-        height: `${heightFor(shownDuration)}px`,
+        top: `${live ? live.top : topFor(bounds, shownStart)}px`,
+        height: `${live ? live.height : heightFor(shownDuration)}px`,
         left: `${lane * width}%`,
         width: `${width}%`,
         // The tinted fill and left rail are derived from this in CSS.
@@ -233,7 +250,7 @@ export function InstanceBlock({
             data-testid={`resize-top-${instance.id}`}
             aria-label="resize top"
             onPointerDown={beginResize}
-            onPointerMove={onTopMove}
+            onPointerMove={onEdgeMove('top')}
             onPointerUp={() => commitResize((p) => record('Resize', () => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin)))}
             onPointerCancel={cancelResize}
             onLostPointerCapture={cancelResize}
@@ -243,7 +260,7 @@ export function InstanceBlock({
             data-testid={`resize-${instance.id}`}
             aria-label="resize"
             onPointerDown={beginResize}
-            onPointerMove={onBottomMove}
+            onPointerMove={onEdgeMove('bottom')}
             onPointerUp={() => commitResize((p) => record('Resize', () => repo.resizeInstance(instance.id, p.durationMin)))}
             onPointerCancel={cancelResize}
             onLostPointerCapture={cancelResize}

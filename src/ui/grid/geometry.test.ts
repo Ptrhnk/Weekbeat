@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ROW_HEIGHT, durationFromDelta, heightFor, isOddSlot, slotStarts, startFromOffset, topFor } from './geometry'
+import { ROW_HEIGHT, durationFromDelta, freeResize, heightFor, isOddSlot, slotStarts, startFromOffset, topFor } from './geometry'
 import type { Min } from '@/domain/types'
 
 const bounds = { start: 480 as Min, end: 600 as Min } // 08:00–10:00, four slots
@@ -76,5 +76,33 @@ describe('durationFromDelta', () => {
 
   it('never shrinks below one slot', () => {
     expect(durationFromDelta(60, -ROW_HEIGHT * 10)).toBe(30)
+  })
+})
+
+describe('freeResize', () => {
+  const day = { start: 480 as Min, end: 1440 as Min }
+
+  it('follows the pointer and snaps only the preview', () => {
+    expect(freeResize('bottom', { startMin: 540, durationMin: 60 }, 20, day))
+      .toEqual({ top: 64, height: 84, preview: { startMin: 540, durationMin: 90 } })
+  })
+
+  it('never goes below one slot', () => {
+    expect(freeResize('bottom', { startMin: 540, durationMin: 60 }, -100, day))
+      .toEqual({ top: 64, height: 32, preview: { startMin: 540, durationMin: 30 } })
+  })
+
+  it('moves the top edge and holds the end', () => {
+    expect(freeResize('top', { startMin: 540, durationMin: 60 }, -20, day))
+      .toEqual({ top: 44, height: 84, preview: { startMin: 510, durationMin: 90 } })
+  })
+
+  it('stops the top edge at the grid start', () => {
+    expect(freeResize('top', { startMin: 540, durationMin: 60 }, -200, day))
+      .toEqual({ top: 0, height: 128, preview: { startMin: 480, durationMin: 120 } })
+  })
+
+  it('stops the bottom edge at the grid end', () => {
+    expect(freeResize('bottom', { startMin: 1380, durationMin: 60 }, 500, day).height).toBe(64)
   })
 })

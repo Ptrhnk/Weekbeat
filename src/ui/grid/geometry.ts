@@ -52,3 +52,31 @@ export function durationFromDelta(originalDurationMin: number, deltaY: number): 
   const slots = Math.round(deltaY / ROW_HEIGHT)
   return Math.max(SLOT, originalDurationMin + slots * SLOT)
 }
+
+type Shape = { startMin: number; durationMin: number }
+
+const clamp = (v: number, min: number, max: number) => Math.min(Math.max(v, min), max)
+
+/**
+ * A resize in progress: the dragged edge follows the pointer to the pixel,
+ * held between one slot and the grid's edge, while `preview` is the shape it
+ * snaps to on release. The top edge holds the end where it is.
+ */
+export function freeResize(
+  edge: 'top' | 'bottom', start: Shape, dy: number, bounds: Bounds,
+): { top: number; height: number; preview: Shape } {
+  const top = topFor(bounds, start.startMin as Min)
+  const bottom = top + heightFor(start.durationMin)
+  if (edge === 'bottom') {
+    return {
+      top,
+      height: clamp(bottom - top + dy, ROW_HEIGHT, topFor(bounds, bounds.end) - top),
+      preview: { startMin: start.startMin, durationMin: durationFromDelta(start.durationMin, dy) },
+    }
+  }
+  const end = start.startMin + start.durationMin
+  const slots = Math.round(dy / ROW_HEIGHT)
+  const startMin = Math.min(Math.max(bounds.start, start.startMin + slots * SLOT), end - SLOT)
+  const liveTop = clamp(top + dy, topFor(bounds, bounds.start), bottom - ROW_HEIGHT)
+  return { top: liveTop, height: bottom - liveTop, preview: { startMin, durationMin: end - startMin } }
+}

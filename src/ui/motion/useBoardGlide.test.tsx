@@ -124,6 +124,19 @@ describe('useBoardGlide', () => {
     expect(harness.animate).not.toHaveBeenCalled()
   })
 
+  it('a block let go after a resize is left to settle itself', () => {
+    // As InstanceBlock does on release: resizing in the snapshot, not after.
+    function Release({ id }: { id: string | null }) {
+      useLayoutEffect(() => { if (id) screen.getByTestId(`instance-${id}`).removeAttribute('data-resizing') })
+      return null
+    }
+    const b = brusle()
+    const { rerender } = render(<><Release id={null} />{grid(instances)}</>)
+    block(b.id).setAttribute('data-resizing', '')
+    rerender(<><Release id={b.id} />{grid(instances.map((i) => (i.id === b.id ? { ...i, durationMin: i.durationMin + 30 } : i)))}</>)
+    expect(on(b.id)).toHaveLength(0)
+  })
+
   it('a routine switch animates nothing', () => {
     const b = brusle()
     const { rerender } = render(grid(instances))

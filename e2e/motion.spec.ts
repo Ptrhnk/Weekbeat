@@ -267,3 +267,30 @@ test('Option-drag keeps the original in place and drags the duplicate', async ({
   await expect(page.getByTestId('day-column-0').getByTestId(`instance-${id}`)).toBeVisible()
   await expect(page.locator('[data-instance-id^="copy:"]')).toHaveCount(0)
 })
+
+test('a resized edge follows the pointer and settles into the slot', async ({ page }) => {
+  const { id, sel } = await workoutId(page)
+  const block = page.locator(sel)
+  const before = (await block.boundingBox())!
+  const time = (await block.locator('.instance-block__time').textContent())!
+  const end = time.split('–')[1]!
+  const [h, m] = end.split(':').map(Number)
+  const later = `${String(h! + Math.floor((m! + 30) / 60)).padStart(2, '0')}:${String((m! + 30) % 60).padStart(2, '0')}`
+
+  const handle = (await page.getByTestId(`resize-${id}`).boundingBox())!
+  const at = centre(handle)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(at.x, at.y + 20, { steps: 5 })
+
+  await expect(block).toHaveAttribute('data-resizing')
+  expect(Math.abs((await block.boundingBox())!.height - before.height - 20)).toBeLessThanOrEqual(1)
+  await expect(block.locator('.instance-block__time')).toHaveText(new RegExp(`–${later}$`))
+
+  await page.mouse.up()
+  await expect.poll(async () => (await runningOn(page, sel)).some((a) => a.ms === 160), fast()).toBe(true)
+  // Its own settle only: the board's glide leaves a released resize alone.
+  expect((await runningOn(page, sel)).some((a) => a.ms === 200)).toBe(false)
+  await expect.poll(async () => (await runningOn(page, sel)).length, fast()).toBe(0)
+  expect(Math.abs((await block.boundingBox())!.height - before.height - 32)).toBeLessThanOrEqual(1)
+})
