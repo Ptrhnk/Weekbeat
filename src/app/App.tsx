@@ -44,6 +44,7 @@ import { usePhoneLayout } from './useMediaQuery'
 import { usePersistentToggle } from './usePersistentToggle'
 import { fadeNextClose, panelTransition } from '@/ui/motion/panelMorph'
 import { ModalBackdrop } from '@/ui/instance/ModalBackdrop'
+import { noteOrigins } from '@/ui/motion/useBoardGlide'
 
 // Every open and close, from any caller, morphs the panel out of its block and
 // back (or applies at once where motion is off).
@@ -353,6 +354,8 @@ export function App() {
       if ((event.metaKey || event.ctrlKey) && (event.key === 'd' || event.key === 'D')) {
         event.preventDefault()
         try {
+          // The copies glide out of the blocks they copy.
+          noteOrigins(ids)
           const copies = await record('Copy', () => repo.copyInstances(ids, 1, 0))
           if (copies.length === 1) {
             ui.open({ kind: 'instance', instanceId: copies[0]! })

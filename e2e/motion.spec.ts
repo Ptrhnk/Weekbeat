@@ -112,3 +112,49 @@ test('the larger view reshapes in place while the backdrop fades in', async ({ p
   await expect.poll(() => backdropOpacity(page), fast()).toBe(0)
   expect(await leftoverNames(page)).toBe(0)
 })
+
+/** The running animations on an element: duration and first keyframe's transform. */
+function runningOn(page: Page, selector: string) {
+  return page.evaluate((sel) => [...document.querySelectorAll(sel)].flatMap((el) => el.getAnimations()
+    .filter((a) => a.playState === 'running')
+    .map((a) => ({
+      ms: Number(a.effect!.getComputedTiming().duration),
+      from: String((a.effect as KeyframeEffect).getKeyframes()[0]?.transform ?? ''),
+    }))), selector)
+}
+
+test('arrow keys glide a block', async ({ page }) => {
+  await workout(page).click()
+  await settled(page)
+  const id = await workout(page).getAttribute('data-instance-id')
+  const sel = `[data-instance-id="${id}"]`
+  const top = Number.parseFloat(await page.locator(sel).evaluate((el) => (el as HTMLElement).style.top))
+  await page.keyboard.press('ArrowDown')
+  await expect.poll(async () => (await runningOn(page, sel)).some((a) => a.ms === 200), fast()).toBe(true)
+  await expect.poll(async () => (await runningOn(page, sel)).length, fast()).toBe(0)
+  expect(Number.parseFloat(await page.locator(sel).evaluate((el) => (el as HTMLElement).style.top))).toBe(top + 32)
+})
+
+test('Backspace leaves a fading copy behind', async ({ page }) => {
+  await workout(page).click()
+  await settled(page)
+  const id = await workout(page).getAttribute('data-instance-id')
+  await page.keyboard.press('Backspace')
+  await expect(page.getByTestId(`instance-${id}`)).toHaveCount(0)
+  await expect(page.locator('.instance-block[inert]')).toHaveCount(1)
+  await page.waitForTimeout(400)
+  await expect(page.locator('.instance-block[inert]')).toHaveCount(0)
+})
+
+test('the copy slides out of its source', async ({ page }) => {
+  await workout(page).click()
+  await settled(page)
+  const before = await page.getByTestId('day-column-1').locator('[data-instance-id]').evaluateAll((els) => els.map((e) => e.getAttribute('data-instance-id')))
+  await page.keyboard.press('ControlOrMeta+d')
+  await expect.poll(async () => {
+    const now = await page.getByTestId('day-column-1').locator('[data-instance-id]').evaluateAll((els) => els.map((e) => e.getAttribute('data-instance-id')))
+    const copy = now.find((x) => !before.includes(x))
+    if (!copy) return false
+    return (await runningOn(page, `[data-instance-id="${copy}"]`)).some((a) => a.ms === 200 && /^translate\(-/.test(a.from))
+  }, fast()).toBe(true)
+})

@@ -1,0 +1,150 @@
+import { useLayoutEffect, useRef, type RefObject } from 'react'
+import type { Instance } from '@/domain/types'
+import { canAnimate } from './gate'
+import { EASE, MS } from './spring'
+
+/**
+ * Blocks glide on the board (FLIP): when a session's day, time, length or
+ * lane changes, its block starts drawn where it was and slides to where it
+ * is. New blocks fade in, or glide out of the block they were copied from;
+ * removed blocks leave a fading copy behind.
+ *
+ * Where each block was is read during render, before React commits the new
+ * DOM, and where it is now in a layout effect, before the browser paints.
+ */
+
+type Seen = {
+  key: string
+  rect: DOMRect
+  dragging: boolean
+}
+
+type Snapshot = {
+  seen: Map<string, Seen>
+  leaving: { clone: HTMLElement; parent: Element }[]
+}
+
+/** Copies whose new blocks may glide out of their source, for a short while. */
+let origins: { ids: Set<string>; until: number } | null = null
+const ORIGIN_WINDOW_MS = 1000
+
+/** The next new blocks matching one of these (template and start) glide out of it. */
+export function noteOrigins(sourceIds: string[]): void {
+  origins = { ids: new Set(sourceIds), until: performance.now() + ORIGIN_WINDOW_MS }
+}
+
+const blocksIn = (root: Element) => root.querySelectorAll<HTMLElement>('[data-instance-id]')
+const weekdayOf = (el: Element) => el.closest<HTMLElement>('.day-column[data-weekday]')?.dataset.weekday ?? ''
+
+/**
+ * What only a change to the session itself moves: its day and its inline
+ * geometry. Window resizes and column widths change the rects, not this.
+ */
+function keyOf(el: HTMLElement): string {
+  const s = el.style
+  return [weekdayOf(el), s.top, s.height, s.left, s.width, el.hasAttribute('data-dragging')].join('|')
+}
+
+const busy = (el: HTMLElement) => el.hasAttribute('data-dragging') || el.hasAttribute('data-resizing')
+
+function take(root: HTMLElement, keep: Set<string>): Snapshot {
+  const seen = new Map<string, Seen>()
+  const leaving: Snapshot['leaving'] = []
+  for (const el of blocksIn(root)) {
+    const id = el.dataset.instanceId!
+    seen.set(id, { key: keyOf(el), rect: el.getBoundingClientRect(), dragging: el.hasAttribute('data-dragging') })
+    if (!keep.has(id) && el.parentElement) {
+      leaving.push({ clone: el.cloneNode(true) as HTMLElement, parent: el.parentElement })
+    }
+  }
+  return { seen, leaving }
+}
+
+const moved = (a: DOMRect, b: DOMRect) =>
+  Math.abs(a.left - b.left) >= 0.5 || Math.abs(a.top - b.top) >= 0.5
+  || Math.abs(a.right - b.right) >= 0.5 || Math.abs(a.bottom - b.bottom) >= 0.5
+
+function glide(el: HTMLElement, first: DOMRect, settling: boolean) {
+  el.getAnimations().find((a) => a.id === 'glide')?.cancel()
+  const last = el.getBoundingClientRect()
+  if (!moved(first, last)) return
+  el.animate([
+    { transform: `translate(${first.left - last.left}px, ${first.top - last.top}px)`, width: `${first.width}px`, height: `${first.height}px` },
+    { transform: 'none', width: `${last.width}px`, height: `${last.height}px` },
+  ], { duration: settling ? MS.settle : MS.board, easing: EASE, id: 'glide' })
+}
+
+/** The noted source a new block was copied from: same template and start, nearest day. */
+function sourceFor(made: Instance, before: Map<string, Instance>): Instance | null {
+  if (!origins || performance.now() > origins.until) return null
+  let best: Instance | null = null
+  for (const id of origins.ids) {
+    const src = before.get(id)
+    if (!src || src.templateId !== made.templateId || src.startMin !== made.startMin) continue
+    if (!best || Math.abs(src.weekday - made.weekday) < Math.abs(best.weekday - made.weekday)) best = src
+  }
+  return best
+}
+
+function arrive(el: HTMLElement, from: DOMRect | null) {
+  if (from) {
+    const last = el.getBoundingClientRect()
+    el.animate([
+      { transform: `translate(${from.left - last.left}px, ${from.top - last.top}px)`, opacity: 0.5 },
+      { transform: 'none', opacity: 1 },
+    ], { duration: MS.board, easing: EASE })
+    return
+  }
+  el.animate([{ opacity: 0, transform: 'scale(0.9)' }, { opacity: 1, transform: 'none' }], { duration: MS.enter, easing: EASE })
+}
+
+function leave({ clone, parent }: Snapshot['leaving'][number]) {
+  // A picture of the block, not the block: nothing can find, focus or press it.
+  for (const attr of ['data-instance-id', 'data-testid', 'role', 'tabindex']) clone.removeAttribute(attr)
+  clone.setAttribute('inert', '')
+  clone.setAttribute('aria-hidden', 'true')
+  clone.style.pointerEvents = 'none'
+  parent.append(clone)
+  const anim = clone.animate(
+    [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(0.9)' }],
+    { duration: MS.exit, easing: 'ease-in', fill: 'forwards' },
+  )
+  anim.onfinish = () => clone.remove()
+  anim.oncancel = () => clone.remove()
+}
+
+export function useBoardGlide(
+  grid: RefObject<HTMLElement | null>,
+  instances: readonly Instance[],
+  routineId: string,
+): void {
+  const last = useRef<{ instances: readonly Instance[]; routineId: string }>({ instances, routineId })
+
+  // During render: the DOM still shows the previous commit.
+  const snapshot = grid.current && canAnimate()
+    ? take(grid.current, new Set(instances.map((i) => i.id)))
+    : null
+
+  useLayoutEffect(() => {
+    const before = last.current
+    last.current = { instances, routineId }
+    const root = grid.current
+    if (!snapshot || !root || before.routineId !== routineId) return
+
+    const beforeById = new Map(before.instances.map((i) => [i.id, i]))
+    const byId = new Map(instances.map((i) => [i.id, i]))
+    for (const el of blocksIn(root)) {
+      if (busy(el)) continue
+      const id = el.dataset.instanceId!
+      const prev = snapshot.seen.get(id)
+      if (prev) {
+        if (prev.key !== keyOf(el)) glide(el, prev.rect, prev.dragging)
+        continue
+      }
+      const made = byId.get(id)
+      const src = made && sourceFor(made, beforeById)
+      arrive(el, src ? snapshot.seen.get(src.id)?.rect ?? null : null)
+    }
+    snapshot.leaving.forEach(leave)
+  })
+}

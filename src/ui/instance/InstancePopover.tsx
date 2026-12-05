@@ -15,6 +15,7 @@ import { NoteField } from './NoteField'
 import { Playbook, PlaybookEditor } from './Playbook'
 import { PracticeLog } from '@/ui/practice/PracticeLog'
 import { fadeNextClose, morphLook } from '@/ui/motion/panelMorph'
+import { noteOrigins } from '@/ui/motion/useBoardGlide'
 import {
   DurationMenu, DurationPrompt, LookBadge, LookPanel, PlaybookField, useTemplateDraft,
 } from '@/ui/palette/TemplateEditor'
@@ -126,7 +127,11 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
       </button>
       <button
         type="button" className="rail__btn" aria-label="Repeat every day" data-tip="Repeat every day"
-        onClick={() => void record('Repeat every day', () => repo.repeatDaily(instance.id))}
+        onClick={() => {
+          // The new days' blocks glide out of this one.
+          noteOrigins([instance.id])
+          void record('Repeat every day', () => repo.repeatDaily(instance.id))
+        }}
       >
         <Repeat size={18} />
       </button>

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { DragShift, PendingPlacement } from '@/app/store'
 import { dayBounds } from '@/domain/collision'
 import { deviceTimezone, localNow } from '@/domain/now'
@@ -7,6 +7,7 @@ import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type T
 import { DayColumn } from './DayColumn'
 import { TimeGutter } from './TimeGutter'
 import { ROW_HEIGHT, topFor } from './geometry'
+import { useBoardGlide } from '@/ui/motion/useBoardGlide'
 import './grid.css'
 
 export type WeekGridProps = {
@@ -77,6 +78,9 @@ export function WeekGrid({
     })
   }, [instances, dragShift, gridBounds])
 
+  const gridRef = useRef<HTMLDivElement>(null)
+  useBoardGlide(gridRef, shown, routine.id)
+
   const now = localNow(deviceTimezone())
   const nowVisible = now.nowMin >= gridBounds.start && now.nowMin < gridBounds.end
   const nowTop = nowVisible ? topFor(gridBounds, now.nowMin as Min) : null
@@ -92,6 +96,7 @@ export function WeekGrid({
     // computed from it; the stylesheet reads it back from here so the slot
     // boxes can never be a different height from the rows blocks are placed on.
     <div
+      ref={gridRef}
       className={gridClass}
       role="table"
       style={{ ['--row-height' as string]: `${ROW_HEIGHT}px` }}
