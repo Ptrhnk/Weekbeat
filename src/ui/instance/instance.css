@@ -147,7 +147,15 @@
 .rich li { margin: 0 0 3px; }
 .rich li.rich__task { list-style: none; margin-left: -20px; }
 .rich__task label { display: flex; align-items: flex-start; gap: 7px; }
-.rich__task input { flex: none; width: 15px; height: 15px; margin: 0.15em 0 0; accent-color: var(--accent); cursor: pointer; }
+/* Centred on the first line: the item's line box is 1.45em (.rich), so the
+   box drops by half the difference. font-size: inherit, or em would follow the
+   input's own default size and the box would sit low. */
+.rich__task input {
+  flex: none; width: 15px; height: 15px; margin: calc((1.45em - 15px) / 2) 0 0; font-size: inherit;
+  accent-color: var(--accent); cursor: pointer;
+}
+/* A ring for the keyboard only; a click leaves no frame behind. */
+.rich__task input:focus:not(:focus-visible) { outline: none; }
 .rich__task input:disabled { cursor: default; }
 .rich__task:has(input:not(:disabled)) label { cursor: pointer; }
 /* Done items recede rather than vanish: the list still shows what was covered. */
