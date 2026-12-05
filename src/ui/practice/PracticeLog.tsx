@@ -6,7 +6,7 @@ import { db } from '@/data/db'
 import * as log from '@/data/practiceLog'
 import { buildPracticeCopy, shortDate } from '@/data/practiceCopy'
 import type { LogEntry, Template } from '@/domain/types'
-import { RichText } from '@/ui/common/RichText'
+import { RichText, toggleTask } from '@/ui/common/RichText'
 import { audioMime, fileDate, isAudioFile, readDurationSec, todayDate } from './audioFiles'
 import { formatClock } from '@/data/practiceCopy'
 import { useRecorder } from './useRecorder'
@@ -242,7 +242,15 @@ function EntryCard({ entry, readOnly, editing, onEdit, onDone, over, dropProps }
           )}
         </div>
       ))}
-      {entry.text && <RichText text={entry.text} className="rich practice__text" />}
+      {/* Ticking works even read-only (the phone): a box is a mark, not an
+          edit, as in the playbook. Outside undo, like the rest of the log. */}
+      {entry.text && (
+        <RichText
+          text={entry.text}
+          className="rich practice__text"
+          onToggleTask={(line) => void log.updateLogEntry(entry.id, { text: toggleTask(entry.text!, line) })}
+        />
+      )}
     </article>
   )
 }

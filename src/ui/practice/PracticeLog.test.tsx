@@ -96,6 +96,13 @@ describe('PracticeLog', () => {
     expect(await screen.findByText('Better notes')).toBeInTheDocument()
   })
 
+  it('ticks a checklist item in an entry, even read-only', async () => {
+    const entry = await log.addLogEntry(talk.id, '2026-12-01', '- [ ] Intro\n- [x] Outro')
+    render(<PracticeLog template={talk} readOnly />)
+    await userEvent.click(await screen.findByRole('checkbox', { name: 'Intro' }))
+    await waitFor(async () => expect((await db.logEntries.get(entry.id))!.text).toBe('- [x] Intro\n- [x] Outro'))
+  })
+
   it('copy for Claude writes the log to the clipboard', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
