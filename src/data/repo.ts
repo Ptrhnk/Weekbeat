@@ -283,55 +283,19 @@ export async function mergeDuplicateActivities(
   return { groups, removed, movedInstances }
 }
 
-/** Exactly what one `deleteTemplate` buried, so `restoreTemplate` can undo that
- *  call and nothing else. */
-export type TemplateDeletion = {
-  templateId: string; deletedAt: number; instanceIds: string[]; logEntryIds: string[]
-}
-
-export async function deleteTemplate(id: string): Promise<TemplateDeletion> {
+export async function deleteTemplate(id: string): Promise<void> {
   await requireTemplate(id)
   const deletedAt = now()
-  const instanceIds: string[] = []
-  const logEntryIds: string[] = []
   await db.transaction('rw', db.templates, db.instances, db.logEntries, async () => {
     await db.templates.update(id, touched({ deletedAt }))
     const affected = (await db.instances.where('templateId').equals(id).toArray())
       .filter((i) => i.deletedAt === null)   // never restamp an existing tombstone
-    for (const instance of affected) {
-      await db.instances.update(instance.id, touched({ deletedAt }))
-      instanceIds.push(instance.id)
-    }
+    for (const instance of affected) await db.instances.update(instance.id, touched({ deletedAt }))
     // The log is buried with the activity but its audio stays, so undo brings
     // every session back whole.
     const entries = (await db.logEntries.where('templateId').equals(id).toArray())
       .filter((e) => e.deletedAt === null)
-    for (const entry of entries) {
-      await db.logEntries.update(entry.id, touched({ deletedAt }))
-      logEntryIds.push(entry.id)
-    }
-  })
-  return { templateId: id, deletedAt, instanceIds, logEntryIds }
-}
-
-/**
- * Undo one `deleteTemplate`, activity and placements alike.
- *
- * Works from the ids that call buried rather than from its timestamp: a
- * placement the user deleted by hand in the same millisecond carries the same
- * stamp, and matching on it would quietly resurrect that too.
- */
-export async function restoreTemplate(deletion: TemplateDeletion): Promise<void> {
-  await db.transaction('rw', db.templates, db.instances, db.logEntries, async () => {
-    const template = await db.templates.get(deletion.templateId)
-    if (!template) return
-    await db.templates.update(deletion.templateId, touched({ deletedAt: null }))
-    for (const instanceId of deletion.instanceIds) {
-      await db.instances.update(instanceId, touched({ deletedAt: null }))
-    }
-    for (const entryId of deletion.logEntryIds) {
-      await db.logEntries.update(entryId, touched({ deletedAt: null }))
-    }
+    for (const entry of entries) await db.logEntries.update(entry.id, touched({ deletedAt }))
   })
 }
 

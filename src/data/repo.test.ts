@@ -991,40 +991,6 @@ describe('scoping a duration change', () => {
   })
 })
 
-describe('restoreTemplate', () => {
-  it('brings back the activity and the placements that went with it', async () => {
-    await seedIfEmpty()
-    const template = (await db.templates.toArray()).find((t) => t.name === 'Workout')!
-    const before = (await db.instances.toArray())
-      .filter((i) => i.templateId === template.id && i.deletedAt === null).length
-    expect(before).toBeGreaterThan(0)
-
-    await repo.restoreTemplate(await repo.deleteTemplate(template.id))
-
-    expect((await db.templates.get(template.id))?.deletedAt).toBeNull()
-    expect((await db.instances.toArray())
-      .filter((i) => i.templateId === template.id && i.deletedAt === null).length).toBe(before)
-  })
-
-  it('leaves placements the user had already deleted where they were', async () => {
-    await seedIfEmpty()
-    const template = (await db.templates.toArray()).find((t) => t.name === 'Workout')!
-    const [victim] = (await db.instances.toArray())
-      .filter((i) => i.templateId === template.id && i.deletedAt === null)
-    await repo.deleteInstance(victim!.id)
-
-    const deletion = await repo.deleteTemplate(template.id)
-    // The hand-deleted row is not part of what this call buried — which a
-    // timestamp could not tell you, since both stamps land in the same
-    // millisecond often enough to matter.
-    expect(deletion.instanceIds).not.toContain(victim!.id)
-    await repo.restoreTemplate(deletion)
-
-    // Undoing the activity delete is not an undo of everything before it.
-    expect((await db.instances.get(victim!.id))?.deletedAt).not.toBeNull()
-  })
-})
-
 describe('followDeviceTimezone', () => {
   it('moves every live routine to the device zone and leaves matching ones alone', async () => {
     const away = await repo.createRoutine({ name: 'Porto', timezone: 'Europe/Lisbon' })
@@ -1098,21 +1064,10 @@ describe('activity playbook', () => {
 })
 
 describe('practice log follows its activity', () => {
-  it('deleting an activity buries its log and undo restores it', async () => {
+  it('deleting an activity buries its log', async () => {
     const { template } = await fixture()
     await log.addLogEntry(template.id, '2026-12-01', 'Notes')
-    const deletion = await repo.deleteTemplate(template.id)
-    expect(await log.liveEntries(template.id)).toEqual([])
-    await repo.restoreTemplate(deletion)
-    expect((await log.liveEntries(template.id)).map((e) => e.text)).toEqual(['Notes'])
-  })
-
-  it('undo leaves an entry deleted by hand before the activity deleted', async () => {
-    const { template } = await fixture()
-    const gone = await log.addLogEntry(template.id, '2026-12-01', 'Old')
-    await log.deleteLogEntry(gone.id)
-    const deletion = await repo.deleteTemplate(template.id)
-    await repo.restoreTemplate(deletion)
+    await repo.deleteTemplate(template.id)
     expect(await log.liveEntries(template.id)).toEqual([])
   })
 

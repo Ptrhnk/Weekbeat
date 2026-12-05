@@ -121,23 +121,34 @@ test('Cmd/Ctrl+Z undoes an edit and Shift+Z redoes it', async ({ page }) => {
   const topBefore = (await workout.boundingBox())!.y
 
   await workout.click()
-  await page.waitForTimeout(400) // let the pre-edit snapshot settle as the baseline
   await page.keyboard.press('ArrowDown') // move +30 min
   await expect(async () => {
     expect((await workout.boundingBox())!.y).toBeGreaterThan(topBefore)
   }).toPass()
-  await page.waitForTimeout(400) // record the edit as an undo step
 
   await page.keyboard.press('ControlOrMeta+z') // undo → back to the start
   await expect(async () => {
     expect((await workout.boundingBox())!.y).toBeLessThanOrEqual(topBefore)
   }).toPass()
-  await page.waitForTimeout(400) // let the restore re-baseline before redo
 
   await page.keyboard.press('ControlOrMeta+Shift+z') // redo → moved again
   await expect(async () => {
     expect((await workout.boundingBox())!.y).toBeGreaterThan(topBefore)
   }).toPass()
+})
+
+test('two quick moves undo one at a time, with no waiting', async ({ page }) => {
+  const workout = page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Workout' })
+  const id = (await workout.getAttribute('data-instance-id'))!
+  const start = (await storedStart(page, id))!
+
+  await workout.click()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => storedStart(page, id)).toBe(start + 30)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(() => storedStart(page, id)).toBe(start)
 })
 
 test('Alt-dragging an instance duplicates it, leaving the original', async ({ page }) => {

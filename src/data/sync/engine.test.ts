@@ -3,7 +3,6 @@ import { db } from '@/data/db'
 import * as repo from '@/data/repo'
 import * as log from '@/data/practiceLog'
 import type { Template } from '@/domain/types'
-import { onRemoteWrite } from '@/data/remoteWrites'
 import { clearWatermark, sync, type SyncBackend, type Snapshot } from './engine'
 
 const empty = (): Snapshot => ({ templates: [], routines: [], instances: [], logEntries: [] })
@@ -171,18 +170,6 @@ describe('the watermark belongs to an account, not the device', () => {
     expect((await db.templates.get(t.id))?.dirty).toBe(false)
     expect((await db.logEntries.get(entry.id))?.dirty).toBe(true)
     expect(backend.sinceSeen).toEqual([0])
-  })
-
-  it('tells undo history when a pull wrote rows, and stays quiet when it wrote none', async () => {
-    let heard = 0
-    const stop = onRemoteWrite(() => { heard += 1 })
-    const backend = new FakeBackend()
-    backend.pullRows = { ...empty(), templates: [serverTemplate({ id: 'srv', name: 'New', updatedAt: 5 })] }
-    await sync(backend, 'u1')
-    expect(heard).toBe(1)
-    await sync(backend, 'u1') // same row again: nothing newer to write
-    expect(heard).toBe(1)
-    stop()
   })
 })
 
