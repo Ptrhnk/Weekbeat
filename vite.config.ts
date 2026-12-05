@@ -73,6 +73,8 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./vitest.setup.ts'],
     // Playwright specs live in e2e/ and use their own runner; keep vitest out.
-    exclude: [...configDefaults.exclude, 'e2e/**'],
+    // .claude/ holds agent worktrees, whole copies of the repo whose tests
+    // would otherwise run a second time, browser specs included.
+    exclude: [...configDefaults.exclude, 'e2e/**', '.claude/**'],
   },
 })
