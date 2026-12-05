@@ -4,6 +4,7 @@ import { currentSeason } from '@/domain/season'
 import { SLOT } from '@/domain/time'
 import type { Instance, Min, Routine, Season, Template, Weekday } from '@/domain/types'
 import { db } from './db'
+import { clearHistory } from './history'
 import { serializeRoutineICS } from './ics'
 import { serializeRoutineFile, type RoutineFile } from './routineFile'
 
@@ -457,6 +458,8 @@ export async function claimLocalData(mine: LocalSnapshot): Promise<{ merged: num
         .map((e) => ({ ...e, id: newId(), templateId: templateIds.get(e.templateId)!, ...touched({}) })),
     )
   })
+  // Every claimed row has a new id, so no step points at anything any more.
+  clearHistory()
 
   return { merged, added }
 }
@@ -476,6 +479,9 @@ export async function clearLocalData(): Promise<void> {
     await db.templates.clear()
     await db.routines.clear()
   })
+  // Undo after this would put the erased rows back, marked to upload into
+  // whichever account signs in next.
+  clearHistory()
 }
 
 // ----------------------------------------------------------------- routines
