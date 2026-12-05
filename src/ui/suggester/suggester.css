@@ -25,6 +25,13 @@
   display: flex; flex-direction: column; gap: 6px;
 }
 
+/* Rows wear the palette card's muted tint and colour stripe (palette.css), so
+   a search reads like the library rather than a stack of loud fills. They are
+   picked, not dragged, and they hold their height on hover: a list that waves
+   under the pointer is hard to aim at. */
+.template-card.suggester__row { cursor: pointer; }
+.template-card.suggester__row:hover { padding-top: 6px; padding-bottom: 6px; }
+
 /* The keyboard's place in the list. A ring rather than a colour change: every
    row already carries its activity's colour, and dimming the others would make
    the list read as disabled. */

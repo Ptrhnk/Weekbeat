@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import * as repo from '@/data/repo'
 import { record } from '@/data/history'
 import { durationThatFits } from '@/domain/collision'
@@ -133,7 +133,7 @@ export function ActivitySuggester({
             data-testid="suggester-row"
             aria-current={at === index ? 'true' : undefined}
             className={`template-card suggester__row${at === index ? ' suggester__row--on' : ''}`}
-            style={{ background: template.color }}
+            style={{ ['--c' as string]: template.color } as CSSProperties}
             onPointerEnter={() => setHighlight(at)}
             onClick={() => place(template)}
           >
