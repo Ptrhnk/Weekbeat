@@ -46,6 +46,7 @@ import { fadeNextClose, panelTransition } from '@/ui/motion/panelMorph'
 import { ModalBackdrop } from '@/ui/instance/ModalBackdrop'
 import { noteOrigins } from '@/ui/motion/useBoardGlide'
 import { landed } from '@/ui/dnd/dragMath'
+import { CLOSE } from '@/ui/motion/spring'
 
 // Every open and close, from any caller, morphs the panel out of its block and
 // back (or applies at once where motion is off).
@@ -472,24 +473,32 @@ export function App() {
         <div
           style={{
             display: 'flex', gap: 3, alignItems: 'stretch', flex: 1, minHeight: 0,
-            // A custom property, not an inline width: `.palette--collapsed` has
-            // to keep winning over it when the rail is showing.
+            // A custom property, not an inline width: the wrapper's rail and
+            // hidden states have to keep winning over it.
             ['--palette-width' as string]: `${paletteResize.width}px`,
           }}
         >
-          {!paletteHidden && (
-            <div style={{ flex: 'none', overflowY: 'auto' }}>
-              <TemplatePalette
-                templates={templates}
-                instances={instances}
-                routineId={routine.id}
-                collapsed={paletteCollapsed}
-                editingTemplateId={editingTemplateId}
-                onEdit={(templateId) => open({ kind: 'template', templateId })}
-                onNew={() => open({ kind: 'new-template' })}
-              />
-            </div>
-          )}
+          {/* Always mounted, so the column animates between full, rail and
+              hidden (palette.css). Inert while hidden: out of sight, out of reach. */}
+          <div
+            className={`palette-wrap${paletteResize.resizing ? ' palette-wrap--resizing' : ''}`}
+            data-state={paletteHidden ? 'hidden' : paletteCollapsed ? 'collapsed' : 'full'}
+            inert={paletteHidden || undefined}
+            style={{
+              ['--spring-close' as string]: CLOSE.curve,
+              ['--d-spring-close' as string]: `${CLOSE.ms}ms`,
+            }}
+          >
+            <TemplatePalette
+              templates={templates}
+              instances={instances}
+              routineId={routine.id}
+              collapsed={paletteCollapsed || paletteHidden}
+              editingTemplateId={editingTemplateId}
+              onEdit={(templateId) => open({ kind: 'template', templateId })}
+              onNew={() => open({ kind: 'new-template' })}
+            />
+          </div>
           {/* The seam between the list and the grid does two jobs: drag it to
               resize, or press its carets to step the list down to a rail and
               then out of sight, and back. The carets stop their own pointerdown

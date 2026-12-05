@@ -294,3 +294,33 @@ test('a resized edge follows the pointer and settles into the slot', async ({ pa
   await expect.poll(async () => (await runningOn(page, sel)).length, fast()).toBe(0)
   expect(Math.abs((await block.boundingBox())!.height - before.height - 32)).toBeLessThanOrEqual(1)
 })
+
+const columnWidth = (page: Page) =>
+  page.locator('.palette-wrap').evaluate((el) => el.getBoundingClientRect().width)
+
+test('the activity column animates between full, rail and hidden', async ({ page }) => {
+  const wrap = page.locator('.palette-wrap')
+  await page.getByRole('button', { name: 'collapse activity list' }).click()
+  await expect.poll(async () => { const w = await columnWidth(page); return w > 74 && w < 190 }, fast()).toBe(true)
+  await expect.poll(() => columnWidth(page), fast()).toBeCloseTo(74, 0)
+
+  await page.getByRole('button', { name: 'hide activity list' }).click()
+  await expect.poll(async () => { const w = await columnWidth(page); return w > 0 && w < 74 }, fast()).toBe(true)
+  await expect.poll(() => columnWidth(page), fast()).toBe(0)
+  await expect(wrap).toHaveAttribute('inert', '')
+
+  await page.getByRole('button', { name: 'show activity list' }).click()
+  await expect.poll(() => columnWidth(page), fast()).toBeCloseTo(74, 0)
+  await expect(wrap).not.toHaveAttribute('inert')
+})
+
+test('dragging the seam never animates', async ({ page }) => {
+  const grip = (await page.locator('.palette-seam__grip').boundingBox())!
+  // Well below the carets in the seam's middle.
+  const at = { x: grip.x + grip.width / 2, y: grip.y + 40 }
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(at.x + 30, at.y, { steps: 4 })
+  expect(await page.locator('.palette-wrap').evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s')
+  await page.mouse.up()
+})

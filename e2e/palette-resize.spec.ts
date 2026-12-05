@@ -11,7 +11,7 @@ test.beforeEach(async ({ page }) => {
 })
 
 const paletteWidth = (page: Page) =>
-  page.locator('.palette').evaluate((el) => el.getBoundingClientRect().width)
+  page.locator('.palette-wrap').evaluate((el) => el.getBoundingClientRect().width)
 
 /** Well clear of the seam's vertical middle, where the collapse caret sits. */
 async function seamPoint(page: Page) {
@@ -75,11 +75,16 @@ test('the caret still collapses without starting a drag, and hides the grip', as
 test('the rail steps on to no column at all, and back to the rail', async ({ page }) => {
   await page.getByRole('button', { name: 'collapse activity list' }).click()
   await page.getByRole('button', { name: 'hide activity list' }).click()
-  await expect(page.locator('.palette')).toHaveCount(0)
+  // Kept mounted, so it can animate; out of reach while hidden.
+  const wrap = page.locator('.palette-wrap')
+  await expect(wrap).toHaveAttribute('inert', '')
+  expect(await paletteWidth(page)).toBe(0)
+  await expect(page.locator('.palette')).toHaveCount(1)
 
   // Remembered across a reload, like the rail.
   await page.reload()
-  await expect(page.locator('.palette')).toHaveCount(0)
+  await expect(wrap).toHaveAttribute('inert', '')
+  expect(await paletteWidth(page)).toBe(0)
 
   await page.getByRole('button', { name: 'show activity list' }).click()
   expect(await paletteWidth(page)).toBeCloseTo(74, 0)

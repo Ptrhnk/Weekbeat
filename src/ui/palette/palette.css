@@ -7,8 +7,40 @@
   gap: 6px;
 }
 
+/* The column's box, always mounted (App). It owns the width; the list inside
+   is anchored to its right edge, so as it narrows the list slides out to the
+   left under the clip. */
+.palette-wrap {
+  flex: none;
+  display: flex;
+  justify-content: flex-end;
+  width: var(--palette-width, 190px);
+  overflow-x: hidden;
+  overflow-y: auto;
+}
 /* Collapsed: a narrow rail of icon + duration only, so the grid gets the space. */
-.palette--collapsed { width: 74px; }
+.palette-wrap[data-state="collapsed"] { width: 74px; }
+.palette-wrap[data-state="hidden"] { width: 0; }
+.palette-wrap .palette { width: 100%; min-width: 74px; }
+/* Outside the full list the name is still there, faded and taking no width,
+   so the rail lays out as icon and length and the name can fade back. */
+.palette-wrap:not([data-state="full"]) .template-card__name {
+  opacity: 0; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 769px) {
+  .palette-wrap { transition: width var(--d-spring-close) var(--spring-close); }
+  /* Left and right only: the hover's wave grows the top and bottom, and keeps
+     its own quick timing. */
+  .palette-wrap .template-card {
+    transition: background 0.12s ease-out, padding-top 0.12s ease-out, padding-bottom 0.12s ease-out,
+      padding-left var(--d-spring-close) var(--spring-close),
+      padding-right var(--d-spring-close) var(--spring-close),
+      gap var(--d-spring-close) var(--spring-close);
+  }
+  .palette-wrap .template-card__name { transition: opacity calc(var(--d-spring-close) * 0.6) ease-out; }
+  /* Dragging the seam follows the pointer; it never animates. */
+  .palette-wrap--resizing { transition: none; }
+}
 .palette--collapsed .template-card { justify-content: space-between; gap: 4px; padding: 6px; }
 .palette--collapsed .template-card__duration { margin-left: 0; }
 /* The rail is too narrow for hover actions; archive/delete stay in the full list. */

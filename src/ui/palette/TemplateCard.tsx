@@ -127,7 +127,9 @@ export function TemplateCard({
       {...attributes}
     >
       <span className="template-card__icon"><Icon name={template.icon} size={16} /></span>
-      {!compact && <span className="template-card__name">{template.name}</span>}
+      {/* Kept in the rail, faded out (palette.css), so it can fade back as the
+          column widens; the tooltip carries the name there. */}
+      <span className="template-card__name" aria-hidden={compact || undefined}>{template.name}</span>
       <span className="template-card__duration">{formatDuration(template.defaultDurationMin)}</span>
 
       {menuAt && (

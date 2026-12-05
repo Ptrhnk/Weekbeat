@@ -56,7 +56,7 @@ describe('TemplatePalette', () => {
     expect(onNew).toHaveBeenCalled()
   })
 
-  it('collapses to show only icon and duration', () => {
+  it('collapses to icon and length, keeping names for the fade but hidden from assistive tech', () => {
     const { container, rerender } = render(
       <TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />,
     )
@@ -65,7 +65,8 @@ describe('TemplatePalette', () => {
     // Collapse is controlled by the parent (the caret lives in the App divider).
     rerender(<TemplatePalette templates={templates} instances={instances} collapsed onEdit={vi.fn()} onNew={vi.fn()} />)
     expect(container.querySelector('.palette--collapsed')).toBeTruthy()
-    expect(screen.queryByText('Piano')).not.toBeInTheDocument()
+    // Still rendered, so it can fade out as the column narrows; CSS hides it.
+    expect(screen.getByText('Piano')).toHaveAttribute('aria-hidden', 'true')
     expect(screen.getAllByText('1h').length).toBeGreaterThan(0) // durations still shown
   })
 
