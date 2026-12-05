@@ -167,3 +167,64 @@ describe('the now chip', () => {
     expect(screen.queryByTestId('now-chip')).not.toBeInTheDocument()
   })
 })
+
+describe('drawing a drag', () => {
+  const brusleRow = () => {
+    const t = templates.find((x) => x.name === 'Brusle')!
+    return instances.find((i) => i.templateId === t.id)!
+  }
+  const timeOf = (el: Element) => el.querySelector('.instance-block__time')?.textContent
+
+  it('a drag in progress leaves the block in place and shows where it lands', () => {
+    const b = brusleRow()
+    render(<WeekGrid routine={routine} templates={templates} instances={instances}
+      dragShift={{ ids: [b.id], dWeekday: -1, dStart: 60 }} />)
+    const block = within(screen.getByTestId('day-column-6')).getByTestId(`instance-${b.id}`)
+    expect(block).toHaveAttribute('data-dragging')
+    expect(block.style.top).toBe(`${18 * ROW_HEIGHT}px`)
+    expect(timeOf(block)).toBe('19:00–21:00')
+  })
+
+  it('a released drag draws the block at its target until the row arrives', () => {
+    const b = brusleRow()
+    render(<WeekGrid routine={routine} templates={templates} instances={instances}
+      dragShift={{ ids: [b.id], dWeekday: -1, dStart: 0, settling: { [b.id]: { weekday: 5, startMin: b.startMin } } }} />)
+    const block = within(screen.getByTestId('day-column-5')).getByTestId(`instance-${b.id}`)
+    expect(block).not.toHaveAttribute('data-dragging')
+  })
+
+  it('a block already at its target is not shifted twice', () => {
+    const b = brusleRow()
+    const moved = instances.map((i) => (i.id === b.id ? { ...i, weekday: 5 as const } : i))
+    render(<WeekGrid routine={routine} templates={templates} instances={moved}
+      dragShift={{ ids: [b.id], dWeekday: -1, dStart: 0, settling: { [b.id]: { weekday: 5, startMin: b.startMin } } }} />)
+    expect(within(screen.getByTestId('day-column-5')).getByTestId(`instance-${b.id}`)).toBeInTheDocument()
+    expect(within(screen.getByTestId('day-column-4')).queryByTestId(`instance-${b.id}`)).toBeNull()
+  })
+
+  it('an Option-drag leaves the original in place and drags a stand-in', () => {
+    const b = brusleRow()
+    render(<WeekGrid routine={routine} templates={templates} instances={instances}
+      dragShift={{ ids: [b.id], dWeekday: -1, dStart: 0, copy: true }} />)
+    const sunday = screen.getByTestId('day-column-6')
+    const original = within(sunday).getByTestId(`instance-${b.id}`)
+    expect(original).not.toHaveAttribute('data-dragging')
+    const standIn = sunday.querySelector<HTMLElement>(`[data-instance-id="copy:${b.id}"]`)!
+    expect(standIn).toHaveAttribute('data-dragging')
+    expect(standIn).toHaveAttribute('inert')
+    expect(standIn).toHaveAttribute('aria-hidden', 'true')
+    expect(standIn.style.top).toBe(original.style.top)
+    expect(standIn.style.width).toBe(original.style.width)
+    expect(standIn.style.left).toBe(original.style.left)
+  })
+
+  it('a released Option-drag draws the stand-in at the target', () => {
+    const b = brusleRow()
+    render(<WeekGrid routine={routine} templates={templates} instances={instances}
+      dragShift={{ ids: [b.id], dWeekday: -1, dStart: 0, copy: true, settling: { [b.id]: { weekday: 5, startMin: b.startMin } } }} />)
+    expect(within(screen.getByTestId('day-column-6')).getByTestId(`instance-${b.id}`)).toBeInTheDocument()
+    const standIn = screen.getByTestId('day-column-5').querySelector(`[data-instance-id="copy:${b.id}"]`)
+    expect(standIn).not.toBeNull()
+    expect(standIn).not.toHaveAttribute('data-dragging')
+  })
+})

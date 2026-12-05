@@ -173,9 +173,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A dragged instance is not dimmed: it IS the block, drawn where the drag is
-   proposing to put it. Fading it would fade the only thing being read. */
-.instance-block--dragging { z-index: 5; }
+/* A dragged instance is not dimmed: it IS the block, following the pointer by
+   the grid's offset (PlannerDnd). Fading it would fade the only thing being
+   read. Over other days' blocks, under the sticky header (30): the columns
+   make no stacking context. */
+.instance-block[data-dragging] {
+  transform: translate(var(--drag-x, 0px), var(--drag-y, 0px));
+  z-index: 20;
+}
 
 /* Clicking a template pulses every instance it drives: an expanding ring in the
    template's own colour. */

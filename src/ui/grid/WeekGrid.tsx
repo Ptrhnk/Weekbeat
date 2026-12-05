@@ -4,7 +4,7 @@ import { dayBounds } from '@/domain/collision'
 import { deviceTimezone, localNow } from '@/domain/now'
 import { format } from '@/domain/time'
 import { WEEKDAYS, WEEKDAY_LABELS, type Instance, type Min, type Routine, type Template, type Weekday } from '@/domain/types'
-import { DayColumn } from './DayColumn'
+import { DayColumn, standInId } from './DayColumn'
 import { TimeGutter } from './TimeGutter'
 import { ROW_HEIGHT, topFor } from './geometry'
 import { useBoardGlide } from '@/ui/motion/useBoardGlide'
@@ -60,22 +60,48 @@ export function WeekGrid({
     const id = setInterval(() => tick((t) => t + 1), 60_000)
     return () => clearInterval(id)
   }, [])
-  // A drag in progress is drawn on the blocks themselves: the same instances,
-  // shifted, exactly as an arrow-key move would leave them. Clamped to the
-  // board so a group whose far end falls off the week still renders somewhere
-  // truthful — the drop itself is what refuses an illegal move.
-  const shown = useMemo(() => {
-    if (!dragShift || dragShift.ids.length === 0) return instances
+  // What a drag draws. While held, the carried blocks stay where they are
+  // stored and follow the pointer by a CSS offset ([data-dragging]); `landing`
+  // gives each one the start it would drop on, for its time line. Once let go
+  // they are drawn at their target until the stored rows catch up, unless a
+  // row is already there. An Option-drag does all this to stand-ins
+  // (`copy:<id>`) and leaves the originals alone.
+  //
+  // Targets are clamped to the board so a group whose far end falls off the
+  // week still renders somewhere truthful; the drop itself refuses an illegal move.
+  const { shown, landing } = useMemo(() => {
+    const landing = new Map<string, Min>()
+    if (!dragShift || dragShift.ids.length === 0) return { shown: instances, landing }
     const carried = new Set(dragShift.ids)
-    return instances.map((instance) => {
-      if (!carried.has(instance.id)) return instance
+    const settling = dragShift.settling
+    const shifted = (instance: Instance): Instance => {
       const weekday = Math.min(Math.max(instance.weekday + dragShift.dWeekday, 0), 6) as Weekday
       const latest = gridBounds.end - instance.durationMin
       const startMin = Math.min(
         Math.max(instance.startMin + dragShift.dStart, gridBounds.start), Math.max(latest, gridBounds.start),
       ) as Min
       return { ...instance, weekday, startMin }
+    }
+    if (dragShift.copy) {
+      const standIns = instances.filter((i) => carried.has(i.id)).map((i) => {
+        const standIn = { ...i, id: standInId(i.id) }
+        if (settling) return shifted(standIn)
+        landing.set(standIn.id, shifted(i).startMin)
+        return standIn
+      })
+      return { shown: [...instances, ...standIns], landing }
+    }
+    const shown = instances.map((instance) => {
+      if (!carried.has(instance.id)) return instance
+      if (!settling) {
+        landing.set(instance.id, shifted(instance).startMin)
+        return instance
+      }
+      const at = settling[instance.id]
+      if (at && instance.weekday === at.weekday && instance.startMin === at.startMin) return instance
+      return shifted(instance)
     })
+    return { shown, landing }
   }, [instances, dragShift, gridBounds])
 
   const gridRef = useRef<HTMLDivElement>(null)
@@ -117,6 +143,7 @@ export function WeekGrid({
           routine={routine}
           weekday={weekday}
           instances={shown}
+          landing={landing}
           templatesById={templatesById}
           loggedTemplateIds={loggedTemplateIds}
           gridBounds={gridBounds}

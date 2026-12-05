@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react'
 import type { Instance } from '@/domain/types'
+import { isStandIn } from '@/ui/grid/DayColumn'
 import { canAnimate } from './gate'
 import { EASE, MS } from './spring'
 
@@ -21,7 +22,7 @@ type Seen = {
 
 type Snapshot = {
   seen: Map<string, Seen>
-  leaving: { clone: HTMLElement; parent: Element }[]
+  leaving: { id: string; clone: HTMLElement; parent: Element }[]
 }
 
 /** Copies whose new blocks may glide out of their source, for a short while. */
@@ -54,7 +55,7 @@ function take(root: HTMLElement, keep: Set<string>): Snapshot {
     const id = el.dataset.instanceId!
     seen.set(id, { key: keyOf(el), rect: el.getBoundingClientRect(), dragging: el.hasAttribute('data-dragging') })
     if (!keep.has(id) && el.parentElement) {
-      leaving.push({ clone: el.cloneNode(true) as HTMLElement, parent: el.parentElement })
+      leaving.push({ id, clone: el.cloneNode(true) as HTMLElement, parent: el.parentElement })
     }
   }
   return { seen, leaving }
@@ -129,10 +130,21 @@ export function useBoardGlide(
     const before = last.current
     last.current = { instances, routineId }
     const root = grid.current
-    if (!snapshot || !root || before.routineId !== routineId) return
+    // Nothing on the board before means the week is loading in, not that
+    // every block was just made: it appears as it is.
+    if (!snapshot || !root || before.routineId !== routineId || before.instances.length === 0) return
 
     const beforeById = new Map(before.instances.map((i) => [i.id, i]))
     const byId = new Map(instances.map((i) => [i.id, i]))
+    // An Option-drag's stand-in, leaving as the real copy lands where it is:
+    // the copy takes over from the stand-in's place, and nothing fades.
+    const standIns = snapshot.leaving.filter((l) => isStandIn(l.id)).map((l) => l.id)
+    const handedOver = new Set<string>()
+    const standInFor = (made: Instance) => standIns.find((sid) => {
+      const s = beforeById.get(sid)
+      return s && !handedOver.has(sid) && s.templateId === made.templateId
+        && s.weekday === made.weekday && s.startMin === made.startMin
+    })
     for (const el of blocksIn(root)) {
       if (busy(el)) continue
       const id = el.dataset.instanceId!
@@ -142,9 +154,15 @@ export function useBoardGlide(
         continue
       }
       const made = byId.get(id)
+      const standIn = made && standInFor(made)
+      if (standIn) {
+        handedOver.add(standIn)
+        glide(el, snapshot.seen.get(standIn)!.rect, true)
+        continue
+      }
       const src = made && sourceFor(made, beforeById)
       arrive(el, src ? snapshot.seen.get(src.id)?.rect ?? null : null)
     }
-    snapshot.leaving.forEach(leave)
+    snapshot.leaving.filter((l) => !handedOver.has(l.id)).forEach(leave)
   })
 }

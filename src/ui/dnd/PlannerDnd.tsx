@@ -2,11 +2,11 @@ import { DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSe
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
 import { record } from '@/data/history'
-import { useUi } from '@/app/store'
+import { useUi, type DragTargets } from '@/app/store'
 import { ROW_HEIGHT } from '@/ui/grid/geometry'
 import { Icon } from '@/ui/icons/icons'
 import { nearestByTop, type Droppableish } from './collision'
-import { SLOT } from '@/domain/time'
+import { clampDelta, snapDelta, type Rect } from './dragMath'
 import { decodeDrag, decodeSlot } from './ids'
 import { performDrop } from './useDropAction'
 import './dnd.css'
@@ -29,6 +29,49 @@ type DragData = {
 }
 
 type DropRect = { top: number; left: number; width: number }
+
+/** What an instance drag carries, measured once when it is picked up. */
+type Carry = {
+  ids: string[]
+  /** The union of the carried blocks' boxes. */
+  carried: Rect
+  /** The union of the day columns: the carried blocks stay inside it. */
+  area: Rect
+  /** Where each carried block sits, so the drop knows its targets. */
+  origins: Map<string, { weekday: number; startMin: number }>
+}
+
+const union = (rects: Rect[]): Rect => ({
+  left: Math.min(...rects.map((r) => r.left)),
+  top: Math.min(...rects.map((r) => r.top)),
+  right: Math.max(...rects.map((r) => r.right)),
+  bottom: Math.max(...rects.map((r) => r.bottom)),
+})
+
+/** The pointer's offset, which `[data-dragging]` blocks are drawn at (grid.css). */
+function setOffset(x: number, y: number) {
+  const grid = document.querySelector<HTMLElement>('.week-grid')
+  grid?.style.setProperty('--drag-x', `${x}px`)
+  grid?.style.setProperty('--drag-y', `${y}px`)
+}
+
+function measure(ids: string[]): Carry | null {
+  const found = ids.flatMap((id) => {
+    const el = document.querySelector<HTMLElement>(`[data-instance-id="${id}"]`)
+    return el ? [{ id, el }] : []
+  })
+  const columns = [...document.querySelectorAll('.day-column')].map((c) => c.getBoundingClientRect())
+  if (found.length === 0 || columns.length === 0) return null
+  return {
+    ids: found.map((f) => f.id),
+    carried: union(found.map((f) => f.el.getBoundingClientRect())),
+    area: union(columns),
+    origins: new Map(found.map(({ id, el }) => [id, {
+      weekday: Number(el.closest<HTMLElement>('.day-column')?.dataset.weekday),
+      startMin: Number(el.dataset.instanceStart),
+    }])),
+  }
+}
 
 /**
  * Instance drags choose their landing slot by the block's TOP edge (not the
@@ -60,11 +103,11 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
   const settleDragShift = useUi((s) => s.settleDragShift)
 
   // Holding Alt/Option turns a drag into a duplicate. The ref is read at drop
-  // time; the body class drives the copy cursor, which is now the only thing
-  // announcing the mode — the badge lived on the instance ghost, and instances
-  // no longer have one.
+  // time; the body class drives the copy cursor. Mid-drag the key also
+  // switches the grid between moving the originals and carrying stand-ins.
   const altRef = useRef(false)
   const columnWidth = useRef(0)
+  const carry = useRef<Carry | null>(null)
   /** The move drawn on the grid, which is also the move the drop performs. */
   const shiftRef = useRef<{ ids: string[]; dWeekday: number; dStart: number } | null>(null)
   useEffect(() => {
@@ -72,6 +115,8 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       if (altRef.current === alt) return
       altRef.current = alt
       document.body.classList.toggle('alt-drag', alt)
+      const ui = useUi.getState()
+      if (carry.current && ui.dragShift && !ui.dragShift.settling) ui.setDragShift({ ...ui.dragShift, copy: alt })
     }
     const fromKey = (event: KeyboardEvent) => set(event.altKey)
     // Key events only arrive while the document holds focus, so a drag begun
@@ -112,7 +157,20 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     // back into the DOM.
     setActiveDrag((event.active.data.current as DragData) ?? { label: 'Moving…' })
     shiftRef.current = null
+    carry.current = null
     setDragShift(null)
+
+    // An instance drag is under way from the moment it is picked up: the
+    // carried blocks follow the pointer from here, by the grid's offset.
+    const active = decodeDrag(String(event.active.id))
+    if (active?.kind !== 'instance') return
+    const isGroup = selection.length > 1 && selection.includes(active.instanceId)
+    carry.current = measure(isGroup ? selection : [active.instanceId])
+    if (!carry.current) return
+    setOffset(0, 0)
+    const shift = { ids: carry.current.ids, dWeekday: 0, dStart: 0 }
+    shiftRef.current = shift
+    setDragShift({ ...shift, copy: altRef.current })
   }
 
   function onDragMove(event: DragMoveEvent) {
@@ -121,25 +179,25 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     const overSlot = event.over && decodeSlot(String(event.over.id))
     const active = decodeDrag(String(event.active.id))
 
-    // An instance drag moves the block itself, exactly as the arrow keys do:
-    // no ghost floating over the week, no landing outline underneath, nothing
-    // dimmed. The grid redraws the selection shifted by this delta.
+    // An instance drag moves the block itself, freely, under the pointer: no
+    // ghost floating over the week, no landing outline underneath. The offset
+    // goes straight to CSS, so a pointer move re-renders nothing; the store
+    // hears only when the slot it would land on changes, for its time line.
     //
-    // The delta comes from the pointer, not from what the drag is over. Moving
-    // the real block changes the DOM that dnd-kit measures its collisions
-    // against, so asking "which slot am I over?" feeds the answer back into
-    // itself and the block chases its own tail. The pointer is the one thing
-    // the redraw cannot move.
+    // The delta comes from the pointer, not from what the drag is over: the
+    // dragged block is in the DOM dnd-kit measures its collisions against, so
+    // asking "which slot am I over?" would feed the answer back into itself.
     if (active?.kind === 'instance') {
-      const isGroup = selection.length > 1 && selection.includes(active.instanceId)
-      const shift = {
-        ids: isGroup ? selection : [active.instanceId],
-        dWeekday: columnWidth.current > 0 ? Math.round(event.delta.x / columnWidth.current) : 0,
-        dStart: Math.round(event.delta.y / ROW_HEIGHT) * SLOT,
-      }
-      shiftRef.current = shift
-      setDragShift(shift.dWeekday === 0 && shift.dStart === 0 ? null : shift)
+      const c = carry.current
       setDropRect(null)
+      if (!c) return
+      const d = clampDelta(event.delta, c.carried, c.area)
+      setOffset(d.x, d.y)
+      const { dWeekday, dStart } = snapDelta(d, columnWidth.current)
+      const prev = shiftRef.current
+      if (prev && prev.dWeekday === dWeekday && prev.dStart === dStart) return
+      shiftRef.current = { ids: c.ids, dWeekday, dStart }
+      setDragShift({ ...shiftRef.current, copy: altRef.current })
       return
     }
 
@@ -178,28 +236,27 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     // all-or-nothing.
     if (active?.kind === 'instance') {
       const shift = shiftRef.current
-      if (!shift || (shift.dWeekday === 0 && shift.dStart === 0)) { clearShift(); return }
+      const c = carry.current
+      shiftRef.current = null
+      carry.current = null
+      // Let go where it started: the block glides home from under the pointer.
+      // The offset stays on the grid: it only applies to [data-dragging], and
+      // the glide measures the block where it was dropped from it.
+      if (!shift || !c || (shift.dWeekday === 0 && shift.dStart === 0)) { clearShift(); return }
       const { ids, dWeekday, dStart } = shift
+      const targets: DragTargets = Object.fromEntries(ids.flatMap((id) => {
+        const at = c.origins.get(id)
+        return at ? [[id, { weekday: at.weekday + dWeekday, startMin: at.startMin + dStart }]] : []
+      }))
+      // Settle first, so the blocks (or a copy's stand-ins) glide into their
+      // slots while the write is on its way. App stops drawing them once the
+      // stored rows arrive (dragMath's `landed`).
+      settleDragShift(targets)
       try {
-        if (altRef.current) {
-          // A copy leaves the originals where they are, so there is nothing to
-          // keep drawing once it lands.
-          await record('Copy', () => repo.copyInstances(ids, dWeekday, dStart))
-          clearShift()
-          return
-        }
-        // Read before the write: these are the positions the grid is already
-        // drawing, and what App waits for before it stops drawing them.
-        const before = await Promise.all(ids.map((id) => repo.getInstance(id)))
-        const targets = Object.fromEntries(before.map((i) => [i.id, {
-          weekday: i.weekday + dWeekday,
-          startMin: i.startMin + dStart,
-        }]))
-        await record('Move', () => repo.moveInstances(ids, dWeekday, dStart))
-        // Stays on screen until the stored rows say so; App clears it then.
-        settleDragShift(targets)
+        if (altRef.current) await record('Copy', () => repo.copyInstances(ids, dWeekday, dStart))
+        else await record('Move', () => repo.moveInstances(ids, dWeekday, dStart))
       } catch (e) {
-        // Refused — the block belongs back where it was, immediately.
+        // Refused: the blocks glide home, or a copy's stand-ins fade out.
         setError(e instanceof Error ? e.message : String(e))
         clearShift()
       }
@@ -230,7 +287,8 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       onDragMove={onDragMove}
       onDragEnd={onDragEnd}
       onDragCancel={() => {
-        setActiveDrag(null); setDropRect(null); shiftRef.current = null; setDragShift(null)
+        // The blocks glide home from under the pointer.
+        setActiveDrag(null); setDropRect(null); shiftRef.current = null; carry.current = null; setDragShift(null)
       }}
     >
       {children}

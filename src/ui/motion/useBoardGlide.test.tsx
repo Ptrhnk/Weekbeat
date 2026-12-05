@@ -3,6 +3,7 @@ import { useLayoutEffect } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
+import type { DragShift } from '@/app/store'
 import type { Instance, Min, Routine, Template, Weekday } from '@/domain/types'
 import { WeekGrid } from '@/ui/grid/WeekGrid'
 import { flushPromises, motionHarness } from './motionHarness'
@@ -47,8 +48,8 @@ const brusle = () => {
 const block = (id: string) => screen.getByTestId(`instance-${id}`)
 const on = (id: string) => harness.animations.filter((a) => a.target.getAttribute('data-instance-id') === id)
 
-function grid(list: Instance[], routineId = routine.id) {
-  return <WeekGrid routine={{ ...routine, id: routineId }} templates={templates} instances={list} />
+function grid(list: Instance[], routineId = routine.id, dragShift: DragShift | null = null) {
+  return <WeekGrid routine={{ ...routine, id: routineId }} templates={templates} instances={list} dragShift={dragShift} />
 }
 
 beforeEach(async () => {
@@ -141,6 +142,12 @@ describe('useBoardGlide', () => {
     expect(enter[0]!.options.duration).toBe(180)
   })
 
+  it('the week loading in does not fade every block in', () => {
+    const { rerender } = render(grid([]))
+    rerender(grid(instances))
+    expect(harness.animate).not.toHaveBeenCalled()
+  })
+
   it('a copy glides out of its source', () => {
     const b = brusle()
     const to = (b.weekday === 6 ? 5 : b.weekday + 1) as Weekday
@@ -178,5 +185,55 @@ describe('useBoardGlide', () => {
     const { rerender } = render(grid(instances))
     rerender(grid(instances.map((i) => (i.id === b.id ? { ...i, startMin: (i.startMin + 30) as Min } : i)).filter((i) => i.id !== instances[0]!.id)))
     expect(harness.animate).not.toHaveBeenCalled()
+  })
+})
+
+describe('useBoardGlide and drags', () => {
+  // Brusle sits on Sunday; each drag carries it one day back, to Saturday.
+  const drag = (b: Instance, more: Partial<DragShift> = {}): DragShift => ({ ids: [b.id], dWeekday: -1, dStart: 0, ...more })
+  const target = (b: Instance) => ({ [b.id]: { weekday: 5, startMin: b.startMin } })
+
+  it('a dragged block is left to the pointer, then settles in 160 ms', () => {
+    const b = brusle()
+    const { rerender } = render(grid(instances))
+    rerender(grid(instances, routine.id, drag(b)))
+    expect(harness.animate).not.toHaveBeenCalled()
+    rerender(grid(instances, routine.id, drag(b, { settling: target(b) })))
+    const settle = on(b.id)
+    expect(settle).toHaveLength(1)
+    expect(settle[0]!.options).toMatchObject({ duration: 160, id: 'glide' })
+  })
+
+  it('a refused drop glides home', () => {
+    const b = brusle()
+    const { rerender } = render(grid(instances))
+    rerender(grid(instances, routine.id, drag(b)))
+    rerender(grid(instances, routine.id, drag(b, { settling: target(b) })))
+    rerender(grid(instances, routine.id, null))
+    const home = on(b.id)
+    expect(home).toHaveLength(2)
+    expect(home[1]!.options).toMatchObject({ duration: 200, id: 'glide' })
+    expect(home[1]!.keyframes[0]!.transform).toBe('translate(-100px, 0px)')
+  })
+
+  it('a copy stand-in hands over to the real copy without a fade', () => {
+    const b = brusle()
+    const copy: Instance = { ...b, id: 'copy-real', weekday: 5 }
+    const { rerender } = render(grid(instances))
+    rerender(grid(instances, routine.id, drag(b, { copy: true })))
+    rerender(grid(instances, routine.id, drag(b, { copy: true, settling: target(b) })))
+    rerender(grid([...instances, copy], routine.id, null))
+    expect(document.querySelectorAll('.instance-block[inert]')).toHaveLength(0)
+    expect(on('copy-real')).toHaveLength(0)
+    expect(on(b.id)).toHaveLength(0)
+  })
+
+  it('a refused copy fades its stand-in out', () => {
+    const b = brusle()
+    const { rerender } = render(grid(instances))
+    rerender(grid(instances, routine.id, drag(b, { copy: true })))
+    rerender(grid(instances, routine.id, drag(b, { copy: true, settling: target(b) })))
+    rerender(grid(instances, routine.id, null))
+    expect(document.querySelectorAll('.instance-block[inert]')).toHaveLength(1)
   })
 })

@@ -158,3 +158,112 @@ test('the copy slides out of its source', async ({ page }) => {
     return (await runningOn(page, `[data-instance-id="${copy}"]`)).some((a) => a.ms === 200 && /^translate\(-/.test(a.from))
   }, fast()).toBe(true)
 })
+
+type Box = { x: number; y: number; width: number; height: number }
+const centre = (b: Box) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
+
+/** Presses on a block and starts dragging it; returns where the pointer went down. */
+async function pickUp(page: Page, box: Box) {
+  const at = centre(box)
+  await page.mouse.move(at.x, at.y)
+  await page.mouse.down()
+  await page.mouse.move(at.x + 10, at.y + 10, { steps: 4 })
+  return at
+}
+
+async function workoutId(page: Page) {
+  const id = (await workout(page).getAttribute('data-instance-id'))!
+  return { id, sel: `[data-instance-id="${id}"]` }
+}
+
+test('a dragged block follows the pointer and settles into its slot', async ({ page }) => {
+  const { id, sel } = await workoutId(page)
+  const block = page.locator(sel)
+  const from = (await block.boundingBox())!
+  const slot = (await page.locator('[data-testid="day-column-2"] [data-slot-start="1080"]').boundingBox())!
+  const at = await pickUp(page, from)
+  // Aim the block's corner 10 px short of the slot's on both axes.
+  const dx = slot.x - from.x - 10
+  const dy = slot.y - from.y - 10
+  await page.mouse.move(at.x + dx, at.y + dy, { steps: 10 })
+
+  await expect(page.getByTestId('day-column-0').locator(sel)).toHaveAttribute('data-dragging')
+  const mid = (await block.boundingBox())!
+  expect(Math.abs(mid.x - from.x - dx)).toBeLessThanOrEqual(1)
+  expect(Math.abs(mid.y - from.y - dy)).toBeLessThanOrEqual(1)
+  await expect(block.locator('.instance-block__time')).toHaveText(/^18:00–/)
+
+  await page.mouse.up()
+  await expect.poll(async () => (await runningOn(page, sel)).some((a) => a.ms === 160), fast()).toBe(true)
+  await expect(page.getByTestId('day-column-2').getByTestId(`instance-${id}`)).toBeVisible()
+  await expect.poll(async () => (await runningOn(page, sel)).length, fast()).toBe(0)
+  const column = (await page.getByTestId('day-column-2').boundingBox())!
+  const landed = (await block.boundingBox())!
+  const rows = (landed.y - column.y) / 32
+  expect(Math.abs(rows - Math.round(rows)) * 32).toBeLessThanOrEqual(1)
+})
+
+test("a dragged block paints over other days' blocks", async ({ page }) => {
+  const { id, sel } = await workoutId(page)
+  const from = (await page.locator(sel).boundingBox())!
+  // A Tuesday block whose centre is in view, not under the sticky day header.
+  const other = await page.evaluate(() => {
+    for (const el of document.querySelectorAll('[data-testid="day-column-1"] [data-instance-id]')) {
+      const r = el.getBoundingClientRect()
+      const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }
+      if (document.elementFromPoint(c.x, c.y)?.closest('[data-instance-id]') === el) return c
+    }
+    return null
+  })
+  if (!other) throw new Error('no Tuesday block in view')
+  const at = await pickUp(page, from)
+  await page.mouse.move(other.x, other.y, { steps: 10 })
+  expect(at).toBeTruthy()
+  const top = await page.evaluate(({ x, y }) =>
+    // The first block in the paint order there; dnd-kit's empty overlay wrapper sits above all.
+    document.elementsFromPoint(x, y).find((e) => e.closest('[data-instance-id]'))?.closest('[data-instance-id]')?.getAttribute('data-instance-id'), other)
+  expect(top).toBe(id)
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+})
+
+test('Escape mid-drag glides the block home', async ({ page }) => {
+  const { sel } = await workoutId(page)
+  const block = page.locator(sel)
+  const from = (await block.boundingBox())!
+  const at = await pickUp(page, from)
+  await page.mouse.move(at.x + 150, at.y + 90, { steps: 8 })
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await runningOn(page, sel)).some((a) => a.ms === 160), fast()).toBe(true)
+  await expect.poll(async () => (await runningOn(page, sel)).length, fast()).toBe(0)
+  await page.mouse.up()
+  const home = (await block.boundingBox())!
+  expect(Math.abs(home.x - from.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(home.y - from.y)).toBeLessThanOrEqual(1)
+})
+
+test('Option-drag keeps the original in place and drags the duplicate', async ({ page }) => {
+  const { id, sel } = await workoutId(page)
+  const block = page.locator(sel)
+  const from = (await block.boundingBox())!
+  const column = (await page.getByTestId('day-column-0').boundingBox())!
+  const tuesdayBefore = await page.getByTestId('day-column-1').locator('[data-instance-id]', { hasText: 'Workout' }).count()
+
+  await page.keyboard.down('Alt')
+  const at = await pickUp(page, from)
+  await page.mouse.move(at.x + column.width, at.y, { steps: 10 })
+
+  const standIn = page.locator(`[data-instance-id="copy:${id}"]`)
+  await expect(standIn).toHaveAttribute('data-dragging')
+  const still = (await block.boundingBox())!
+  expect(Math.abs(still.x - from.x)).toBeLessThanOrEqual(1)
+  expect(Math.abs(still.y - from.y)).toBeLessThanOrEqual(1)
+  const flying = (await standIn.boundingBox())!
+  expect(Math.abs(flying.x - from.x - column.width)).toBeLessThanOrEqual(1)
+
+  await page.mouse.up()
+  await page.keyboard.up('Alt')
+  await expect(page.getByTestId('day-column-1').locator('[data-instance-id]', { hasText: 'Workout' })).toHaveCount(tuesdayBefore + 1)
+  await expect(page.getByTestId('day-column-0').getByTestId(`instance-${id}`)).toBeVisible()
+  await expect(page.locator('[data-instance-id^="copy:"]')).toHaveCount(0)
+})

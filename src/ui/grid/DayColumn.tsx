@@ -27,7 +27,14 @@ export type DayColumnProps = {
   onSelectInstance?: (instanceId: string) => void
   onAdditiveSelectInstance?: (instanceId: string) => void
   onRangeSelectInstance?: (instanceId: string) => void
+  /** Blocks being dragged, each with the start it would drop on. */
+  landing?: Map<string, Min>
 }
+
+const STAND_IN = 'copy:'
+/** The block an Option-drag carries in place of the original it copies. */
+export const standInId = (id: string) => `${STAND_IN}${id}`
+export const isStandIn = (id: string) => id.startsWith(STAND_IN)
 
 function SlotCell({
   weekday, start, outOfBounds,
@@ -56,10 +63,20 @@ function SlotCell({
 export function DayColumn({
   routine, weekday, instances, templatesById, loggedTemplateIds, gridBounds,
   editingInstanceId, pulseTemplateId, pendingPlacement, selection, nowTop, isToday,
-  onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance,
+  onSelectInstance, onAdditiveSelectInstance, onRangeSelectInstance, landing,
 }: DayColumnProps) {
   const own = dayBounds(routine, weekday)
   const forDay = instances.filter((i) => i.weekday === weekday)
+  // A stand-in still being dragged sits exactly on its original: it takes the
+  // original's lane and stays out of the lane count. Once let go it is laid
+  // out like any block, which shows how the copy will land.
+  const floating = forDay.filter((i) => isStandIn(i.id) && landing?.has(i.id))
+  const laid = assignLanes(forDay.filter((i) => !floating.includes(i)))
+  const laneOf = new Map(laid.map((l) => [l.instance.id, l]))
+  const drawn = [...laid, ...floating.flatMap((instance) => {
+    const original = laneOf.get(instance.id.slice(STAND_IN.length))
+    return original ? [{ instance, lane: original.lane, lanes: original.lanes }] : []
+  })]
 
   return (
     <div className="day-column" data-weekday={weekday} data-testid={`day-column-${weekday}`}>
@@ -91,7 +108,7 @@ export function DayColumn({
         />
       )}
 
-      {assignLanes(forDay).map(({ instance, lane, lanes }) => {
+      {drawn.map(({ instance, lane, lanes }) => {
         const template = templatesById.get(instance.templateId)
         if (!template) return null
         return (
@@ -106,6 +123,9 @@ export function DayColumn({
             editing={editingInstanceId === instance.id}
             pulsing={pulseTemplateId != null && instance.templateId === pulseTemplateId}
             selected={selection?.includes(instance.id)}
+            dragging={landing?.has(instance.id)}
+            landingStart={landing?.get(instance.id)}
+            standIn={isStandIn(instance.id)}
             onSelect={onSelectInstance}
             onAdditiveSelect={onAdditiveSelectInstance}
             onRangeSelect={onRangeSelectInstance}

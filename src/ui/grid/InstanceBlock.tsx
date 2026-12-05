@@ -29,6 +29,12 @@ export type BlockProps = {
    * and moving/resizing is done from the instance sheet's steppers.
    */
   draggable?: boolean
+  /** Being dragged: it follows the pointer by the grid's CSS offset. */
+  dragging?: boolean
+  /** While dragging, the start it would drop on; the time line shows it. */
+  landingStart?: Min
+  /** An Option-drag's copy in flight: a picture, never pressed or read out. */
+  standIn?: boolean
   onSelect?: (instanceId: string) => void
   onAdditiveSelect?: (instanceId: string) => void
   onRangeSelect?: (instanceId: string) => void
@@ -36,11 +42,13 @@ export type BlockProps = {
 
 export function InstanceBlock({
   instance, template, bounds, lane, lanes, hasLog,
-  editing, pulsing, selected, draggable = true, onSelect, onAdditiveSelect, onRangeSelect,
+  editing, pulsing, selected, draggable: canDrag = true, dragging, landingStart, standIn,
+  onSelect, onAdditiveSelect, onRangeSelect,
 }: BlockProps) {
   const width = 100 / lanes
+  const draggable = canDrag && !standIn
 
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({
+  const { attributes, listeners, setNodeRef } = useDraggable({
     id: encodeDrag({ kind: 'instance', instanceId: instance.id }),
     disabled: !draggable,
     // The overlay renders the block at its real size from this, so a dragged
@@ -136,6 +144,9 @@ export function InstanceBlock({
 
   const shownStart = (preview?.startMin ?? instance.startMin) as Min
   const shownDuration = preview?.durationMin ?? instance.durationMin
+  // A dragged block stays at its stored place (the pointer moves it), but its
+  // time line already reads where it would land.
+  const timeStart = (dragging && landingStart != null ? landingStart : shownStart) as Min
 
   // Type scales with the space there is to read it in. A half-hour block can
   // only carry a name; a three-hour one was wearing the same 13px label as its
@@ -146,7 +157,6 @@ export function InstanceBlock({
     'instance-block',
     `instance-block--${weight}`,
     lanes > 1 ? 'instance-block--overlapping' : '',
-    isDragging ? 'instance-block--dragging' : '',
     editing ? 'instance-block--editing' : '',
     pulsing ? 'instance-block--pulsing' : '',
     selected ? 'instance-block--selected' : '',
@@ -164,6 +174,9 @@ export function InstanceBlock({
       data-editable="instance"
       data-testid={`instance-${instance.id}`}
       data-saving={saving || undefined}
+      data-dragging={dragging || undefined}
+      inert={standIn || undefined}
+      aria-hidden={standIn || undefined}
       style={{
         top: `${topFor(bounds, shownStart)}px`,
         height: `${heightFor(shownDuration)}px`,
@@ -208,7 +221,7 @@ export function InstanceBlock({
           </div>
           {shownDuration > SLOT && (
             <div className="instance-block__time">
-              {format(shownStart)}–{format(add(shownStart, shownDuration))}
+              {format(timeStart)}–{format(add(timeStart, shownDuration))}
             </div>
           )}
         </div>

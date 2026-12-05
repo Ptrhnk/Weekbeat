@@ -45,6 +45,7 @@ import { usePersistentToggle } from './usePersistentToggle'
 import { fadeNextClose, panelTransition } from '@/ui/motion/panelMorph'
 import { ModalBackdrop } from '@/ui/instance/ModalBackdrop'
 import { noteOrigins } from '@/ui/motion/useBoardGlide'
+import { landed } from '@/ui/dnd/dragMath'
 
 // Every open and close, from any caller, morphs the panel out of its block and
 // back (or applies at once where motion is off).
@@ -231,14 +232,7 @@ export function App() {
   // updates: the query can emit either side of the write's own promise, and a
   // shift retired on the wrong emission is one applied twice.
   useEffect(() => {
-    const settling = dragShift?.settling
-    if (!settling) return
-    const landed = instances.filter((i) => i.deletedAt === null)
-    const arrived = Object.entries(settling).every(([id, at]) => {
-      const row = landed.find((i) => i.id === id)
-      return row === undefined || (row.weekday === at.weekday && row.startMin === at.startMin)
-    })
-    if (arrived) setDragShift(null)
+    if (dragShift?.settling && landed(dragShift, instances)) setDragShift(null)
   }, [instances, dragShift, setDragShift])
 
   const editingInstanceId = editing.kind === 'instance' ? editing.instanceId : undefined

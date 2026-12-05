@@ -36,6 +36,14 @@ export type DragTargets = Record<string, { weekday: number; startMin: number }>
 /**
  * Which instances a drag is carrying, and how far — in whole days and minutes.
  *
+ * Set from the moment a block is picked up, at 0/0 too: without `settling` it
+ * means "being dragged". The blocks then stay where they are stored and follow
+ * the pointer by a CSS offset (`--drag-x`, `--drag-y` on the grid); the shift
+ * only says where they would land, for their time lines and for the drop.
+ *
+ * `copy` is set while Option (Alt) is held, and follows the key mid-drag: the
+ * originals stay put and stand-ins travel in their place.
+ *
  * `settling` holds the window between letting go and the stored rows catching
  * up. The shift stays drawn through it: dropping it the moment the write
  * resolved put the block back where it started for the frame or two before the
@@ -51,6 +59,7 @@ export type DragShift = {
   ids: string[]
   dWeekday: number
   dStart: number
+  copy?: boolean
   settling?: DragTargets
 }
 

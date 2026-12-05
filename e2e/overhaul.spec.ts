@@ -258,9 +258,10 @@ test('clicking another card switches the editor to it', async ({ page }) => {
 test('the block card floats; its larger view opens centred over the week', async ({ page }) => {
   await page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Hygiene' }).click()
   const card = page.getByRole('dialog', { name: /options/ })
-  await expect(page.locator('.modal-backdrop')).toHaveCount(0)
+  // The backdrop is always mounted, so it can fade; --on is whether it shows.
+  await expect(page.locator('.modal-backdrop--on')).toHaveCount(0)
   await card.getByRole('button', { name: 'Larger view' }).click()
-  await expect(page.locator('.modal-backdrop')).toHaveCount(1)
+  await expect(page.locator('.modal-backdrop--on')).toHaveCount(1)
   const box = (await card.boundingBox())!
   const viewport = page.viewportSize()!
   expect(Math.abs(box.x + box.width / 2 - viewport.width / 2)).toBeLessThan(2)
@@ -301,6 +302,8 @@ test('the larger view leaves the board shortcuts off, so keys work on the text',
 
 test('the undo button takes back "repeat every day", and it stays undone', async ({ page }) => {
   const count = () => page.locator('[data-instance-id]').count()
+  // The header shows before the week's blocks do; count once they are in.
+  await expect(page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Workout' })).toBeVisible()
   const before = await count()
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
   await page.getByTestId('day-column-0').locator('[data-instance-id]', { hasText: 'Workout' }).click()
