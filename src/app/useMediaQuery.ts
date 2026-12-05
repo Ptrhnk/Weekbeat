@@ -16,7 +16,10 @@ export function useMediaQuery(query: string): boolean {
   return matches
 }
 
-export const usePhoneLayout = () => useMediaQuery('(max-width: 768px)')
+export const PHONE_QUERY = '(max-width: 768px)'
+export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)'
+
+export const usePhoneLayout = () => useMediaQuery(PHONE_QUERY)
 
 /** Honour the OS setting anywhere motion is driven from JS rather than CSS. */
-export const useReducedMotion = () => useMediaQuery('(prefers-reduced-motion: reduce)')
+export const useReducedMotion = () => useMediaQuery(REDUCED_MOTION_QUERY)

@@ -10,6 +10,9 @@ export default defineConfig({
     // a drop there actually lands and its out-of-bounds rejection can be
     // asserted. Grow this if ROW_HEIGHT grows.
     viewport: { width: 1280, height: 1320 },
+    // The specs assert where things end up, so they run without motion, as a
+    // user with Reduce motion sees the app. e2e/motion.spec.ts turns it back on.
+    contextOptions: { reducedMotion: 'reduce' },
   },
   webServer: {
     // These specs assert against the seed fixture, but a production bundle does
