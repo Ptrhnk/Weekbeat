@@ -71,3 +71,16 @@ test('the caret still collapses without starting a drag, and hides the grip', as
   await page.getByRole('button', { name: 'expand activity list' }).click()
   expect(await paletteWidth(page)).toBeCloseTo(widthBefore, 0)
 })
+
+test('the rail steps on to no column at all, and back to the rail', async ({ page }) => {
+  await page.getByRole('button', { name: 'collapse activity list' }).click()
+  await page.getByRole('button', { name: 'hide activity list' }).click()
+  await expect(page.locator('.palette')).toHaveCount(0)
+
+  // Remembered across a reload, like the rail.
+  await page.reload()
+  await expect(page.locator('.palette')).toHaveCount(0)
+
+  await page.getByRole('button', { name: 'show activity list' }).click()
+  expect(await paletteWidth(page)).toBeCloseTo(74, 0)
+})

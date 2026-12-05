@@ -5,13 +5,19 @@
      Orientation comes from the header labels, the zebra bands, and hover time. */
   gap: 0;
   background: var(--line);
-  border: 1px solid var(--line);
   font-size: 12px;
-  /* Soften the frame; overflow clips the corner cells to the rounded outline.
-     clip, not hidden: hidden makes the grid its own scroll box, and the sticky
-     header would then stick to a box that never scrolls. */
+}
+
+/* The week's scroll box, and its frame. Rounded here rather than on the grid:
+   the grid scrolls, so corners drawn on it scrolled out of view with the first
+   and last rows. The sticky header sticks to this box, and its corners are
+   clipped by it. Hugs a short week (flex-start, capped at 100%) so the frame
+   never encloses empty space below the last row. */
+.week-scroll {
+  flex: 1; min-width: 0; align-self: flex-start; max-height: 100%;
+  overflow: auto;
+  border: 1px solid var(--line);
   border-radius: var(--r-window); corner-shape: squircle;
-  overflow: clip;
 }
 
 /* The weekday row stays in view while the week scrolls under it. */

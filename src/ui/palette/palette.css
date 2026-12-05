@@ -13,7 +13,7 @@
 .palette--collapsed .template-card__duration { margin-left: 0; }
 /* The rail is too narrow for hover actions; archive/delete stay in the full list. */
 /* The seam between the palette and the grid. A thin full-height strip holding
-   the resize grip, with the collapse caret optically centred on top of it. */
+   the resize grip, with the carets optically centred on top of it. */
 .palette-seam {
   position: relative;
   flex: none;
@@ -32,11 +32,18 @@
 .palette-seam--dragging .palette-seam__grip { background: var(--surface-2); }
 .palette-seam__grip:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
-.palette-seam__caret {
+/* Optically centred on the seam, above the grip. On the rail it holds two
+   carets, expand over hide, one step each way. */
+.palette-seam__carets {
   position: absolute;
   top: 50%;
   left: 0;
   transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.palette-seam__caret {
   width: 16px;
   height: 26px;
   display: flex;

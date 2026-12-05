@@ -194,6 +194,9 @@ export function App() {
   const phone = usePhoneLayout()
   const [zebra, setZebra] = usePersistentToggle('calendizer:zebraHours', true)
   const [paletteCollapsed, setPaletteCollapsed] = usePersistentToggle('calendizer:paletteCollapsed', false)
+  // A step past the rail: no column at all, only the seam to bring it back.
+  // Separate from the rail toggle, so showing it again returns to the rail.
+  const [paletteHidden, setPaletteHidden] = usePersistentToggle('calendizer:paletteHidden', false)
   const paletteResize = usePaletteWidth()
   // Same order the overview lists, so the arrows walk what the tiles show.
   const orderedRoutines = useMemo(
@@ -440,9 +443,10 @@ export function App() {
 
   return (
     <PlannerDnd routineId={routine.id}>
-      {/* Even 12px gutter (matches the routine-bar → table gap) on top/sides; no
-          bottom gutter so the grid runs to the viewport edge. */}
-      <main className="planner" style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: '12px 12px 0' }}>
+      {/* Even 12px gutter on every side (matches the routine-bar → table gap).
+          The bottom one is out here, not inside the week's scroll, so the
+          week's framed box keeps its rounded corners in view. */}
+      <main className="planner" style={{ display: 'flex', flexDirection: 'column', height: '100vh', padding: 12 }}>
         <RoutineSwitcher
           active={routine}
           ordered={orderedRoutines}
@@ -460,22 +464,25 @@ export function App() {
             ['--palette-width' as string]: `${paletteResize.width}px`,
           }}
         >
-          <div style={{ flex: 'none', overflowY: 'auto', paddingBottom: 12 }}>
-            <TemplatePalette
-              templates={templates}
-              instances={instances}
-              routineId={routine.id}
-              collapsed={paletteCollapsed}
-              editingTemplateId={editingTemplateId}
-              onEdit={(templateId) => open({ kind: 'template', templateId })}
-              onNew={() => open({ kind: 'new-template' })}
-            />
-          </div>
+          {!paletteHidden && (
+            <div style={{ flex: 'none', overflowY: 'auto' }}>
+              <TemplatePalette
+                templates={templates}
+                instances={instances}
+                routineId={routine.id}
+                collapsed={paletteCollapsed}
+                editingTemplateId={editingTemplateId}
+                onEdit={(templateId) => open({ kind: 'template', templateId })}
+                onNew={() => open({ kind: 'new-template' })}
+              />
+            </div>
+          )}
           {/* The seam between the list and the grid does two jobs: drag it to
-              resize, or press the caret on it to collapse to a rail. The caret
-              stops its own pointerdown so pressing it never starts a drag. */}
+              resize, or press its carets to step the list down to a rail and
+              then out of sight, and back. The carets stop their own pointerdown
+              so pressing one never starts a drag. */}
           <div className={`palette-seam${paletteResize.resizing ? ' palette-seam--dragging' : ''}`}>
-            {!paletteCollapsed && (
+            {!paletteCollapsed && !paletteHidden && (
               <div
                 className="palette-seam__grip"
                 role="separator"
@@ -490,21 +497,47 @@ export function App() {
                 onDoubleClick={paletteResize.reset}
               />
             )}
-            <button
-              type="button"
-              className="palette-seam__caret"
-              aria-label={paletteCollapsed ? 'expand activity list' : 'collapse activity list'}
-              data-tip={paletteCollapsed ? 'Show activities' : 'Hide activities'}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => setPaletteCollapsed(!paletteCollapsed)}
-            >
-              {paletteCollapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
-            </button>
+            <div className="palette-seam__carets" onPointerDown={(e) => e.stopPropagation()}>
+              {paletteHidden ? (
+                <button
+                  type="button" className="palette-seam__caret"
+                  aria-label="show activity list" data-tip="Show activities"
+                  onClick={() => setPaletteHidden(false)}
+                >
+                  <ChevronRight size={16} />
+                </button>
+              ) : paletteCollapsed ? (
+                <>
+                  <button
+                    type="button" className="palette-seam__caret"
+                    aria-label="expand activity list" data-tip="Expand activities"
+                    onClick={() => setPaletteCollapsed(false)}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                  <button
+                    type="button" className="palette-seam__caret"
+                    aria-label="hide activity list" data-tip="Hide activities"
+                    onClick={() => setPaletteHidden(true)}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button" className="palette-seam__caret"
+                  aria-label="collapse activity list" data-tip="Collapse activities"
+                  onClick={() => setPaletteCollapsed(true)}
+                >
+                  <ChevronLeft size={16} />
+                </button>
+              )}
+            </div>
           </div>
           <div
-            // Bottom gutter lives inside the scroll area, so it only appears once
-            // the table is scrolled fully down — matching the 12px page top gutter.
-            style={{ flex: 1, minWidth: 0, overflow: 'auto', paddingBottom: 12 }}
+            // The frame (border, rounded corners) is on this scroll box, not on
+            // the table inside it, so the corners stay put while the week scrolls.
+            className="week-scroll"
             // A block's larger view or activity settings hold this still and take its wheel.
             data-week-scroll
             onPointerDownCapture={() => {
