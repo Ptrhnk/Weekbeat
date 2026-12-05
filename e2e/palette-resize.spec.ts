@@ -80,6 +80,10 @@ test('the rail steps on to no column at all, and back to the rail', async ({ pag
   await expect(wrap).toHaveAttribute('inert', '')
   expect(await paletteWidth(page)).toBe(0)
   await expect(page.locator('.palette')).toHaveCount(1)
+  // No space left behind: the seam starts where the column did.
+  const wrapLeft = await wrap.evaluate((el) => el.getBoundingClientRect().left)
+  const seamLeft = await page.locator('.palette-seam').evaluate((el) => el.getBoundingClientRect().left)
+  expect(seamLeft).toBeCloseTo(wrapLeft, 0)
 
   // Remembered across a reload, like the rail.
   await page.reload()

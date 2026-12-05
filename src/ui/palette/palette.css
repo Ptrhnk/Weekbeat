@@ -20,7 +20,9 @@
 }
 /* Collapsed: a narrow rail of icon + duration only, so the grid gets the space. */
 .palette-wrap[data-state="collapsed"] { width: 74px; }
-.palette-wrap[data-state="hidden"] { width: 0; }
+/* Hidden but still mounted: the negative margin takes back the 3px gap the
+   row (App) puts after it, so no sliver is left before the seam. */
+.palette-wrap[data-state="hidden"] { width: 0; margin-right: -3px; }
 .palette-wrap .palette { width: 100%; min-width: 74px; }
 /* Outside the full list the name is still there, faded and taking no width,
    so the rail lays out as icon and length and the name can fade back. */
@@ -28,7 +30,10 @@
   opacity: 0; flex: 1 1 0; min-width: 0; overflow: hidden; white-space: nowrap;
 }
 @media (prefers-reduced-motion: no-preference) and (min-width: 769px) {
-  .palette-wrap { transition: width var(--d-spring-close) var(--spring-close); }
+  .palette-wrap {
+    transition: width var(--d-spring-close) var(--spring-close),
+      margin-right var(--d-spring-close) var(--spring-close);
+  }
   /* Left and right only: the hover's wave grows the top and bottom, and keeps
      its own quick timing. */
   .palette-wrap .template-card {

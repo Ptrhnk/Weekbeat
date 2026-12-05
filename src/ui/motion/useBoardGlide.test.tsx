@@ -18,10 +18,12 @@ import { noteOrigins } from './useBoardGlide'
  */
 type Visual = { left: number; top: number; width: number; height: number }
 let columnWidth = 100
+let rectReads = 0
 const realRect = HTMLElement.prototype.getBoundingClientRect
 
 function stubRects() {
   HTMLElement.prototype.getBoundingClientRect = function (this: HTMLElement & { __visual?: Visual }) {
+    rectReads++
     // A transform is drawn only while its animation runs; cancelling drops it.
     const v = this.__visual && this.getAnimations().length > 0 ? this.__visual : (() => {
       const weekday = Number(this.closest<HTMLElement>('.day-column')?.dataset.weekday ?? 0)
@@ -104,6 +106,23 @@ describe('useBoardGlide', () => {
     const second = on(b.id)[1]!
     delete el.__visual
     expect(second.keyframes[0]!.transform).toBe('translate(0px, -48px)')
+  })
+
+  it('a re-render that changes no rows reads no layout', () => {
+    const { rerender } = render(grid(instances))
+    rectReads = 0
+    // Same rows, something else changed (here, the selection).
+    rerender(<WeekGrid routine={routine} templates={templates} instances={instances} dragShift={null} selection={[brusle().id]} />)
+    expect(rectReads).toBe(0)
+  })
+
+  it('a block the board glides loses any animation it was running', () => {
+    // Say a resize's own settle, still running when its write is refused.
+    const b = brusle()
+    const { rerender } = render(grid(instances))
+    const settle = block(b.id).animate([{ top: '0px' }, { top: '10px' }], { duration: 160 }) as unknown as { cancel: ReturnType<typeof vi.fn> }
+    rerender(grid(instances.map((i) => (i.id === b.id ? { ...i, startMin: (i.startMin + 30) as Min } : i))))
+    expect(settle.cancel).toHaveBeenCalled()
   })
 
   it('a re-render with the same geometry animates nothing', () => {

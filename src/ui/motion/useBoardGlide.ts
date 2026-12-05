@@ -71,7 +71,9 @@ const moved = (a: DOMRect, b: DOMRect) =>
   || Math.abs(a.right - b.right) >= 0.5 || Math.abs(a.bottom - b.bottom) >= 0.5
 
 function glide(el: HTMLElement, first: DOMRect, settling: boolean) {
-  el.getAnimations().find((a) => a.id === 'glide')?.cancel()
+  // Whatever it runs (a glide, an arrival, a resize's own settle), `first` is
+  // already where it was drawn: one animation takes it on from there.
+  el.getAnimations().forEach((a) => a.cancel())
   const last = el.getBoundingClientRect()
   if (!moved(first, last)) return
   el.animate([
@@ -126,8 +128,11 @@ export function useBoardGlide(
 ): void {
   const last = useRef<{ instances: readonly Instance[]; routineId: string }>({ instances, routineId })
 
-  // During render: the DOM still shows the previous commit.
-  const snapshot = grid.current && canAnimate()
+  // During render: the DOM still shows the previous commit. Only when the rows
+  // changed: a render for anything else (the selection, the clock) moves no
+  // block, and reading every block's box would force a layout for nothing.
+  const rowsChanged = instances !== last.current.instances || routineId !== last.current.routineId
+  const snapshot = rowsChanged && grid.current && canAnimate()
     ? take(grid.current, new Set(instances.map((i) => i.id)))
     : null
 
