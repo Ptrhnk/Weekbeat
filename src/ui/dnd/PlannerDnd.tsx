@@ -8,6 +8,7 @@ import { Icon } from '@/ui/icons/icons'
 import { nearestByTop, type Droppableish } from './collision'
 import { clampDelta, snapDelta, type Rect } from './dragMath'
 import { decodeDrag, decodeSlot } from './ids'
+import { isStandIn } from '@/ui/grid/DayColumn'
 import { performDrop } from './useDropAction'
 import './dnd.css'
 
@@ -251,7 +252,13 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
       // Settle first, so the blocks (or a copy's stand-ins) glide into their
       // slots while the write is on its way. App stops drawing them once the
       // stored rows arrive (dragMath's `landed`).
-      settleDragShift(targets)
+      // A copy remembers what was on the board, so its new rows can be told
+      // from rows of the same activity already at the target.
+      const known = altRef.current
+        ? [...document.querySelectorAll<HTMLElement>('[data-instance-id]')]
+          .map((el) => el.dataset.instanceId!).filter((id) => !isStandIn(id))
+        : undefined
+      settleDragShift(targets, known)
       try {
         if (altRef.current) await record('Copy', () => repo.copyInstances(ids, dWeekday, dStart))
         else await record('Move', () => repo.moveInstances(ids, dWeekday, dStart))

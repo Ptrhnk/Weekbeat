@@ -194,6 +194,14 @@ describe('TemplatePalette selection', () => {
     expect(useUi.getState().templateSelection).toHaveLength(1)
   })
 
+  it('hiding the list drops its selection, so Backspace cannot delete what is out of sight', () => {
+    const { rerender } = render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+    fireEvent.click(card('Piano'), { ctrlKey: true })
+    expect(useUi.getState().templateSelection).toHaveLength(1)
+    rerender(<TemplatePalette templates={templates} instances={instances} collapsed hidden onEdit={vi.fn()} onNew={vi.fn()} />)
+    expect(useUi.getState().templateSelection).toHaveLength(0)
+  })
+
   it('takes the run between two with Shift', async () => {
     render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
     const names = screen.getAllByTestId(/^template-card-/).map((el) => el.textContent ?? '')

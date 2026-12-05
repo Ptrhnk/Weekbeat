@@ -136,8 +136,11 @@ export function useBoardGlide(
     last.current = { instances, routineId }
     const root = grid.current
     // Nothing on the board before means the week is loading in, not that
-    // every block was just made: it appears as it is.
-    if (!snapshot || !root || before.routineId !== routineId || before.instances.length === 0) return
+    // every block was just made: it appears as it is. So does a routine
+    // switch, including the commit after it: the live query keeps the old
+    // routine's rows for one commit after the id changes.
+    if (!snapshot || !root || before.routineId !== routineId || before.instances.length === 0
+      || before.instances.some((i) => i.routineId !== routineId)) return
 
     const beforeById = new Map(before.instances.map((i) => [i.id, i]))
     const byId = new Map(instances.map((i) => [i.id, i]))
@@ -151,7 +154,12 @@ export function useBoardGlide(
         && s.weekday === made.weekday && s.startMin === made.startMin
     })
     for (const el of blocksIn(root)) {
-      if (busy(el)) continue
+      if (busy(el)) {
+        // Picked up mid-glide: a running transform would hold it off the
+        // pointer's offset until the glide ended, then jump.
+        el.getAnimations().forEach((a) => a.cancel())
+        continue
+      }
       const id = el.dataset.instanceId!
       const prev = snapshot.seen.get(id)
       if (prev) {

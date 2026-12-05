@@ -145,6 +145,17 @@ describe('useBoardGlide', () => {
     expect(document.querySelectorAll('.instance-block[inert]')).toHaveLength(0)
   })
 
+  it('a routine switch whose rows arrive a commit later animates nothing', () => {
+    // App's live query keeps the old routine's rows for one commit after the
+    // id changes, then delivers the new routine's.
+    const { rerender } = render(grid(instances))
+    rerender(grid(instances, 'other'))
+    const others = instances.slice(1).map((i) => ({ ...i, id: `o-${i.id}`, routineId: 'other', startMin: (i.startMin + 30) as Min }))
+    rerender(grid(others, 'other'))
+    expect(harness.animate).not.toHaveBeenCalled()
+    expect(document.querySelectorAll('.instance-block[inert]')).toHaveLength(0)
+  })
+
   it('a new block fades in from 90%', () => {
     const b = brusle()
     const { rerender } = render(grid(instances.filter((i) => i.id !== b.id)))
@@ -217,6 +228,16 @@ describe('useBoardGlide and drags', () => {
     expect(settle[0]!.options).toMatchObject({ duration: 160, id: 'glide' })
   })
 
+  it('picking a block up mid-glide stops the glide, so it follows the pointer', () => {
+    const b = brusle()
+    const { rerender } = render(grid(instances))
+    const moved = instances.map((i) => (i.id === b.id ? { ...i, startMin: (i.startMin + 30) as Min } : i))
+    rerender(grid(moved))
+    const glide = on(b.id)[0]!
+    rerender(grid(moved, routine.id, drag(b)))
+    expect(glide.cancel).toHaveBeenCalled()
+  })
+
   it('a refused drop glides home', () => {
     const b = brusle()
     const { rerender } = render(grid(instances))
@@ -239,6 +260,21 @@ describe('useBoardGlide and drags', () => {
     expect(document.querySelectorAll('.instance-block[inert]')).toHaveLength(0)
     expect(on('copy-real')).toHaveLength(0)
     expect(on(b.id)).toHaveLength(0)
+  })
+
+  it('the copy arriving before the drag clears takes over from the stand-in', () => {
+    // As in App: the live query delivers the copy while the drop still settles;
+    // the shift is cleared a commit later.
+    const b = brusle()
+    const copy: Instance = { ...b, id: 'copy-real', weekday: 5 }
+    const known = instances.map((i) => i.id)
+    const { rerender } = render(grid(instances))
+    rerender(grid(instances, routine.id, drag(b, { copy: true })))
+    rerender(grid(instances, routine.id, drag(b, { copy: true, known, settling: target(b) })))
+    rerender(grid([...instances, copy], routine.id, drag(b, { copy: true, known, settling: target(b) })))
+    rerender(grid([...instances, copy], routine.id, null))
+    expect(document.querySelectorAll('.instance-block[inert]')).toHaveLength(0)
+    expect(on('copy-real')).toHaveLength(0)
   })
 
   it('a refused copy fades its stand-in out', () => {

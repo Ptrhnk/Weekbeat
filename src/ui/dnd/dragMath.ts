@@ -25,20 +25,31 @@ export function snapDelta(delta: Delta, columnWidth: number): { dWeekday: number
 }
 
 /**
+ * The copy an Option-drag made of `original`: a row of the same activity at its
+ * target that was not on the board at the drop. A daily routine often already
+ * has that activity there, which is why "same activity at the target" alone
+ * is not enough.
+ */
+export function copyOf(shift: DragShift, original: Instance, instances: readonly Instance[]): Instance | undefined {
+  const at = shift.settling?.[original.id]
+  if (!at) return undefined
+  const known = new Set(shift.known ?? shift.ids)
+  return instances.find((i) => i.deletedAt === null && !known.has(i.id) && i.templateId === original.templateId
+    && i.weekday === at.weekday && i.startMin === at.startMin)
+}
+
+/**
  * Whether the rows a released drag waits for have come back. A move waits for
  * each row at its target. A copy leaves the originals where they were, so it
- * waits for a new row of the same activity at each target instead.
+ * waits for each original's copy instead.
  */
 export function landed(shift: DragShift, instances: readonly Instance[]): boolean {
   const settling = shift.settling
   if (!settling) return false
   const live = instances.filter((i) => i.deletedAt === null)
-  const originals = new Set(shift.ids)
   return Object.entries(settling).every(([id, at]) => {
     const row = live.find((i) => i.id === id)
     if (!shift.copy) return row === undefined || (row.weekday === at.weekday && row.startMin === at.startMin)
-    if (!row) return true
-    return live.some((i) => !originals.has(i.id) && i.templateId === row.templateId
-      && i.weekday === at.weekday && i.startMin === at.startMin)
+    return row === undefined || copyOf(shift, row, live) !== undefined
   })
 }

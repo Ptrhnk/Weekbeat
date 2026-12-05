@@ -218,6 +218,16 @@ describe('drawing a drag', () => {
     expect(standIn.style.left).toBe(original.style.left)
   })
 
+  it('a stand-in gives way in the render its copy appears', () => {
+    const b = brusleRow()
+    const copy = { ...b, id: 'copy-real', weekday: 5 as const }
+    render(<WeekGrid routine={routine} templates={templates} instances={[...instances, copy]}
+      dragShift={{ ids: [b.id], dWeekday: -1, dStart: 0, copy: true, known: instances.map((i) => i.id),
+        settling: { [b.id]: { weekday: 5, startMin: b.startMin } } }} />)
+    expect(document.querySelector(`[data-instance-id="copy:${b.id}"]`)).toBeNull()
+    expect(within(screen.getByTestId('day-column-5')).getByTestId('instance-copy-real')).toBeInTheDocument()
+  })
+
   it('a released Option-drag draws the stand-in at the target', () => {
     const b = brusleRow()
     render(<WeekGrid routine={routine} templates={templates} instances={instances}

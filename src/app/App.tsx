@@ -241,7 +241,7 @@ export function App() {
   // Plain click opens the editor and drops the anchor here. Cmd/Ctrl-click adds to
   // the group, seeding it from whatever is already selected or being edited so the
   // current item joins the next. Shift-click selects the range from the anchor.
-  const selectInstance = (id: string) => { open({ kind: 'instance', instanceId: id }); setAnchor(id) }
+  const selectInstance = (id: string) => open({ kind: 'instance', instanceId: id }, { anchor: id })
   const additiveSelectInstance = (id: string) => {
     const base = selection.length > 0
       ? selection
@@ -353,8 +353,7 @@ export function App() {
           noteOrigins(ids)
           const copies = await record('Copy', () => repo.copyInstances(ids, 1, 0))
           if (copies.length === 1) {
-            ui.open({ kind: 'instance', instanceId: copies[0]! })
-            ui.setAnchor(copies[0]!)
+            ui.open({ kind: 'instance', instanceId: copies[0]! }, { anchor: copies[0]! })
           } else if (copies.length > 1) {
             ui.setSelection(copies)
             ui.setAnchor(copies[0]!)
@@ -494,6 +493,7 @@ export function App() {
               instances={instances}
               routineId={routine.id}
               collapsed={paletteCollapsed || paletteHidden}
+              hidden={paletteHidden}
               editingTemplateId={editingTemplateId}
               onEdit={(templateId) => open({ kind: 'template', templateId })}
               onNew={() => open({ kind: 'new-template' })}

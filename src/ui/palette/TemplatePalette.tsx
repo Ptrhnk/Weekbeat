@@ -22,6 +22,8 @@ export type TemplatePaletteProps = {
   /** Collapsed rail (icon + duration only). Owned by the parent so the caret that
    *  toggles it can live in the divider between the palette and the grid. */
   collapsed?: boolean
+  /** Out of sight (still mounted, so the column can animate). */
+  hidden?: boolean
   editingTemplateId?: string
   /** Merging prefers activities already placed in this routine. */
   routineId?: string
@@ -40,7 +42,7 @@ function shuffled<T>(items: readonly T[]): T[] {
   return out
 }
 
-export function TemplatePalette({ templates, instances, collapsed = false, editingTemplateId, routineId, onEdit, onNew }: TemplatePaletteProps) {
+export function TemplatePalette({ templates, instances, collapsed = false, hidden = false, editingTemplateId, routineId, onEdit, onNew }: TemplatePaletteProps) {
   const [showArchived, setShowArchived] = useState(false)
   const ordered = useMemo(() => byOrder(templates.filter((t) => !t.archived)), [templates])
   const ids = useMemo(
@@ -128,6 +130,12 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
     document.addEventListener('pointerdown', onDown)
     return () => document.removeEventListener('pointerdown', onDown)
   }, [selection.length, clearSelection])
+
+  // A hidden list keeps no selection: Backspace below would delete activities
+  // nobody can see.
+  useEffect(() => {
+    if (hidden && selection.length > 0) clearSelection()
+  }, [hidden, selection.length, clearSelection])
 
   // Backspace/Delete removes the selection. Ignored while typing, or the key
   // would delete activities out from under a name being edited.

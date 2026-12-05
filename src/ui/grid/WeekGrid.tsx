@@ -8,6 +8,7 @@ import { DayColumn, standInId } from './DayColumn'
 import { TimeGutter } from './TimeGutter'
 import { ROW_HEIGHT, topFor } from './geometry'
 import { useBoardGlide } from '@/ui/motion/useBoardGlide'
+import { copyOf } from '@/ui/dnd/dragMath'
 import './grid.css'
 
 export type WeekGridProps = {
@@ -83,11 +84,12 @@ export function WeekGrid({
       return { ...instance, weekday, startMin }
     }
     if (dragShift.copy) {
-      const standIns = instances.filter((i) => carried.has(i.id)).map((i) => {
+      const standIns = instances.filter((i) => carried.has(i.id)).flatMap((i) => {
         const standIn = { ...i, id: standInId(i.id) }
-        if (settling) return shifted(standIn)
+        // Gone in the render its copy arrives, so the copy takes over from it.
+        if (settling) return copyOf(dragShift, i, instances) ? [] : [shifted(standIn)]
         landing.set(standIn.id, shifted(i).startMin)
-        return standIn
+        return [standIn]
       })
       return { shown: [...instances, ...standIns], landing }
     }

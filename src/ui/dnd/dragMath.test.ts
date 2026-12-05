@@ -35,9 +35,16 @@ describe('landed', () => {
   })
 
   it('a copy has landed only when a new row of the same activity sits at each target', () => {
-    const shift = { ids: ['a'], dWeekday: 1, dStart: 0, copy: true, settling: { a: { weekday: 1, startMin: 600 } } }
+    const shift = { ids: ['a'], dWeekday: 1, dStart: 0, copy: true, known: ['a'], settling: { a: { weekday: 1, startMin: 600 } } }
     expect(landed(shift, [row('a', 0, 600)])).toBe(false)
     expect(landed(shift, [row('a', 0, 600), row('b', 1, 600, 'other')])).toBe(false)
     expect(landed(shift, [row('a', 0, 600), row('b', 1, 600)])).toBe(true)
+  })
+
+  it('a row of the same activity already at the target is not the copy', () => {
+    // A daily routine: the same activity at the same time the next day.
+    const shift = { ids: ['a'], dWeekday: 1, dStart: 0, copy: true, known: ['a', 'x'], settling: { a: { weekday: 1, startMin: 600 } } }
+    expect(landed(shift, [row('a', 0, 600), row('x', 1, 600)])).toBe(false)
+    expect(landed(shift, [row('a', 0, 600), row('x', 1, 600), row('b', 1, 600)])).toBe(true)
   })
 })

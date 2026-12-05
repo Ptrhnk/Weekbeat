@@ -61,6 +61,8 @@ export type DragShift = {
   dStart: number
   copy?: boolean
   settling?: DragTargets
+  /** A released copy: the blocks on the board at the drop, so the new copies can be told apart. */
+  known?: string[]
 }
 
 /**
@@ -106,7 +108,12 @@ type UiState = {
   panelModal: boolean
   setPanelModal: (modal: boolean) => void
   toast: Toast | null
-  open: (editing: Editing) => void
+  /**
+   * `anchor` sets the shift-click anchor in the same update as the open: a
+   * panel's open can land a frame later (in its view transition), and an anchor
+   * set separately straight after would be wiped by it.
+   */
+  open: (editing: Editing, opts?: { anchor?: string }) => void
   close: () => void
   setPendingPlacement: (placement: PendingPlacement | null) => void
   setSelection: (ids: string[]) => void
@@ -117,7 +124,7 @@ type UiState = {
   clearTemplateSelection: () => void
   setDragShift: (shift: DragShift | null) => void
   /** Keep the shift drawn until the stored rows reach these positions. */
-  settleDragShift: (targets: DragTargets) => void
+  settleDragShift: (targets: DragTargets, known?: string[]) => void
   setPanelOffset: (offset: { x: number; y: number }) => void
   showToast: (message: string, action?: ToastAction) => void
   dismissToast: () => void
@@ -162,10 +169,10 @@ export const useUi = create<UiState>((set, get) => {
   toast: null,
   // Opening an editor is a single-item interaction, so it drops any group
   // selection — except the batch panel, which edits that very selection.
-  open: (editing) => transition(editing, () => set((s) => ({
+  open: (editing, opts) => transition(editing, () => set((s) => ({
     editing,
     selection: editing.kind === 'batch' ? s.selection : [],
-    anchorId: editing.kind === 'batch' ? s.anchorId : null,
+    anchorId: opts?.anchor ?? (editing.kind === 'batch' ? s.anchorId : null),
     pendingPlacement: null,
   }))),
   close: () => transition({ kind: 'none' }, () => set({ editing: { kind: 'none' }, pendingPlacement: null })),
@@ -181,8 +188,8 @@ export const useUi = create<UiState>((set, get) => {
     editing: s.editing.kind === 'batch' ? { kind: 'none' } : s.editing,
   })),
   setDragShift: (dragShift) => set({ dragShift }),
-  settleDragShift: (targets) => set((s) => ({
-    dragShift: s.dragShift ? { ...s.dragShift, settling: targets } : null,
+  settleDragShift: (targets, known) => set((s) => ({
+    dragShift: s.dragShift ? { ...s.dragShift, settling: targets, ...(known ? { known } : {}) } : null,
   })),
   setPanelOffset: (offset) => set({ panelOffset: offset }),
   showToast: (message, action) => set((s) => ({ toast: { id: (s.toast?.id ?? 0) + 1, message, action } })),

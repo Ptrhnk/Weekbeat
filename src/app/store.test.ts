@@ -24,6 +24,16 @@ describe('panel transitions', () => {
     expect(useUi.getState().editing).toEqual({ kind: 'instance', instanceId: 'a' })
   })
 
+  it('a block opened with an anchor keeps it once the open lands', () => {
+    let apply: (() => void) | null = null
+    setEditingTransition((_from, _to, run) => { apply = run })
+    useUi.setState({ anchorId: null })
+    useUi.getState().open({ kind: 'instance', instanceId: 'a' }, { anchor: 'a' })
+    apply!()
+    // Shift-click extends from here even after the panel closes.
+    expect(useUi.getState().anchorId).toBe('a')
+  })
+
   it('a change asked for while another still waits lands after it', () => {
     const waiting: (() => void)[] = []
     const seen: [string, string][] = []

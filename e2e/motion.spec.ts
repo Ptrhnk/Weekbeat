@@ -261,11 +261,21 @@ test('Option-drag keeps the original in place and drags the duplicate', async ({
   const flying = (await standIn.boundingBox())!
   expect(Math.abs(flying.x - from.x - column.width)).toBeLessThanOrEqual(1)
 
+  // The stand-in hands over to the copy: no fading ghost of it is left behind.
+  await page.evaluate(() => {
+    const w = window as unknown as { ghosts: number }
+    w.ghosts = 0
+    new MutationObserver((records) => records.forEach((r) => r.addedNodes.forEach((n) => {
+      if (n instanceof HTMLElement && n.matches('.instance-block[inert]:not([data-instance-id])')) w.ghosts++
+    }))).observe(document.body, { childList: true, subtree: true })
+  })
   await page.mouse.up()
   await page.keyboard.up('Alt')
   await expect(page.getByTestId('day-column-1').locator('[data-instance-id]', { hasText: 'Workout' })).toHaveCount(tuesdayBefore + 1)
   await expect(page.getByTestId('day-column-0').getByTestId(`instance-${id}`)).toBeVisible()
   await expect(page.locator('[data-instance-id^="copy:"]')).toHaveCount(0)
+  await page.waitForTimeout(300)
+  expect(await page.evaluate(() => (window as unknown as { ghosts: number }).ghosts)).toBe(0)
 })
 
 test('a resized edge follows the pointer and settles into the slot', async ({ page }) => {
