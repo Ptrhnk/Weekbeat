@@ -1,20 +1,27 @@
 import { expect, test, type Page } from '@playwright/test'
 import { SEASON_LABELS, currentSeason, seasonOrder } from '../src/domain/season'
 
-/** Section order follows the calendar, so expectations are derived, not fixed. */
-const SEASON_HEADINGS = seasonOrder().map((s) => SEASON_LABELS[s])
-const OTHER_SEASON = currentSeason() === 'summer' ? 'winter' : 'summer'
+/** A summer day, pinned in the browser and here alike. The seeded routine is a
+ *  summer one, so on the real clock half of these expectations flipped every
+ *  October: new routines landed on the other shelf from the seed. */
+const NOW = new Date('2026-07-15T12:00:00')
+const SEASON = currentSeason(NOW)
+const SEASON_HEADINGS = seasonOrder(NOW).map((s) => SEASON_LABELS[s])
+const OTHER_SEASON = SEASON === 'summer' ? 'winter' : 'summer'
 
 /** Creating a routine now starts from the overview's empty tile — the bar no
  *  longer carries a New button. */
 async function startNewRoutine(page: Page) {
   await page.getByRole('button', { name: /^Routine: / }).click()
-  await page.getByRole('button', { name: `New ${SEASON_LABELS[currentSeason()].toLowerCase()} routine` }).click()
+  await page.getByRole('button', { name: `New ${SEASON_LABELS[SEASON].toLowerCase()} routine` }).click()
 }
 
 /** Each test starts from a fresh seed — and a fresh sort choice, which lives in
  *  localStorage and would otherwise carry over between tests. */
 test.beforeEach(async ({ page }) => {
+  // install, not setFixedTime: time still runs, so created and last-used
+  // stamps keep their order for the sort test.
+  await page.clock.install({ time: NOW })
   await page.goto('/')
   await page.evaluate(() => {
     localStorage.clear()
@@ -99,16 +106,13 @@ test('routines split into seasonal sections, the current season leading', async 
   await expect(page.locator('.routine-overview__season h3')).toHaveText(SEASON_HEADINGS)
   // The current season leads regardless of the sort, which only orders within a
   // section — and the seeded routine is the summer one.
-  const expectedTiles = currentSeason() === 'summer'
-    ? ['Summer 2026', 'Across']
-    : ['Across', 'Summer 2026']
-  await expect(page.locator('.routine-tile__name')).toHaveText(expectedTiles)
+  await expect(page.locator('.routine-tile__name')).toHaveText(['Summer 2026', 'Across'])
 
   // Moving it across empties that shelf, but the shelf stays put.
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Routine settings' }).click()
   await page.getByRole('group', { name: 'Season' })
-    .getByRole('button', { name: SEASON_LABELS[currentSeason()] }).click()
+    .getByRole('button', { name: SEASON_LABELS[SEASON] }).click()
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Routine: Across' }).click()
   await expect(page.locator('.routine-overview__season h3')).toHaveText(SEASON_HEADINGS)
