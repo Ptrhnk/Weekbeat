@@ -145,6 +145,13 @@
 .rich .rich__h6 { font-size: 0.85em; color: var(--muted); }
 .rich ul, .rich ol { margin: 0 0 8px; padding-left: 20px; }
 .rich li { margin: 0 0 3px; }
+.rich li.rich__task { list-style: none; margin-left: -20px; }
+.rich__task label { display: flex; align-items: flex-start; gap: 7px; }
+.rich__task input { flex: none; width: 15px; height: 15px; margin: 0.15em 0 0; accent-color: var(--accent); cursor: pointer; }
+.rich__task input:disabled { cursor: default; }
+.rich__task:has(input:not(:disabled)) label { cursor: pointer; }
+/* Done items recede rather than vanish: the list still shows what was covered. */
+.rich__task--done > label > span { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--muted) 60%, transparent); }
 .rich code { padding: 0 3px; border-radius: 3px; background: var(--surface-3); font-size: 0.92em; }
 .rich a { color: var(--accent); }
 .rich__table { margin: 0 0 10px; overflow-x: auto; }

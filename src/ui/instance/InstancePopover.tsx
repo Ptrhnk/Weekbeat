@@ -97,6 +97,8 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
             text={shown.playbook}
             onExpand={expanded || editingTheActivity ? undefined : () => setExpanded(true)}
             onEdit={editingTheActivity ? undefined : editPlaybook}
+            // The preview shows unsaved text, so its boxes stay read-only.
+            templateId={editingTheActivity ? undefined : shown.id}
           />
         ) : editingTheActivity ? null : (
           <button type="button" className="panel__playbook-add" onClick={editPlaybook}>

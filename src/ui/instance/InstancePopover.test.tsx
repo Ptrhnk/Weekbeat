@@ -242,6 +242,17 @@ describe('InstancePopover playbook', () => {
     expect(playbook.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
 
+  it('ticks a checklist item into the playbook, for every block of the activity', async () => {
+    const { instance, template } = await brusle()
+    const playbook = '## Topics\n- [ ] Crossovers\n- [x] Stopping'
+    await repo.updateTemplate(template.id, { playbook })
+    render(<InstancePopover instance={instance} template={{ ...template, playbook }} onClose={() => {}} />)
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Crossovers' }))
+    await waitFor(async () => expect((await db.templates.get(template.id))!.playbook)
+      .toBe('## Topics\n- [x] Crossovers\n- [x] Stopping'))
+  })
+
   it('shows no playbook section when the activity has none', async () => {
     const { instance, template } = await brusle()
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)

@@ -2,7 +2,7 @@ import { Pencil } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
 import { record } from '@/data/history'
-import { RichText } from '@/ui/common/RichText'
+import { RichText, toggleTask } from '@/ui/common/RichText'
 import { Icon } from '@/ui/icons/icons'
 
 type PlaybookProps = {
@@ -14,11 +14,16 @@ type PlaybookProps = {
   onExpand?: () => void
   /** Shows a pencil by the heading that starts editing in place. */
   onEdit?: () => void
+  /** The activity, so ticking a "- [ ]" box writes it back to the playbook.
+   *  The playbook is shared, so the tick shows on every block of the activity:
+   *  a box marks a topic covered, not one day's session. Left out (a preview
+   *  of unsaved text), the boxes are read-only. */
+  templateId?: string
 }
 
 /** The activity's playbook inside a block's panel: same text on every block
  *  of the activity. */
-export function Playbook({ text, onExpand, onEdit }: PlaybookProps) {
+export function Playbook({ text, onExpand, onEdit, templateId }: PlaybookProps) {
   const body = useRef<HTMLDivElement>(null)
   const [cut, setCut] = useState(false)
 
@@ -51,13 +56,20 @@ export function Playbook({ text, onExpand, onEdit }: PlaybookProps) {
         ref={body}
         className={['playbook__body', onExpand ? 'playbook__body--clip' : '', expand ? 'playbook__body--cut' : ''].filter(Boolean).join(' ')}
         onClick={(e) => {
-          // A link opens itself, and a drag that selected text is not a click.
-          if (!expand || (e.target as Element).closest('a')) return
+          // A link opens itself, a task box ticks itself, and a drag that
+          // selected text is not a click.
+          if (!expand || (e.target as Element).closest('a, label')) return
           if (window.getSelection()?.toString()) return
           expand()
         }}
       >
-        <RichText text={text} className="rich playbook__text" />
+        <RichText
+          text={text}
+          className="rich playbook__text"
+          onToggleTask={templateId ? (line) => {
+            void record('Tick playbook item', () => repo.updateTemplate(templateId, { playbook: toggleTask(text, line) }))
+          } : undefined}
+        />
       </div>
     </section>
   )
@@ -80,7 +92,7 @@ export function PlaybookEditor({ templateId, text, onDone }: { templateId: strin
   return (
     <section className="playbook" aria-label="Playbook" data-no-drag>
       <h2 className="playbook__label"><Icon name="book-open" size={15} />Playbook</h2>
-      <p className="playbook__hint">Shown on every session of this activity. Headings (##), lists (-) and links work.</p>
+      <p className="playbook__hint">Shown on every session of this activity. Headings (##), lists (-), checklists (- [ ]) and links work.</p>
       <textarea
         className="note__input playbook__input"
         aria-label="Playbook text"

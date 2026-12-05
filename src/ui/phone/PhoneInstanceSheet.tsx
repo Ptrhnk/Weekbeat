@@ -54,7 +54,7 @@ export function PhoneInstanceSheet({ instance, template, onClose, onEditTemplate
         </button>
       )}
 
-      {template.playbook && <Playbook text={template.playbook} />}
+      {template.playbook && <Playbook text={template.playbook} templateId={template.id} />}
       <PracticeLog template={template} readOnly />
 
       <div className="instance-sheet__actions">

@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
-import { RichText } from './RichText'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import { RichText, toggleTask } from './RichText'
 
 describe('RichText', () => {
   it('sizes headings by their markdown level', () => {
@@ -79,5 +80,35 @@ describe('RichText', () => {
     const { container } = render(<RichText text={'| not | a table |'} />)
     expect(container.querySelector('table')).toBeNull()
     expect(container.textContent).toContain('| not | a table |')
+  })
+
+  it('renders a task list as checkboxes, read-only without a handler', () => {
+    render(<RichText text={'- [ ] Scales\n- [x] Arpeggios'} />)
+    const [open, done] = screen.getAllByRole('checkbox') as HTMLInputElement[]
+    expect(open).not.toBeChecked()
+    expect(done).toBeChecked()
+    expect(open).toBeDisabled()
+    expect(screen.getByText('Scales')).toBeInTheDocument()
+  })
+
+  it('reports the source line of the box pressed', async () => {
+    const onToggleTask = vi.fn()
+    render(<RichText text={'## Topics\n\n- [ ] Scales\n- [x] Arpeggios'} onToggleTask={onToggleTask} />)
+    await userEvent.click(screen.getByText('Arpeggios'))
+    expect(onToggleTask).toHaveBeenCalledWith(3)
+  })
+})
+
+describe('toggleTask', () => {
+  it('ticks and unticks only the line named', () => {
+    const text = '- [ ] Scales\n- [x] Arpeggios\n1. [ ] Etude'
+    expect(toggleTask(text, 0)).toBe('- [x] Scales\n- [x] Arpeggios\n1. [ ] Etude')
+    expect(toggleTask(text, 1)).toBe('- [ ] Scales\n- [ ] Arpeggios\n1. [ ] Etude')
+    expect(toggleTask(text, 2)).toBe('- [ ] Scales\n- [x] Arpeggios\n1. [x] Etude')
+  })
+
+  it('leaves a line that is not a task item alone', () => {
+    expect(toggleTask('Read [ ] later', 0)).toBe('Read [ ] later')
+    expect(toggleTask('- [ ] Scales', 5)).toBe('- [ ] Scales')
   })
 })

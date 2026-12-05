@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 /**
  * The small slice of markdown Claude's replies use: headings, bold, italics,
- * inline code, bullet and numbered lists, pipe tables, paragraphs and links. Everything
+ * inline code, bullet, numbered and task lists, pipe tables, paragraphs and links. Everything
  * else shows as typed. React escapes all text, and only http(s) targets become
  * links, so a pasted reply can never inject markup or a script URL.
  */
@@ -52,15 +52,38 @@ export function inline(line: string, key = 'i'): ReactNode[] {
 const HEADING_RE = /^(#{1,6})\s+(.*)$/
 const BULLET_RE = /^\s*[-*•+]\s+(.*)$/
 const NUMBERED_RE = /^\s*\d+[.)]\s+(.*)$/
+/** A task item's box, "[ ]" or "[x]", at the start of a list item's text. */
+const TASK_RE = /^\[([ xX])\]\s+(.*)$/
+/** The same box on a whole source line, for flipping it in place. */
+const TASK_LINE_RE = /^(\s*(?:[-*•+]|\d+[.)])\s+\[)([ xX])(\])/
+
+/** The text with the task box on line `line` (0-based) ticked or unticked.
+ *  Any other line, or a line that is not a task item, comes back unchanged. */
+export function toggleTask(text: string, line: number): string {
+  const lines = text.split(/\r?\n/)
+  const source = lines[line]
+  if (source === undefined) return text
+  lines[line] = source.replace(TASK_LINE_RE, (_, open, mark, close) => `${open}${mark === ' ' ? 'x' : ' '}${close}`)
+  return lines.join('\n')
+}
 
 /** A table's divider row, "| --- | :---: | ---: |", which is what makes the line above a header. */
 const DIVIDER_RE = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/
 
 type Align = 'left' | 'center' | 'right' | undefined
 
+/** A list item, and where it came from so a tick can be written back. */
+type Item = { text: string; line: number; task?: 'open' | 'done' }
+
+function item(text: string, line: number): Item {
+  const task = TASK_RE.exec(text)
+  if (!task) return { text, line }
+  return { text: task[2]!, line, task: task[1] === ' ' ? 'open' : 'done' }
+}
+
 type Block =
   | { kind: 'heading'; level: number; text: string }
-  | { kind: 'ul' | 'ol'; items: string[] }
+  | { kind: 'ul' | 'ol'; items: Item[] }
   | { kind: 'p'; lines: string[] }
   | { kind: 'table'; head: string[]; align: Align[]; rows: string[][] }
 
@@ -102,11 +125,12 @@ function blocks(text: string): Block[] {
     if (heading) { out.push({ kind: 'heading', level: heading[1]!.length, text: heading[2]! }); continue }
     const bullet = BULLET_RE.exec(line)
     const numbered = bullet ? null : NUMBERED_RE.exec(line)
-    const item = bullet ?? numbered
-    if (item) {
+    const match = bullet ?? numbered
+    if (match) {
       const kind = bullet ? 'ul' : 'ol'
-      if (last?.kind === kind) last.items.push(item[1]!)
-      else out.push({ kind, items: [item[1]!] })
+      const entry = item(match[1]!, n)
+      if (last?.kind === kind) last.items.push(entry)
+      else out.push({ kind, items: [entry] })
       continue
     }
     if (last?.kind === 'p') last.lines.push(line)
@@ -115,7 +139,16 @@ function blocks(text: string): Block[] {
   return out.filter((b) => b.kind !== 'p' || b.lines.length > 0)
 }
 
-export function RichText({ text, className }: { text: string; className?: string }) {
+type RichTextProps = {
+  text: string
+  className?: string
+  /** Makes task boxes tickable: called with the source line (0-based) of the
+   *  box pressed. Pair with toggleTask to get the new text. Left out, the
+   *  boxes show their state but cannot be changed. */
+  onToggleTask?: (line: number) => void
+}
+
+export function RichText({ text, className, onToggleTask }: RichTextProps) {
   return (
     <div className={className ?? 'rich'}>
       {blocks(text).map((b, i) => {
@@ -151,7 +184,28 @@ export function RichText({ text, className }: { text: string; className?: string
           )
         }
         const List = b.kind
-        return <List key={i}>{b.items.map((item, j) => <li key={j}>{inline(item, `l${i}-${j}`)}</li>)}</List>
+        return (
+          <List key={i}>
+            {b.items.map((it, j) => {
+              const content = inline(it.text, `l${i}-${j}`)
+              if (!it.task) return <li key={j}>{content}</li>
+              // A label, so the whole line is the target, not only the box.
+              return (
+                <li key={j} className={`rich__task${it.task === 'done' ? ' rich__task--done' : ''}`}>
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={it.task === 'done'}
+                      disabled={!onToggleTask}
+                      onChange={() => onToggleTask?.(it.line)}
+                    />
+                    <span>{content}</span>
+                  </label>
+                </li>
+              )
+            })}
+          </List>
+        )
       })}
     </div>
   )
