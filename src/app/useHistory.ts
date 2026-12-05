@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react'
 import { db } from '@/data/db'
 import * as history from '@/data/history'
+import { fadeNextClose } from '@/ui/motion/panelMorph'
 import { useUi, type ToastAction } from './store'
 
 /**
@@ -18,7 +19,11 @@ async function tidy(): Promise<void> {
   const active = routines.find((r) => r.isActive && r.deletedAt === null)?.id
   const shown = new Set(instances.filter((i) => i.deletedAt === null && i.routineId === active).map((i) => i.id))
   const ui = useUi.getState()
-  if (ui.editing.kind === 'instance' && !shown.has(ui.editing.instanceId)) ui.close()
+  if (ui.editing.kind === 'instance' && !shown.has(ui.editing.instanceId)) {
+    // Its block is gone from the week: nothing to shrink back into.
+    fadeNextClose()
+    ui.close()
+  }
   const kept = ui.selection.filter((id) => shown.has(id))
   if (kept.length === 0 && ui.selection.length > 0) ui.clearSelection()
   else if (kept.length !== ui.selection.length) ui.setSelection(kept)

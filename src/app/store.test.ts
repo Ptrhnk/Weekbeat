@@ -1,5 +1,47 @@
-import { beforeEach, describe, expect, it } from 'vitest'
-import { useUi } from './store'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { setEditingTransition, useUi } from './store'
+
+describe('panel transitions', () => {
+  beforeEach(() => useUi.setState({ editing: { kind: 'none' } }))
+  afterEach(() => setEditingTransition(null))
+
+  it('open and close run through a registered transition', () => {
+    const seen: [string, string][] = []
+    setEditingTransition((from, to, apply) => { seen.push([from.kind, to.kind]); apply() })
+    useUi.getState().open({ kind: 'instance', instanceId: 'a' })
+    expect(useUi.getState().editing).toEqual({ kind: 'instance', instanceId: 'a' })
+    useUi.getState().close()
+    expect(seen).toEqual([['none', 'instance'], ['instance', 'none']])
+    expect(useUi.getState().editing).toEqual({ kind: 'none' })
+  })
+
+  it('waits for the transition to apply the change', () => {
+    let apply: (() => void) | null = null
+    setEditingTransition((_from, _to, run) => { apply = run })
+    useUi.getState().open({ kind: 'instance', instanceId: 'a' })
+    expect(useUi.getState().editing).toEqual({ kind: 'none' })
+    apply!()
+    expect(useUi.getState().editing).toEqual({ kind: 'instance', instanceId: 'a' })
+  })
+
+  it('a change asked for while another still waits lands after it', () => {
+    const waiting: (() => void)[] = []
+    const seen: [string, string][] = []
+    setEditingTransition((from, to, apply) => { seen.push([from.kind, to.kind]); waiting.push(apply) })
+    useUi.getState().open({ kind: 'instance', instanceId: 'a' })
+    useUi.getState().close()
+    // The close sees the open it follows, not the state before it.
+    expect(seen).toEqual([['none', 'instance'], ['instance', 'none']])
+    // The transitions run their updates late, in order; the open's is spent.
+    waiting.forEach((apply) => apply())
+    expect(useUi.getState().editing).toEqual({ kind: 'none' })
+  })
+
+  it('without one, open applies at once', () => {
+    useUi.getState().open({ kind: 'instance', instanceId: 'a' })
+    expect(useUi.getState().editing).toEqual({ kind: 'instance', instanceId: 'a' })
+  })
+})
 
 describe('selection', () => {
   beforeEach(() => useUi.setState({ selection: [], anchorId: null, editing: { kind: 'none' } }))

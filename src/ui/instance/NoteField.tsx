@@ -46,13 +46,16 @@ type NoteFieldProps = {
    *  Left out, the field shows its own Add/Edit note button. */
   editing?: boolean
   onEditingChange?: (editing: boolean) => void
+  /** Added to whichever root it renders, so a panel can name it for motion. */
+  className?: string
 }
 
 /**
  * A block's note in the instance popover and phone sheet: read view with links,
  * or a textarea with Save and Discard while editing.
  */
-export function NoteField({ instance, editing: controlled, onEditingChange }: NoteFieldProps) {
+export function NoteField({ instance, editing: controlled, onEditingChange, className }: NoteFieldProps) {
+  const cls = (base: string) => (className ? `${base} ${className}` : base)
   const [own, setOwn] = useState(false)
   const editing = controlled ?? own
   const setEditing = (next: boolean) => (onEditingChange ? onEditingChange(next) : setOwn(next))
@@ -89,7 +92,7 @@ export function NoteField({ instance, editing: controlled, onEditingChange }: No
   // under the pointer, and the × or Remove that caused the blur misses.
   if (editing) {
     return (
-      <div className="note">
+      <div className={cls('note')}>
         <textarea
           className="note__input"
           aria-label="Note"
@@ -115,7 +118,7 @@ export function NoteField({ instance, editing: controlled, onEditingChange }: No
     // at the end of selecting text to copy.
     return (
       <div
-        className="note note--editable"
+        className={cls('note note--editable')}
         onClick={(e) => {
           if ((e.target as Element).closest('a')) return
           if (window.getSelection()?.toString()) return
@@ -128,7 +131,7 @@ export function NoteField({ instance, editing: controlled, onEditingChange }: No
   }
 
   return (
-    <div className="note">
+    <div className={cls('note')}>
       {instance.note && <NoteText text={instance.note} />}
       <button
         type="button"

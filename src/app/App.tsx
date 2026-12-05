@@ -39,9 +39,14 @@ import { ClaimDialog } from '@/ui/sync/ClaimDialog'
 import { SyncControl } from '@/ui/sync/SyncControl'
 import { useHistory } from './useHistory'
 import { useSync } from './useSync'
-import { useUi } from './store'
+import { setEditingTransition, useUi } from './store'
 import { usePhoneLayout } from './useMediaQuery'
 import { usePersistentToggle } from './usePersistentToggle'
+import { fadeNextClose, panelTransition } from '@/ui/motion/panelMorph'
+
+// Every open and close, from any caller, morphs the panel out of its block and
+// back (or applies at once where motion is off).
+setEditingTransition(panelTransition)
 import { useRoutineData } from './useRoutineData'
 
 function Overlays({
@@ -328,7 +333,11 @@ export function App() {
         event.preventDefault()
         await record('Delete', () => Promise.all(ids.map((id) => repo.deleteInstance(id))))
         ui.clearSelection()
-        if (ui.editing.kind === 'instance' && ids.includes(ui.editing.instanceId)) ui.close()
+        if (ui.editing.kind === 'instance' && ids.includes(ui.editing.instanceId)) {
+          // The block is leaving the board: the panel fades where it is.
+          fadeNextClose()
+          ui.close()
+        }
         return
       }
 

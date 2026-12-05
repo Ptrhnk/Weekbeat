@@ -14,6 +14,7 @@ import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
 import { Playbook, PlaybookEditor } from './Playbook'
 import { PracticeLog } from '@/ui/practice/PracticeLog'
+import { fadeNextClose } from '@/ui/motion/panelMorph'
 import {
   DurationMenu, DurationPrompt, LookBadge, LookPanel, PlaybookField, useTemplateDraft,
 } from '@/ui/palette/TemplateEditor'
@@ -81,7 +82,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
   function cardBody(shown: Template, editingTheActivity: boolean) {
     return (
       <>
-        <NoteField instance={instance} editing={editingNote} onEditingChange={setEditingNote} />
+        <NoteField className="vt-note" instance={instance} editing={editingNote} onEditingChange={setEditingNote} />
         {!instance.note && !editingNote && (
           <button type="button" className="panel__note-prompt" onClick={() => setEditingNote(true)}>
             Write a note for this session
@@ -112,7 +113,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
   }
 
   const rail = (
-    <div className="panel__rail" role="toolbar" aria-label="Session actions" aria-orientation="vertical">
+    <div className="panel__rail vt-rail" role="toolbar" aria-label="Session actions" aria-orientation="vertical">
       <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>
         <X size={18} />
       </button>
@@ -148,6 +149,8 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
         type="button" className="rail__btn rail__btn--danger" aria-label="Remove" data-tip="Remove session"
         onClick={async () => {
           await record('Delete', () => repo.deleteInstance(instance.id))
+          // The block is leaving the board, so there is nothing to shrink into.
+          fadeNextClose()
           onClose()
         }}
       >
@@ -176,7 +179,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
       />
     ) : (
       <div
-        className={`popover popover--instance${modal ? ' popover--centred' : ''}${expanded ? ' popover--expanded' : ''}`}
+        className={`popover popover--instance vt-panel${modal ? ' popover--centred' : ''}${expanded ? ' popover--expanded' : ''}`}
         role="dialog"
         aria-modal={modal || undefined}
         aria-label={`${template.name} options`}
@@ -189,11 +192,11 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
         <div className="panel__main" ref={mainRef}>
           <div className="panel__head">
             {/* The block in miniature: its fill and crescent edge around the icon. */}
-            <span className="panel__badge"><Icon name={template.icon} size={24} /></span>
+            <span className="panel__badge vt-badge"><Icon name={template.icon} size={24} /></span>
             <div className="panel__head-text">
               {/* Own span so getByText('Brusle') finds an element holding exactly that. */}
-              <p className="popover__title"><span>{template.name}</span></p>
-              <p className="popover__meta">{when} · {formatDuration(instance.durationMin)}</p>
+              <p className="popover__title"><span className="vt-name">{template.name}</span></p>
+              <p className="popover__meta vt-meta">{when} · {formatDuration(instance.durationMin)}</p>
             </div>
           </div>
           {cardBody(template, false)}
@@ -230,7 +233,7 @@ function ActivityEditing({ template, instance, routineId, when, panelRef, mainRe
 
   return (
     <div
-      className="popover popover--instance popover--centred popover--with-settings popover--editing"
+      className="popover popover--instance popover--centred popover--with-settings popover--editing vt-panel"
       role="dialog"
       aria-modal
       aria-label={`${template.name} options`}
@@ -241,10 +244,10 @@ function ActivityEditing({ template, instance, routineId, when, panelRef, mainRe
     >
       <div className="panel__column">
         <header className="panel__header">
-          <LookBadge ref={badgeRef} icon={shown.icon} color={shown.color} open={lookOpen} onToggle={() => setLookOpen((v) => !v)} />
+          <LookBadge ref={badgeRef} className="vt-badge" icon={shown.icon} color={shown.color} open={lookOpen} onToggle={() => setLookOpen((v) => !v)} />
           <div className="panel__head-text">
             <input
-              className="panel__name"
+              className="panel__name vt-name"
               aria-label="Name"
               value={draft.name}
               onChange={(e) => draft.setName(e.target.value)}

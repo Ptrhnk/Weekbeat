@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 
-type Editing =
+export type Editing =
   | { kind: 'none' }
   | { kind: 'template'; templateId: string }
   /**
@@ -54,6 +54,21 @@ export type DragShift = {
   settling?: DragTargets
 }
 
+/**
+ * Runs a change of what is being edited, given the before and after. The
+ * motion code registers one that morphs a panel out of its block and back;
+ * the store stays free of the DOM, and without one the change applies at once.
+ * The handler may apply later (inside a View Transition), so a caller must not
+ * read `editing` back straight after `open` or `close`.
+ */
+export type EditingTransition = (from: Editing, to: Editing, apply: () => void) => void
+
+let editingTransition: EditingTransition | null = null
+
+export function setEditingTransition(fn: EditingTransition | null): void {
+  editingTransition = fn
+}
+
 /** `id` rises on every call so re-showing the same message restarts its timer. */
 export type Toast = { id: number; message: string; action?: ToastAction }
 
@@ -102,7 +117,29 @@ type UiState = {
   setUpdateReady: (reload: (() => void) | null) => void
 }
 
-export const useUi = create<UiState>((set) => ({
+export const useUi = create<UiState>((set, get) => {
+  // A change handed to a transition may apply a frame later. A second change
+  // asked for in the meantime lands the waiting one first, so changes apply in
+  // the order they were asked for and each sees the one before it. The waiting
+  // one runs at most once; the transition's own late call is then spent.
+  let waiting: (() => void) | null = null
+  const transition = (to: Editing, apply: () => void) => {
+    waiting?.()
+    if (!editingTransition) {
+      apply()
+      return
+    }
+    let done = false
+    const once = () => {
+      if (done) return
+      done = true
+      if (waiting === once) waiting = null
+      apply()
+    }
+    waiting = once
+    editingTransition(get().editing, to, once)
+  }
+  return {
   editing: { kind: 'none' },
   pendingPlacement: null,
   selection: [],
@@ -116,13 +153,13 @@ export const useUi = create<UiState>((set) => ({
   toast: null,
   // Opening an editor is a single-item interaction, so it drops any group
   // selection — except the batch panel, which edits that very selection.
-  open: (editing) => set((s) => ({
+  open: (editing) => transition(editing, () => set((s) => ({
     editing,
     selection: editing.kind === 'batch' ? s.selection : [],
     anchorId: editing.kind === 'batch' ? s.anchorId : null,
     pendingPlacement: null,
-  })),
-  close: () => set({ editing: { kind: 'none' }, pendingPlacement: null }),
+  }))),
+  close: () => transition({ kind: 'none' }, () => set({ editing: { kind: 'none' }, pendingPlacement: null })),
   setPendingPlacement: (pendingPlacement) => set({ pendingPlacement }),
   setSelection: (ids) => set({ selection: ids }),
   setAnchor: (id) => set({ anchorId: id }),
@@ -143,4 +180,5 @@ export const useUi = create<UiState>((set) => ({
   dismissToast: () => set({ toast: null }),
   updateReady: null,
   setUpdateReady: (reload) => set({ updateReady: reload }),
-}))
+  }
+})

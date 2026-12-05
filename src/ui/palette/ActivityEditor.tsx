@@ -50,7 +50,7 @@ export function ActivityEditor({ template: stored, routineId, onClose }: Activit
       <div className="modal-backdrop" aria-hidden="true" />
       <div
         ref={panelRef}
-        className="popover popover--instance popover--centred popover--with-settings"
+        className="popover popover--instance popover--centred popover--with-settings vt-panel"
         role="dialog"
         aria-modal="true"
         aria-label={`Edit ${stored.name}`}
@@ -63,17 +63,17 @@ export function ActivityEditor({ template: stored, routineId, onClose }: Activit
         <section className="panel__main" aria-label="Preview">
           <p className="panel__preview-label">Every session of this activity</p>
           <div className="panel__head">
-            <span className="panel__badge"><Icon name={template.icon} size={24} /></span>
+            <span className="panel__badge vt-badge"><Icon name={template.icon} size={24} /></span>
             <div className="panel__head-text">
-              <p className="popover__title"><span>{template.name}</span></p>
-              <p className="popover__meta">Usually {formatDuration(template.defaultDurationMin)}</p>
+              <p className="popover__title"><span className="vt-name">{template.name}</span></p>
+              <p className="popover__meta vt-meta">Usually {formatDuration(template.defaultDurationMin)}</p>
             </div>
           </div>
           {template.playbook
             ? <Playbook text={template.playbook} />
             : <p className="panel__preview-empty">No playbook yet. Paste one on the left and it shows on every session.</p>}
         </section>
-        <div className="panel__rail" role="toolbar" aria-label="Activity actions" aria-orientation="vertical">
+        <div className="panel__rail vt-rail" role="toolbar" aria-label="Activity actions" aria-orientation="vertical">
           <button type="button" className="rail__btn" aria-label="close" data-tip="Close" onClick={onClose}>
             <X size={18} />
           </button>

@@ -171,14 +171,14 @@ type LookProps = {
 }
 
 /** The activity's badge, its icon on its colour as the block shows it. Pressing it opens the look panel. */
-export function LookBadge({ icon, color, open, onToggle, ref }: {
-  icon: string; color: string; open: boolean; onToggle: () => void; ref?: Ref<HTMLButtonElement>
+export function LookBadge({ icon, color, open, onToggle, ref, className }: {
+  icon: string; color: string; open: boolean; onToggle: () => void; ref?: Ref<HTMLButtonElement>; className?: string
 }) {
   return (
     <button
       ref={ref}
       type="button"
-      className="look__badge"
+      className={className ? `look__badge ${className}` : 'look__badge'}
       aria-label="Icon and colour"
       aria-expanded={open}
       aria-haspopup="dialog"
