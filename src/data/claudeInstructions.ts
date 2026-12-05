@@ -8,9 +8,6 @@ export type CopyPart = 'rules' | 'routine' | 'both'
 
 export const COPY_PARTS: readonly CopyPart[] = ['rules', 'routine', 'both']
 
-export const isCopyPart = (value: unknown): value is CopyPart =>
-  typeof value === 'string' && (COPY_PARTS as readonly string[]).includes(value)
-
 type Playbook = { name: string; text: string }
 type Input = { activities: string[]; current: string; icons: string[]; playbooks?: Playbook[] }
 

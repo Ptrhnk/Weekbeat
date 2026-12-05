@@ -173,11 +173,9 @@ describe('RoutineOverview', () => {
     expect(onClose).toHaveBeenCalledTimes(2)
   })
 
-  it('routes + New to the create dialog', async () => {
-    const onNew = vi.fn()
-    renderOverview({ onNew })
-    await userEvent.click(screen.getByRole('button', { name: '+ New' }))
-    expect(onNew).toHaveBeenCalled()
+  it('has no + New in the header: the tile under the current season is the way in', () => {
+    renderOverview()
+    expect(screen.queryByRole('button', { name: '+ New' })).not.toBeInTheDocument()
   })
 })
 
@@ -305,37 +303,45 @@ describe('Copy for Claude', () => {
     Object.assign(navigator, { clipboard: { writeText } })
   })
 
-  it('copies instructions for Claude', async () => {
+  /** The Copy for Claude group's button for one part. */
+  const copyButton = (name: string) =>
+    within(screen.getByRole('group', { name: 'Copy for Claude' })).getByRole('button', { name })
+
+  it('copies rules and routine together from Both', async () => {
     renderOverview()
     const live = templates.find((t) => !t.archived && t.deletedAt === null)!
-    await userEvent.click(screen.getByRole('button', { name: 'Copy for Claude' }))
+    await userEvent.click(copyButton('Both'))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     const copied = writeText.mock.calls[0]![0] as string
     expect(copied).toContain(`Routine: ${active.name}`)
     expect(copied).toContain(live.name)
-    await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/copied/i))
+    expect(copied).toContain('Rules for that answer')
+    await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/copied rules and routine/i))
   })
 
-  it('copies only the part chosen in the switch, and remembers it', async () => {
-    localStorage.clear()
-    const { unmount } = renderOverview()
-    await userEvent.click(screen.getByRole('button', { name: 'Routine' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Copy for Claude' }))
+  it('copies only the routine from Routine', async () => {
+    renderOverview()
+    await userEvent.click(copyButton('Routine'))
     await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
     const copied = writeText.mock.calls[0]![0] as string
     expect(copied).toContain(`Routine: ${active.name}`)
     expect(copied).not.toContain('Rules for that answer')
     await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/copied routine/i))
-    unmount()
+  })
 
+  it('copies only the rules from Rules', async () => {
     renderOverview()
-    expect(screen.getByRole('button', { name: 'Routine' })).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(copyButton('Rules'))
+    await waitFor(() => expect(writeText).toHaveBeenCalledTimes(1))
+    const copied = writeText.mock.calls[0]![0] as string
+    expect(copied).toContain('Rules for that answer')
+    expect(copied).not.toContain(`Routine: ${active.name}`)
   })
 
   it('survives a clipboard the browser refuses', async () => {
     writeText.mockRejectedValue(new Error('denied'))
     renderOverview()
-    await userEvent.click(screen.getByRole('button', { name: 'Copy for Claude' }))
+    await userEvent.click(copyButton('Both'))
     await waitFor(() => expect(useUi.getState().toast?.message).toMatch(/couldn.t copy/i))
   })
 })

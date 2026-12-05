@@ -197,43 +197,55 @@
   margin: auto;
   padding: 18px; cursor: default;
   background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-window); corner-shape: squircle;
+  /* A column, so the phone can move the sort bar under the tiles with `order`. */
+  display: flex; flex-direction: column;
 }
-.routine-overview__head { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
-.routine-overview__head h2 { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; }
+/* Bottom-aligned: the Copy for Claude label stands above its buttons, and the
+   other buttons line up with those rather than with the label. */
+.routine-overview__head { display: flex; align-items: flex-end; gap: 8px; margin-bottom: 12px; }
+.routine-overview__head h2 { margin: 0 auto 0 0; font-size: 16px; font-weight: 600; line-height: 28px; }
+.routine-overview__actions { display: flex; align-items: flex-end; gap: 8px; }
+.routine-overview__copy { display: flex; flex-direction: column; gap: 3px; }
+.routine-overview__copy-label,
+.routine-overview__sort-label { font-size: 11px; color: var(--muted); }
 
-/* Segmented sort control: one seam, so the three modes read as one choice
-   rather than three separate buttons sitting next to the New/Close pair.
-   Selectors carry the `__head` prefix to outrank `.routine-overview__head
-   button` above, which would otherwise re-apply the standalone button border. */
-.routine-overview__sort {
-  display: flex; margin-right: 4px;
-  border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
-}
-.routine-overview__head .routine-overview__sort-btn {
-  padding: 5px 10px; border: 0; border-radius: 0;
-  border-left: 1px solid var(--line);
-  background: var(--surface-2); color: var(--muted); cursor: pointer; font-size: 12px;
-}
-.routine-overview__head .routine-overview__sort-btn:first-child { border-left: 0; }
-.routine-overview__head .routine-overview__sort-btn:hover,
-.routine-overview__head .routine-overview__sort-btn[aria-pressed='true'] {
-  background: var(--surface-3); color: var(--fg);
-}
-.routine-overview__head button {
-  display: inline-flex; align-items: center; gap: 4px;
+.routine-overview__head button,
+.routine-overview__sort-bar button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
   padding: 5px 10px; border: 1px solid var(--line); border-radius: 6px;
   background: var(--surface-2); color: var(--fg); cursor: pointer; font-size: 12px;
 }
-.routine-overview__head button:hover { background: var(--surface-3); }
+.routine-overview__head button:hover,
+.routine-overview__sort-bar button:hover { background: var(--surface-3); }
 
-/* On a phone the four controls cannot share a row with the title. The sort
-   segment takes its own line and spreads, rather than being squeezed until its
-   labels clip. */
+/* Segmented control: one outline with seams, so its buttons read as one set.
+   The `__panel` prefix outranks the standalone button rules above. */
+.routine-overview__segmented {
+  display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+}
+.routine-overview__panel .routine-overview__segment { border: 0; border-left: 1px solid var(--line); border-radius: 0; }
+.routine-overview__panel .routine-overview__segment:first-child { border-left: 0; }
+/* The sort is a choice, so the modes not chosen recede. */
+.routine-overview__panel .routine-overview__segment[aria-pressed='true'] { background: var(--surface-3); }
+.routine-overview__panel .routine-overview__segment[aria-pressed='false'] { color: var(--muted); }
+.routine-overview__panel .routine-overview__segment[aria-pressed='false']:hover { color: var(--fg); }
+
+.routine-overview__sort-bar {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-bottom: 4px;
+}
+
+/* On a phone the actions take their own line under the title and close, and
+   the sort goes last: the phone is for picking a routine, rarely for
+   reordering them. */
 @media (max-width: 620px) {
   .routine-overview__head { flex-wrap: wrap; }
-  .routine-overview__head h2 { margin-right: auto; }
-  .routine-overview__sort { order: 1; width: 100%; margin-right: 0; }
-  .routine-overview__head .routine-overview__sort-btn { flex: 1; }
+  .routine-overview__actions { order: 1; width: 100%; flex-wrap: wrap; }
+  /* After Import and Paste, which then share the line above it. */
+  .routine-overview__copy { order: 1; flex: 1 1 100%; }
+  .routine-overview__panel .routine-overview__segment { flex: 1; padding: 8px 10px; }
+  .routine-overview__actions > button { flex: 1; padding: 8px 10px; }
+  .routine-overview__sort-bar { order: 1; margin: 20px 0 0; }
+  .routine-overview__sort-bar .routine-overview__segmented { flex: 1; }
 }
 
 .routine-overview__season + .routine-overview__season { margin-top: 20px; }

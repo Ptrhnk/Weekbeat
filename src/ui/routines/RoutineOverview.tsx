@@ -5,7 +5,7 @@ import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
 import * as repo from '@/data/repo'
 import { record } from '@/data/history'
-import { COPY_PARTS, buildClaudeInstructions, isCopyPart, type CopyPart } from '@/data/claudeInstructions'
+import { COPY_PARTS, buildClaudeInstructions, type CopyPart } from '@/data/claudeInstructions'
 import { RoutineFileError, parseRoutineFile } from '@/data/routineFile'
 import { formatRoutineText } from '@/data/routineText'
 import {
@@ -44,7 +44,6 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   const season = currentSeason()
   const showToast = useUi((s) => s.showToast)
   const [pasting, setPasting] = useState(false)
-  const [copyPart, setCopyPart] = usePersistentChoice<CopyPart>('calendizer:copyPart', 'both', isCopyPart)
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -55,7 +54,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   }, [onClose])
 
   // Import lives here rather than in a routine's own settings: it makes a
-  // routine, so it belongs next to New.
+  // routine, so it belongs with the other routines.
   const fileInput = useRef<HTMLInputElement>(null)
   async function importFile(file: File) {
     try {
@@ -71,10 +70,9 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
     }
   }
 
-  // Hands a Claude chat the format, the week as it stands, or both (the switch
-  // beside the button), so the plan it settles on can come back through Paste
-  // from Claude.
-  async function copyForClaude() {
+  // Hands a Claude chat the format, the week as it stands, or both, so the plan
+  // it settles on can come back through Paste from Claude.
+  async function copyForClaude(copyPart: CopyPart) {
     const routine = routines.find((r) => r.id === activeId)
     const live = templates.filter((t) => t.deletedAt === null)
     const current = routine ? formatRoutineText(routine, live, instancesByRoutine.get(activeId) ?? NONE) : ''
@@ -107,37 +105,27 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
         <header className="routine-overview__head">
           <h2>Routines</h2>
 
-          <div className="routine-overview__sort" role="group" aria-label="Sort routines">
-            {ROUTINE_SORTS.map((mode) => (
-              <button
-                key={mode}
-                type="button"
-                className="routine-overview__sort-btn"
-                aria-pressed={sort === mode}
-                onClick={() => setSort(mode)}
-              >
-                {ROUTINE_SORT_LABELS[mode]}
-              </button>
-            ))}
+          <div className="routine-overview__actions">
+            <button type="button" onClick={() => fileInput.current?.click()}>Import</button>
+            {/* One labelled group: each button copies its own part, so there is
+                no separate mode to set first. */}
+            <div className="routine-overview__copy" role="group" aria-labelledby="copy-for-claude">
+              <span id="copy-for-claude" className="routine-overview__copy-label">Copy for Claude</span>
+              <div className="routine-overview__segmented">
+                {COPY_PARTS.map((part) => (
+                  <button
+                    key={part}
+                    type="button"
+                    className="routine-overview__segment"
+                    onClick={() => void copyForClaude(part)}
+                  >
+                    {COPY_LABELS[part]}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button type="button" onClick={() => setPasting(true)}>Paste from Claude</button>
           </div>
-
-          <button type="button" onClick={onNew}>+ New</button>
-          <button type="button" onClick={() => fileInput.current?.click()}>Import</button>
-          <button type="button" onClick={() => void copyForClaude()}>Copy for Claude</button>
-          <div className="routine-overview__sort" role="group" aria-label="What to copy">
-            {COPY_PARTS.map((part) => (
-              <button
-                key={part}
-                type="button"
-                className="routine-overview__sort-btn"
-                aria-pressed={copyPart === part}
-                onClick={() => setCopyPart(part)}
-              >
-                {COPY_LABELS[part]}
-              </button>
-            ))}
-          </div>
-          <button type="button" onClick={() => setPasting(true)}>Paste from Claude</button>
           <input
             ref={fileInput}
             type="file"
@@ -151,10 +139,29 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
               if (picked) void importFile(picked)
             }}
           />
-          <button type="button" aria-label="Close routines" data-tip="Close" onClick={onClose}>
+          <button type="button" className="routine-overview__close" aria-label="Close routines" data-tip="Close" onClick={onClose}>
             <X size={16} />
           </button>
         </header>
+
+        {/* Its own row, apart from the actions: it arranges the tiles below
+            rather than doing anything. The phone moves it under the tiles. */}
+        <div className="routine-overview__sort-bar">
+          <span className="routine-overview__sort-label" id="sort-routines">Sort</span>
+          <div className="routine-overview__segmented" role="group" aria-labelledby="sort-routines">
+            {ROUTINE_SORTS.map((mode) => (
+              <button
+                key={mode}
+                type="button"
+                className="routine-overview__segment"
+                aria-pressed={sort === mode}
+                onClick={() => setSort(mode)}
+              >
+                {ROUTINE_SORT_LABELS[mode]}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Inside the panel, whose stopPropagation keeps the overview open
             while the dialog's own backdrop closes only the dialog. */}
