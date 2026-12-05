@@ -1,5 +1,6 @@
 import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { dayBounds } from '@/domain/collision'
 import { SLOT, add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Routine, type Template } from '@/domain/types'
@@ -43,10 +44,10 @@ export function PhoneInstanceSheet({
     }
   }
 
-  const nudgeDay = (delta: number) => attempt(() => repo.moveInstances([instance.id], delta, 0))
-  const nudgeStart = (delta: number) => attempt(() => repo.moveInstances([instance.id], 0, delta))
+  const nudgeDay = (delta: number) => attempt(() => record('Move', () => repo.moveInstances([instance.id], delta, 0)))
+  const nudgeStart = (delta: number) => attempt(() => record('Move', () => repo.moveInstances([instance.id], 0, delta)))
   const nudgeDuration = (delta: number) => attempt(
-    () => repo.resizeInstance(instance.id, instance.durationMin + delta),
+    () => record('Resize', () => repo.resizeInstance(instance.id, instance.durationMin + delta)),
   )
 
   return (
@@ -119,14 +120,14 @@ export function PhoneInstanceSheet({
       </div>
 
       <div className="instance-sheet__actions">
-        <button type="button" onClick={() => void repo.repeatDaily(instance.id)}>
+        <button type="button" onClick={() => void record('Repeat every day', () => repo.repeatDaily(instance.id))}>
           Repeat every day
         </button>
         <button type="button" onClick={() => onEditTemplate?.()}>
           Edit activity
         </button>
         {instance.customDuration && (
-          <button type="button" onClick={() => void repo.resetInstanceDuration(instance.id)}>
+          <button type="button" onClick={() => void record('Reset length', () => repo.resetInstanceDuration(instance.id))}>
             Reset duration
           </button>
         )}
@@ -134,7 +135,7 @@ export function PhoneInstanceSheet({
           type="button"
           className="instance-sheet__danger"
           onClick={async () => {
-            await repo.deleteInstance(instance.id)
+            await record('Delete', () => repo.deleteInstance(instance.id))
             onClose()
           }}
         >

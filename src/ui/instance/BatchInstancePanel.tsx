@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { enterConfirms } from '@/ui/common/keys'
 import { useContainWheel } from '@/ui/common/useContainWheel'
 import { usePanelDrag } from '@/ui/common/usePanelDrag'
@@ -24,7 +25,7 @@ export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInsta
   function applyDuration(min: number) {
     setDuration(min)
     // Best-effort: a day whose bounds can't hold the new duration keeps its own.
-    void Promise.all(instanceIds.map((id) => repo.resizeInstance(id, min).catch(() => {})))
+    void record('Resize', () => Promise.all(instanceIds.map((id) => repo.resizeInstance(id, min).catch(() => {}))))
   }
 
   return (
@@ -50,7 +51,7 @@ export function BatchInstancePanel({ instanceIds, onClose, onClear }: BatchInsta
           type="button"
           className="popover__danger"
           onClick={async () => {
-            await Promise.all(instanceIds.map((id) => repo.deleteInstance(id)))
+            await record('Delete', () => Promise.all(instanceIds.map((id) => repo.deleteInstance(id))))
             onClear()
           }}
         >

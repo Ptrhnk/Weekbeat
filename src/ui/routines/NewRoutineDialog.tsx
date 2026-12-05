@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { SEASON_LABELS, currentSeason, seasonOrder } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
 import type { Min, Season } from '@/domain/types'
@@ -24,9 +25,9 @@ export function NewRoutineDialog({ onClose, defaultSeason, onCreated }: NewRouti
 
   async function create() {
     if (name.trim() === '') return
-    await repo.createRoutine({
+    await record('New routine', () => repo.createRoutine({
       name: name.trim(), dayStart: dayStart as Min, dayEnd: dayEnd as Min, season,
-    })
+    }))
     await onCreated?.()
     onClose()
   }

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { durationThatFits } from '@/domain/collision'
 import { rankForSlot } from '@/domain/library'
 import { format } from '@/domain/time'
@@ -62,13 +63,13 @@ export function ActivitySuggester({
 
   async function place(template: Template) {
     try {
-      await repo.addInstance({
+      await record('Add session', () => repo.addInstance({
         routineId: routine.id,
         templateId: template.id,
         weekday,
         startMin,
         durationMin: durationAt(template),
-      })
+      }))
       onClose()
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : String(caught))

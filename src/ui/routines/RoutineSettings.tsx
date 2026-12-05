@@ -3,6 +3,7 @@ import { SHADES, SHADE_KEY, applyShade, isShade, type Shade } from '@/app/shade'
 import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { usePhoneLayout } from '@/app/useMediaQuery'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { routineFileName } from '@/data/routineFile'
 import { SEASON_LABELS, routineSeason, seasonOrder } from '@/domain/season'
 import { MAX_DAY_END, SLOT } from '@/domain/time'
@@ -43,12 +44,12 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
   useContainWheel(panelRef)
 
   function saveName() {
-    if (name !== routine.name) repo.updateRoutine(routine.id, { name })
+    if (name !== routine.name) void record('Rename routine', () => repo.updateRoutine(routine.id, { name }))
   }
-  function setStart(value: number) { setDayStart(value); repo.updateRoutine(routine.id, { dayStart: value as Min }) }
-  function setEnd(value: number) { setDayEnd(value); repo.updateRoutine(routine.id, { dayEnd: value as Min }) }
-  function setSuggester(value: SuggesterMode) { setMode(value); repo.updateRoutine(routine.id, { suggesterMode: value }) }
-  function setSeason(value: Season) { setSeasonState(value); repo.updateRoutine(routine.id, { season: value }) }
+  function setStart(value: number) { setDayStart(value); void record('Change day hours', () => repo.updateRoutine(routine.id, { dayStart: value as Min })) }
+  function setEnd(value: number) { setDayEnd(value); void record('Change day hours', () => repo.updateRoutine(routine.id, { dayEnd: value as Min })) }
+  function setSuggester(value: SuggesterMode) { setMode(value); void record('Change suggester', () => repo.updateRoutine(routine.id, { suggesterMode: value })) }
+  function setSeason(value: Season) { setSeasonState(value); void record('Change season', () => repo.updateRoutine(routine.id, { season: value })) }
 
   // Click away closes the panel; a flush of the name guards against the field
   // unmounting before its own blur runs.
@@ -221,7 +222,7 @@ export function RoutineSettings({ routine, canDelete, zebra, onZebraChange, onCl
               type="button"
               onClick={async () => {
                 const name = window.prompt('Name for the copy', `${routine.name} copy`)
-                if (name) await repo.duplicateRoutine(routine.id, name)
+                if (name) await record('Duplicate routine', () => repo.duplicateRoutine(routine.id, name))
                 onClose()
               }}
             >

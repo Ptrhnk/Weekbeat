@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
+import { clearHistory, getState } from '@/data/history'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
 import type { Instance, Routine, Template } from '@/domain/types'
@@ -17,6 +18,9 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   await seedIfEmpty()
+  clearHistory()
+  // A toast left by the previous test would satisfy a wait for this one's.
+  useUi.setState({ toast: null })
   templates = (await db.templates.toArray()).filter((t) => !t.archived)
   instances = await db.instances.toArray()
   routine = (await db.routines.toArray())[0]!
@@ -235,6 +239,23 @@ describe('TemplatePalette selection', () => {
       expect(gone.sort()).toEqual(['Book', 'Piano'])
     })
     expect(useUi.getState().templateSelection).toEqual([])
+  })
+
+  it("deleting the selection is one undo step, and the toast's Undo takes that same step back", async () => {
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    render(<TemplatePalette templates={templates} instances={instances} onEdit={vi.fn()} onNew={vi.fn()} />)
+    const live = async () => (await db.templates.toArray()).filter((t) => t.deletedAt === null).map((t) => t.name)
+
+    fireEvent.click(card('Piano'), { ctrlKey: true })
+    fireEvent.click(card('Book'), { ctrlKey: true })
+    await userEvent.click(screen.getByRole('button', { name: 'Delete 2 selected' }))
+    await waitFor(() => expect(useUi.getState().toast?.message).toBe('Deleted 2 activities'))
+    expect(getState().undoLabel).toBe('Delete activity')
+
+    await act(async () => { await useUi.getState().toast!.action!.run() })
+    expect(await live()).toEqual(expect.arrayContaining(['Piano', 'Book']))
+    // The same step went to redo; nothing new was recorded for Cmd+Z to re-delete.
+    expect(getState()).toMatchObject({ undoLabel: null, redoLabel: 'Delete activity' })
   })
 
   it('recolors the selection with distinct colours, and Undo restores them', async () => {

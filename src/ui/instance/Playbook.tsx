@@ -1,6 +1,7 @@
 import { Pencil } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { RichText } from '@/ui/common/RichText'
 import { Icon } from '@/ui/icons/icons'
 
@@ -72,7 +73,8 @@ export function PlaybookEditor({ templateId, text, onDone }: { templateId: strin
   // paste is worse than keeping an edit the user forgot to confirm.
   const pending = useRef<string | null>(null)
   useEffect(() => () => {
-    if (pending.current !== null) void repo.updateTemplate(templateId, { playbook: pending.current })
+    const text = pending.current
+    if (text !== null) void record('Edit playbook', () => repo.updateTemplate(templateId, { playbook: text }))
   }, [templateId])
 
   return (
@@ -95,7 +97,7 @@ export function PlaybookEditor({ templateId, text, onDone }: { templateId: strin
         >Discard</button>
         <button
           type="button" className="note__edit" aria-label="Save playbook"
-          onClick={() => { pending.current = null; void repo.updateTemplate(templateId, { playbook: draft }); onDone() }}
+          onClick={() => { pending.current = null; void record('Edit playbook', () => repo.updateTemplate(templateId, { playbook: draft })); onDone() }}
         >Save</button>
       </div>
     </section>

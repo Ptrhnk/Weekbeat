@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import type { RoutineImport } from '@/data/repo'
 import { parseRoutineText, type TextImportStyle } from '@/data/routineText'
 import type { Template } from '@/domain/types'
@@ -44,7 +45,7 @@ export function PasteRoutineDialog({ templates, onClose, onCreated }: PasteRouti
     if (blocks === 0 || busy) return
     setBusy(true)
     try {
-      const imported = await repo.importRoutineFile(file)
+      const imported = await record('Import routine', () => repo.importRoutineFile(file))
       showToast(`Created ${imported.routine.name} — ${plural(imported.placements, 'session', 'sessions')}`)
       onCreated(imported)
     } catch {

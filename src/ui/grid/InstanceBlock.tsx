@@ -2,6 +2,7 @@ import { useDraggable } from '@dnd-kit/core'
 import { BookOpen, NotebookText } from 'lucide-react'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { SLOT, add, format } from '@/domain/time'
 import type { Instance, Min, Template } from '@/domain/types'
 import { encodeDrag } from '@/ui/dnd/ids'
@@ -220,7 +221,7 @@ export function InstanceBlock({
             aria-label="resize top"
             onPointerDown={beginResize}
             onPointerMove={onTopMove}
-            onPointerUp={() => commitResize((p) => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin))}
+            onPointerUp={() => commitResize((p) => record('Resize', () => repo.reshapeInstance(instance.id, p.startMin as Min, p.durationMin)))}
             onPointerCancel={cancelResize}
             onLostPointerCapture={cancelResize}
           />
@@ -230,7 +231,7 @@ export function InstanceBlock({
             aria-label="resize"
             onPointerDown={beginResize}
             onPointerMove={onBottomMove}
-            onPointerUp={() => commitResize((p) => repo.resizeInstance(instance.id, p.durationMin))}
+            onPointerUp={() => commitResize((p) => record('Resize', () => repo.resizeInstance(instance.id, p.durationMin)))}
             onPointerCancel={cancelResize}
             onLostPointerCapture={cancelResize}
           />

@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight, Redo2, Settings, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { seedEnabled, seedIfEmpty } from '@/data/seed'
 import { dayBounds } from '@/domain/collision'
 import { deviceTimezone, localNow } from '@/domain/now'
@@ -166,7 +167,7 @@ function Overlays({
         onZebraChange={onZebraChange}
         onClose={close}
         onNew={() => open({ kind: 'new-routine' })}
-        onDelete={async () => { await repo.deleteRoutine(routine.id); close() }}
+        onDelete={async () => { await record('Delete routine', () => repo.deleteRoutine(routine.id)); close() }}
       />
     )
   }
@@ -323,7 +324,7 @@ export function App() {
 
       if (event.key === 'Backspace' || event.key === 'Delete') {
         event.preventDefault()
-        await Promise.all(ids.map((id) => repo.deleteInstance(id)))
+        await record('Delete', () => Promise.all(ids.map((id) => repo.deleteInstance(id))))
         ui.clearSelection()
         if (ui.editing.kind === 'instance' && ids.includes(ui.editing.instanceId)) ui.close()
         return
@@ -334,7 +335,7 @@ export function App() {
       if ((event.metaKey || event.ctrlKey) && (event.key === 'd' || event.key === 'D')) {
         event.preventDefault()
         try {
-          const copies = await repo.copyInstances(ids, 1, 0)
+          const copies = await record('Copy', () => repo.copyInstances(ids, 1, 0))
           if (copies.length === 1) {
             ui.open({ kind: 'instance', instanceId: copies[0]! })
             ui.setAnchor(copies[0]!)
@@ -353,7 +354,7 @@ export function App() {
       if (delta) {
         event.preventDefault()
         try {
-          await repo.moveInstances(ids, delta[0], delta[1])
+          await record('Move', () => repo.moveInstances(ids, delta[0], delta[1]))
         } catch {
           // Rejected by the day's bounds; leave the instance(s) where they are.
         }
@@ -555,7 +556,7 @@ export function App() {
           onClear={clearSelection}
           onEdit={() => open({ kind: 'batch' })}
           onDelete={async () => {
-            await Promise.all(selection.map((id) => repo.deleteInstance(id)))
+            await record('Delete', () => Promise.all(selection.map((id) => repo.deleteInstance(id))))
             clearSelection()
           }}
         />

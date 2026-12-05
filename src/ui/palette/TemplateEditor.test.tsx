@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '@/data/db'
+import { clearHistory, undo } from '@/data/history'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
 import { SLOT } from '@/domain/time'
@@ -22,6 +23,7 @@ beforeEach(async () => {
   await db.delete()
   await db.open()
   await seedIfEmpty()
+  clearHistory()
 })
 
 describe('TemplateEditor', () => {
@@ -180,6 +182,24 @@ describe('TemplateEditor', () => {
       expect((await db.templates.get(template.id))?.defaultDurationMin).toBe(90) // 60 + 30
       expect(onClose).toHaveBeenCalled()
     })
+  })
+
+  it('saving a new name and length with nothing placed is one undo step', async () => {
+    const template = (await db.templates.toArray()).find((t) => t.name === 'Piano')! // unplaced in the seed
+    render(<TemplateEditor template={template} onClose={vi.fn()} />)
+
+    const name = screen.getByLabelText('Name')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Keys')
+    await userEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await userEvent.click(screen.getByRole('button', { name: 'increase duration' }))
+    fireEvent.keyDown(screen.getByRole('dialog'), { key: 'Enter' })
+    await waitFor(async () => {
+      expect(await db.templates.get(template.id)).toMatchObject({ name: 'Keys', defaultDurationMin: 90 })
+    })
+
+    await undo()
+    expect(await db.templates.get(template.id)).toMatchObject({ name: 'Piano', defaultDurationMin: 60 })
   })
 
   it('closes without prompting when the duration is unchanged', async () => {

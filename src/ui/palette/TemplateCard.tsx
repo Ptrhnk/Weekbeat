@@ -3,6 +3,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { useState, type KeyboardEvent } from 'react'
 import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
+import { record, recordStep } from '@/data/history'
+import { undoAction } from '@/app/useHistory'
 import type { Template } from '@/domain/types'
 import { ContextMenu } from '@/ui/common/ContextMenu'
 import { heightFor } from '@/ui/grid/geometry'
@@ -40,11 +42,8 @@ export function TemplateCard({
   const [menuAt, setMenuAt] = useState<{ x: number; y: number } | null>(null)
 
   function archive() {
-    void repo.updateTemplate(template.id, { archived: true })
-      .then(() => useUi.getState().showToast(`Archived "${template.name}"`, {
-        label: 'Undo',
-        run: () => repo.updateTemplate(template.id, { archived: false }),
-      }))
+    void recordStep('Archive activity', () => repo.updateTemplate(template.id, { archived: true }))
+      .then(({ stepId }) => useUi.getState().showToast(`Archived "${template.name}"`, undoAction(stepId)))
   }
 
   function remove() {
@@ -55,17 +54,15 @@ export function TemplateCard({
       : placed > 1 ? `\n\nIt is placed ${placed} times in this week.`
         : ''
     if (!window.confirm(`Delete "${template.name}"?${also}`)) return
-    void repo.deleteTemplate(template.id)
-      .then((deletion) => useUi.getState().showToast(`Deleted "${template.name}"`, {
-        label: 'Undo',
-        // The deletion carries its placements, so they come back with it.
-        run: () => repo.restoreTemplate(deletion),
-      }))
+    // The step holds the placements and log the deletion buried, so Undo
+    // brings them back with the activity.
+    void recordStep('Delete activity', () => repo.deleteTemplate(template.id))
+      .then(({ stepId }) => useUi.getState().showToast(`Deleted "${template.name}"`, undoAction(stepId)))
   }
 
   /** Push this activity's default length onto the instances already placed. */
   function propagate(scope?: { routineId: string }) {
-    void repo.changeTemplateDuration(template.id, template.defaultDurationMin, 'all', scope)
+    void record('Apply length', () => repo.changeTemplateDuration(template.id, template.defaultDurationMin, 'all', scope))
       .then(({ clamped }) => useUi.getState().showToast(
         clamped.length > 0
           ? `Set every "${template.name}" to ${formatDuration(template.defaultDurationMin)} — ${clamped.length} shortened to fit the day`

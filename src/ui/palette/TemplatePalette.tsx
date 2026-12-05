@@ -3,6 +3,8 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useMemo, useState } from 'react'
 import { db } from '@/data/db'
 import * as repo from '@/data/repo'
+import { record, recordStep } from '@/data/history'
+import { undoAction } from '@/app/useHistory'
 import { byOrder, pickColors } from '@/domain/library'
 import type { Instance, Template } from '@/domain/types'
 import { useUi } from '@/app/store'
@@ -99,11 +101,8 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
     const others = templates.filter((t) => !t.archived && !selection.includes(t.id)).map((t) => t.color)
     const colors = pickColors(shuffled(SWATCHES), others, chosen.length)
     const label = chosen.length === 1 ? `"${chosen[0]!.name}"` : `${chosen.length} activities`
-    void Promise.all(chosen.map((t, i) => repo.updateTemplate(t.id, { color: colors[i]! })))
-      .then(() => showToast(`Recolored ${label}`, {
-        label: 'Undo',
-        run: async () => { await Promise.all(chosen.map((t) => repo.updateTemplate(t.id, { color: t.color }))) },
-      }))
+    void recordStep('Recolor', () => Promise.all(chosen.map((t, i) => repo.updateTemplate(t.id, { color: colors[i]! }))))
+      .then(({ stepId }) => showToast(`Recolored ${label}`, undoAction(stepId)))
   }
 
   function deleteSelection() {
@@ -111,11 +110,8 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
     const label = names.length === 1 ? `"${names[0]}"` : `${names.length} activities`
     if (!window.confirm(`Delete ${label}? Their placements go too.`)) return
 
-    void Promise.all(selection.map((id) => repo.deleteTemplate(id)))
-      .then((deletions) => showToast(`Deleted ${label}`, {
-        label: 'Undo',
-        run: async () => { await Promise.all(deletions.map((d) => repo.restoreTemplate(d))) },
-      }))
+    void recordStep('Delete activity', () => Promise.all(selection.map((id) => repo.deleteTemplate(id))))
+      .then(({ stepId }) => showToast(`Deleted ${label}`, undoAction(stepId)))
     clearSelection()
   }
 
@@ -174,7 +170,7 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
           onClick={() => {
             const n = `${duplicates} duplicate ${duplicates === 1 ? 'activity' : 'activities'}`
             if (!window.confirm(`Merge ${n}? Their placements move onto the activity you are already using.`)) return
-            void repo.mergeDuplicateActivities(routineId).then(({ removed }) => {
+            void record('Merge duplicates', () => repo.mergeDuplicateActivities(routineId)).then(({ removed }) => {
               showToast(removed === 1 ? 'Merged 1 duplicate activity' : `Merged ${removed} duplicate activities`)
             })
           }}
@@ -218,7 +214,7 @@ export function TemplatePalette({ templates, instances, collapsed = false, editi
             className="template-card template-card--archived"
             aria-label={`unarchive ${template.name}`}
             onClick={() => {
-              void repo.updateTemplate(template.id, { archived: false })
+              void record('Restore activity', () => repo.updateTemplate(template.id, { archived: false }))
                 .then(() => showToast(`Restored "${template.name}"`))
             }}
           >

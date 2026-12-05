@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import type { Instance } from '@/domain/types'
 import './instance.css'
 
@@ -68,11 +69,12 @@ export function NoteField({ instance, editing: controlled, onEditingChange }: No
   const pending = useRef<string | null>(null)
 
   useEffect(() => () => {
-    if (pending.current !== null) void repo.setInstanceNote(instance.id, pending.current)
+    const text = pending.current
+    if (text !== null) void record('Edit note', () => repo.setInstanceNote(instance.id, text))
   }, [instance.id])
 
   function save() {
-    void repo.setInstanceNote(instance.id, draft)
+    void record('Edit note', () => repo.setInstanceNote(instance.id, draft))
     pending.current = null
     setEditing(false)
   }

@@ -4,6 +4,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent 
 import { createPortal } from 'react-dom'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
+import { record } from '@/data/history'
 import * as repo from '@/data/repo'
 import { pickColors } from '@/domain/library'
 import type { PropagationMode } from '@/domain/propagation'
@@ -449,6 +450,10 @@ export type TemplateEditorProps = {
 
 export type TemplateDraft = Pick<Template, 'name' | 'icon' | 'color' | 'playbook' | 'defaultDurationMin'>
 
+type TemplatePatch = Parameters<typeof repo.updateTemplate>[1]
+/** Sessions picked one by one in the duration prompt (see `changeTemplateDuration`). */
+type Picks = { include?: string[]; exclude?: string[] }
+
 /**
  * An activity's edit draft. Nothing touches the database until save(): picking
  * a colour to see how it looks, or trying an icon on, is not a decision, and an
@@ -484,12 +489,17 @@ export function useTemplateDraft(template: Template, onDone: () => void) {
     ...template, name: name.trim() || template.name, icon, color, playbook: playbook.trim() || undefined, defaultDurationMin: duration,
   }
 
-  async function applyDuration(
-    mode: PropagationMode, routineId?: string, picks?: { include?: string[]; exclude?: string[] },
+  /**
+   * Apply the new length. A Save that needed no question brings its other
+   * changes along as `patch`, so the whole Save is one undo step.
+   */
+  async function resize(
+    mode: PropagationMode, routineId: string | undefined, picks: Picks | undefined, patch: TemplatePatch | null,
   ) {
-    const { clamped } = await repo.changeTemplateDuration(
-      template.id, duration, mode, routineId ? { routineId } : undefined, picks,
-    )
+    const { clamped } = await record(patch ? 'Edit activity' : 'Change length', async () => {
+      if (patch) await repo.updateTemplate(template.id, patch)
+      return repo.changeTemplateDuration(template.id, duration, mode, routineId ? { routineId } : undefined, picks)
+    })
     if (clamped.length > 0) {
       window.alert(`${clamped.length} session(s) were shortened to fit their day.`)
     }
@@ -497,22 +507,28 @@ export function useTemplateDraft(template: Template, onDone: () => void) {
     doneRef.current()
   }
 
+  const applyDuration = (mode: PropagationMode, routineId?: string, picks?: Picks) => resize(mode, routineId, picks, null)
+
   function save() {
-    const patch: Parameters<typeof repo.updateTemplate>[1] = {}
+    const patch: TemplatePatch = {}
     if (name.trim() !== '' && name.trim() !== template.name) patch.name = name.trim()
     if (icon !== template.icon) patch.icon = icon
     if (color !== template.color) patch.color = color
     if (playbook.trim() !== (template.playbook ?? '')) patch.playbook = playbook
-    if (Object.keys(patch).length > 0) void repo.updateTemplate(template.id, patch)
+    const changed = Object.keys(patch).length > 0
 
     if (duration !== template.defaultDurationMin) {
       // With no placed block left to resize there is nothing to ask: apply the
       // new default and close. Blocks already at the new length now simply
       // follow it ('all' clears their hand-sized mark and changes no length).
-      if (!placed.some((i) => i.durationMin !== duration)) { void applyDuration('all'); return }
+      if (!placed.some((i) => i.durationMin !== duration)) { void resize('all', undefined, undefined, changed ? patch : null); return }
+      // The question can take a while, and Keep declines only the length: the
+      // rest is saved now, and the length becomes its own step when answered.
+      if (changed) void record('Edit activity', () => repo.updateTemplate(template.id, patch))
       setPrompting(true)
       return
     }
+    if (changed) void record('Edit activity', () => repo.updateTemplate(template.id, patch))
     doneRef.current()
   }
 
@@ -803,15 +819,17 @@ export function NewTemplateDialog({
     // resized it); the template default and the placed instance both take it.
     const target = useUi.getState().pendingPlacement
     const dur = at && target ? target.durationMin : localDuration
-    const template = await repo.createTemplate({
-      name: name.trim(),
-      icon: icon || defaultIcon(),
-      color,
-      defaultDurationMin: dur,
-    })
-    // Opened from an empty slot: drop the freshly-made activity onto wherever the
-    // sketch ended up. A slot that can't hold it (day bounds) leaves it in the palette.
-    if (target && routineId) {
+    // The activity and its first session are one step: undo takes both.
+    const { template, noRoom } = await record('New activity', async () => {
+      const template = await repo.createTemplate({
+        name: name.trim(),
+        icon: icon || defaultIcon(),
+        color,
+        defaultDurationMin: dur,
+      })
+      // Opened from an empty slot: drop the freshly-made activity onto wherever the
+      // sketch ended up. A slot that can't hold it (day bounds) leaves it in the palette.
+      if (!target || !routineId) return { template, noRoom: false }
       try {
         await repo.addInstance({
           routineId,
@@ -820,12 +838,16 @@ export function NewTemplateDialog({
           startMin: target.startMin as Min,
           durationMin: target.durationMin,
         })
+        return { template, noRoom: false }
       } catch {
         // out of bounds — activity created, nothing placed
-        useUi.getState().showToast(`Created "${template.name}" — no room in that slot`)
-        onClose()
-        return
+        return { template, noRoom: true }
       }
+    })
+    if (noRoom) {
+      useUi.getState().showToast(`Created "${template.name}" — no room in that slot`)
+      onClose()
+      return
     }
     useUi.getState().showToast(`Created "${template.name}"`)
     onClose()

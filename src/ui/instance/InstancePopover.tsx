@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { createPortal } from 'react-dom'
 import { useUi } from '@/app/store'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { add, format } from '@/domain/time'
 import { WEEKDAY_LABELS, type Instance, type Template } from '@/domain/types'
 import { enterConfirms } from '@/ui/common/keys'
@@ -122,7 +123,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
       </button>
       <button
         type="button" className="rail__btn" aria-label="Repeat every day" data-tip="Repeat every day"
-        onClick={() => repo.repeatDaily(instance.id)}
+        onClick={() => void record('Repeat every day', () => repo.repeatDaily(instance.id))}
       >
         <Repeat size={18} />
       </button>
@@ -136,7 +137,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
       {instance.customDuration && (
         <button
           type="button" className="rail__btn" aria-label="Reset duration" data-tip="Reset to the activity's length"
-          onClick={() => repo.resetInstanceDuration(instance.id)}
+          onClick={() => void record('Reset length', () => repo.resetInstanceDuration(instance.id))}
         >
           <TimerReset size={18} />
         </button>
@@ -144,7 +145,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
       <button
         type="button" className="rail__btn rail__btn--danger" aria-label="Remove" data-tip="Remove session"
         onClick={async () => {
-          await repo.deleteInstance(instance.id)
+          await record('Delete', () => repo.deleteInstance(instance.id))
           onClose()
         }}
       >

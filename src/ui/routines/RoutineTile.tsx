@@ -1,5 +1,6 @@
 import { Copy, Trash2 } from 'lucide-react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { format } from '@/domain/time'
 import type { Instance, Routine, Template } from '@/domain/types'
 import { RoutineThumbnail } from './RoutineThumbnail'
@@ -54,7 +55,7 @@ export function RoutineTile({
           data-tip="Duplicate"
           onClick={(event) => {
             event.stopPropagation()
-            void repo.duplicateRoutine(routine.id, `${routine.name} copy`)
+            void record('Duplicate routine', () => repo.duplicateRoutine(routine.id, `${routine.name} copy`))
           }}
         >
           <Copy size={14} />
@@ -69,7 +70,7 @@ export function RoutineTile({
               // Deleting a routine takes its instances with it, and the tile is
               // one stray click away from the tile you meant.
               if (!window.confirm(`Delete "${routine.name}" and everything in it?`)) return
-              void repo.deleteRoutine(routine.id)
+              void record('Delete routine', () => repo.deleteRoutine(routine.id))
             }}
           >
             <Trash2 size={14} />

@@ -1,6 +1,7 @@
 import { DndContext, DragOverlay, PointerSensor, pointerWithin, useSensor, useSensors, type CollisionDetection, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from '@dnd-kit/core'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { useUi } from '@/app/store'
 import { ROW_HEIGHT } from '@/ui/grid/geometry'
 import { Icon } from '@/ui/icons/icons'
@@ -166,7 +167,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
     // else (template or instance onto a grid slot) is a placement.
     const over = overId ? decodeDrag(overId) : null
     if (active?.kind === 'template' && over?.kind === 'template') {
-      await repo.moveTemplateOrder(active.templateId, over.templateId)
+      await record('Reorder activities', () => repo.moveTemplateOrder(active.templateId, over.templateId))
       clearShift()
       return
     }
@@ -183,7 +184,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
         if (altRef.current) {
           // A copy leaves the originals where they are, so there is nothing to
           // keep drawing once it lands.
-          await repo.copyInstances(ids, dWeekday, dStart)
+          await record('Copy', () => repo.copyInstances(ids, dWeekday, dStart))
           clearShift()
           return
         }
@@ -194,7 +195,7 @@ export function PlannerDnd({ routineId, children }: PlannerDndProps) {
           weekday: i.weekday + dWeekday,
           startMin: i.startMin + dStart,
         }]))
-        await repo.moveInstances(ids, dWeekday, dStart)
+        await record('Move', () => repo.moveInstances(ids, dWeekday, dStart))
         // Stays on screen until the stored rows say so; App clears it then.
         settleDragShift(targets)
       } catch (e) {

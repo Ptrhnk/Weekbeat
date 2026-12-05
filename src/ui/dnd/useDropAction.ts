@@ -1,4 +1,5 @@
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { decodeDrag, decodeSlot } from './ids'
 
 export type DropResult =
@@ -28,16 +29,16 @@ export async function performDrop(
       const run = templateRun && templateRun.length > 1 && templateRun.includes(source.templateId)
         ? templateRun
         : [source.templateId]
-      const { added, skipped } = await repo.addInstanceRun({
+      const { added, skipped } = await record('Add session', () => repo.addInstanceRun({
         routineId,
         templateIds: run,
         weekday: target.weekday,
         startMin: target.startMin,
-      })
+      }))
       if (added === 0) return { ok: false, message: 'That does not fit before the day ends.' }
       return { ok: true, added, skipped }
     } else {
-      await repo.moveInstance(source.instanceId, target.weekday, target.startMin)
+      await record('Move', () => repo.moveInstance(source.instanceId, target.weekday, target.startMin))
     }
     return { ok: true }
   } catch (error) {

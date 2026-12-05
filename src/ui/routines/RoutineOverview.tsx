@@ -4,6 +4,7 @@ import { useUi } from '@/app/store'
 import { usePersistentChoice } from '@/app/usePersistentChoice'
 import { useInstancesByRoutine } from '@/app/useRoutineData'
 import * as repo from '@/data/repo'
+import { record } from '@/data/history'
 import { COPY_PARTS, buildClaudeInstructions, isCopyPart, type CopyPart } from '@/data/claudeInstructions'
 import { RoutineFileError, parseRoutineFile } from '@/data/routineFile'
 import { formatRoutineText } from '@/data/routineText'
@@ -59,7 +60,7 @@ export function RoutineOverview({ routines, activeId, templates, onClose, onNew 
   async function importFile(file: File) {
     try {
       const parsed = parseRoutineFile(await file.text())
-      const result = await repo.importRoutineFile(parsed)
+      const result = await record('Import routine', () => repo.importRoutineFile(parsed))
       const activities = result.added > 0
         ? `${result.added} new activit${result.added === 1 ? 'y' : 'ies'}`
         : 'no new activities'
