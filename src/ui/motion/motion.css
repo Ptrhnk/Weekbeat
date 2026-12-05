@@ -1,0 +1,81 @@
+/* Panel morphs (see viewTransition.ts and panelMorph.ts). Tuned with the user
+   in a prototype; keep the numbers. */
+
+/* Only the panel's named parts take part in a view transition. The rest of
+   the page stays live and clickable underneath. */
+:root { view-transition-name: none; }
+::view-transition { pointer-events: none; }
+
+/* The panel's parts are named only while a transition runs. */
+html[data-vt] .vt-panel { view-transition-name: panel; }
+html[data-vt] .vt-badge { view-transition-name: panel-badge; }
+/* Opening and closing travel the icon alone. The block has no square around
+   its icon, so pairing the panel's square with the bare icon cross-faded two
+   icons at different sizes. The square comes and goes with the panel. */
+html[data-vt="open"] .vt-badge, html[data-vt="close"] .vt-badge { view-transition-name: none; }
+html[data-vt="open"] .vt-badge > svg, html[data-vt="close"] .vt-badge > svg { view-transition-name: panel-badge; }
+html[data-vt] .vt-name { view-transition-name: panel-name; }
+/* The block's time (a card's length) travels to the panel's meta line, so the
+   zoom never blows the block's text up. Only when both ends have one. */
+html[data-vt-meta] .vt-meta { view-transition-name: panel-meta; }
+html[data-vt="look"] .vt-note, html[data-vt="swap"] .vt-note { view-transition-name: panel-note; }
+html[data-vt="look"] .vt-rail, html[data-vt="swap"] .vt-rail { view-transition-name: panel-rail; }
+
+/* A block or activity card lending the panel's names for one transition. */
+[data-vt-src] { view-transition-name: panel; }
+[data-vt-src] .instance-block__icon > svg, [data-vt-src] .template-card__icon > svg { view-transition-name: panel-badge; }
+[data-vt-src] .instance-block__name, [data-vt-src] .template-card__name { view-transition-name: panel-name; }
+html[data-vt-meta] [data-vt-src] .instance-block__time,
+html[data-vt-meta] [data-vt-src] .template-card__duration { view-transition-name: panel-meta; }
+/* The outline stays out of the snapshot: the zoom crops the snapshot to the
+   travelling box, which cut the outline off one side or two. The box draws
+   it instead (panelMorph.ts), so it shows on every side the whole way. */
+html[data-vt] [data-vt-src] { outline: none !important; }
+
+::view-transition-group(*) { animation-duration: var(--d-vt); animation-timing-function: var(--vt-ease); }
+::view-transition-image-pair(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: var(--d-vt); }
+/* The travelling box has squircle corners like the panel's and the blocks',
+   or the hand-over at either end shows as a jump in the corners. */
+::view-transition-group(panel) { overflow: clip; corner-shape: squircle; }
+/* Reshaping keeps the panel's own corners, surface and shadow throughout. */
+html[data-vt="look"]::view-transition-group(panel), html[data-vt="swap"]::view-transition-group(panel) {
+  background: var(--surface); border-radius: var(--r-window); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+}
+/* Reshaping reveals the content at its real size instead of stretching it. */
+::view-transition-old(panel), ::view-transition-new(panel),
+::view-transition-old(panel-note), ::view-transition-new(panel-note) {
+  width: 100%; height: 100%; object-fit: none; object-position: left top;
+}
+/* Opening and closing zoom the content with the box, so the block's colour
+   grows into the panel and shrinks back. */
+html[data-vt="open"]::view-transition-old(panel), html[data-vt="open"]::view-transition-new(panel),
+html[data-vt="close"]::view-transition-old(panel), html[data-vt="close"]::view-transition-new(panel) {
+  object-fit: cover; object-position: center top;
+}
+/* The boxes ride the spring; the cross-fades between pictures stay plain. */
+html[data-vt="open"]::view-transition-old(*), html[data-vt="open"]::view-transition-new(*),
+html[data-vt="close"]::view-transition-old(*), html[data-vt="close"]::view-transition-new(*) { animation-timing-function: ease-out; }
+html[data-vt="open"]::view-transition-old(panel) { animation-duration: calc(var(--d-vt) * 0.5); }
+html[data-vt="close"]::view-transition-old(panel) { animation-duration: calc(var(--d-vt) * 0.6); }
+/* Reshaping: the old layout clears early and the new one arrives a beat
+   later, so the two never sit on top of each other. */
+html[data-vt="look"]::view-transition-old(panel), html[data-vt="swap"]::view-transition-old(panel) { animation-duration: calc(var(--d-vt) * 0.45); }
+html[data-vt="look"]::view-transition-new(panel), html[data-vt="swap"]::view-transition-new(panel) {
+  animation-delay: calc(var(--d-vt) * 0.15); animation-duration: calc(var(--d-vt) * 0.85);
+}
+/* A name's box can be much wider than its text (a full-width field, a block
+   row), so the text travels at its own size, never stretched. */
+::view-transition-old(panel-name), ::view-transition-new(panel-name),
+::view-transition-old(panel-meta), ::view-transition-new(panel-meta) {
+  width: 100%; height: 100%; object-fit: none; object-position: left center;
+}
+/* Opening and closing swap name, time and icon early, while the box moves
+   fastest, so two sizes of the same text never linger on top of each other. */
+html[data-vt="open"]::view-transition-old(panel-name), html[data-vt="open"]::view-transition-old(panel-meta), html[data-vt="open"]::view-transition-old(panel-badge),
+html[data-vt="close"]::view-transition-old(panel-name), html[data-vt="close"]::view-transition-old(panel-meta), html[data-vt="close"]::view-transition-old(panel-badge) {
+  animation-duration: calc(var(--d-vt) * 0.3);
+}
+html[data-vt="open"]::view-transition-new(panel-name), html[data-vt="open"]::view-transition-new(panel-meta), html[data-vt="open"]::view-transition-new(panel-badge),
+html[data-vt="close"]::view-transition-new(panel-name), html[data-vt="close"]::view-transition-new(panel-meta), html[data-vt="close"]::view-transition-new(panel-badge) {
+  animation-delay: calc(var(--d-vt) * 0.1); animation-duration: calc(var(--d-vt) * 0.35);
+}
