@@ -90,8 +90,8 @@
 /* Writing in a session's panel lights the field in the activity's colour, not
    the browser's blue. */
 /* Dimmed like the badge's fill, so the ring sits as quietly as the block does. */
-.popover--instance { --c-dim: color-mix(in oklab, var(--c) 44%, var(--surface)); }
-.popover--instance .note__input:focus { outline: 2px solid var(--c-dim); outline-offset: -1px; border-color: transparent; }
+.popover--instance, .instance-sheet { --c-dim: color-mix(in oklab, var(--c) 44%, var(--surface)); }
+.popover--instance .note__input:focus, .instance-sheet .note__input:focus { outline: 2px solid var(--c-dim); outline-offset: -1px; border-color: transparent; }
 .popover--instance .panel__name:focus { border-bottom-color: var(--c-dim); }
 .popover--instance .playbook-field:focus-within { border-color: var(--c-dim); box-shadow: 0 0 0 1px var(--c-dim); }
 .note__input {
@@ -185,15 +185,15 @@
 }
 /* The note is this block's own, so it carries the activity's colour; the
    playbook below, shared by every block of the activity, stays neutral. */
-.popover--instance .note { margin-bottom: 14px; }
-.popover--instance .note__text {
+.popover--instance .note, .instance-sheet .note { margin-bottom: 14px; }
+.popover--instance .note__text, .instance-sheet .note__text {
   padding: 12px 14px; border-radius: var(--r-card); corner-shape: squircle;
   background: color-mix(in oklab, var(--c) 14%, var(--surface));
   border: 1px solid color-mix(in oklab, var(--c) 30%, transparent);
 }
-.popover--instance .note__edit { padding: 7px 12px; font-size: 14px; border-radius: 6px; }
-.popover--instance .note--editable .note__text { cursor: pointer; transition: border-color 0.12s; }
-.popover--instance .note--editable:hover .note__text { border-color: color-mix(in oklab, var(--c) 70%, transparent); }
+.popover--instance .note__edit, .instance-sheet .note__edit { padding: 7px 12px; font-size: 14px; border-radius: 6px; }
+.popover--instance .note--editable .note__text, .instance-sheet .note--editable .note__text { cursor: pointer; transition: border-color 0.12s; }
+.popover--instance .note--editable:hover .note__text, .instance-sheet .note--editable:hover .note__text { border-color: color-mix(in oklab, var(--c) 70%, transparent); }
 .panel__note-prompt {
   display: block; width: 100%; margin: 0 0 14px; padding: 12px 14px;
   border: 1px dashed var(--line); border-radius: var(--r-card); corner-shape: squircle; background: transparent;

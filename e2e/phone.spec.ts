@@ -32,18 +32,13 @@ test('blocks line up with the times they name, all the way down the day', async 
   }
 })
 
-test('tapping a block opens the sheet, whose steppers move it', async ({ page }) => {
-  const block = page.locator('.phone [data-instance-id]').first()
-  const before = Number(await block.getAttribute('data-instance-start'))
-  const id = await block.getAttribute('data-instance-id')
-  await block.click()
+test('tapping a block opens the sheet, which leaves the block where it is', async ({ page }) => {
+  await page.locator('.phone [data-instance-id]').first().click()
 
   const sheet = page.getByRole('dialog')
   await expect(sheet).toBeVisible()
-  await sheet.getByRole('button', { name: 'start 30 minutes later' }).click()
-
-  const moved = page.locator(`.phone [data-instance-id="${id}"]`)
-  await expect(moved).toHaveAttribute('data-instance-start', String(before + 30))
+  await expect(sheet.getByRole('button', { name: 'Remove' })).toBeVisible()
+  await expect(sheet.getByRole('button', { name: /30 minutes/ })).toHaveCount(0)
 })
 
 test('the bar reaches the routine picker and the account', async ({ page }) => {

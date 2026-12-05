@@ -89,42 +89,28 @@
   z-index: 30;
 }
 
-/* The phone's instance editor: the grid there is read-only, so this panel is
-   where a placement is changed. */
-.instance-sheet { gap: 8px; font-size: 13px; }
-.instance-sheet__head { display: flex; align-items: flex-start; gap: 8px; }
-.instance-sheet__title {
-  flex: 1; min-width: 0;
-  display: flex; align-items: center; gap: 6px;
-  margin: 0; font-weight: 700; font-size: 15px;
-}
-.instance-sheet__title > span:first-child { display: inline-flex; align-items: center; flex: none; }
+/* A placed block's sheet. Read-mostly: the phone grid is for looking around,
+   so the block is moved and resized on the desktop. The note and badge reuse
+   the desktop panel's look (instance.css), keyed off the same --c colour. */
+.instance-sheet { display: flex; flex-direction: column; overflow-y: auto; font-size: 15px; }
+.instance-sheet__head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.instance-sheet__head .panel__badge { width: 42px; height: 42px; }
+.instance-sheet__head .panel__head-text { flex: 1; }
+.instance-sheet__title { margin: 0 0 2px; font-weight: 700; font-size: 17px; }
 .instance-sheet__close {
-  flex: none; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
+  flex: none; align-self: flex-start; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
   display: inline-flex; align-items: center; justify-content: center;
   background: transparent; color: inherit; font-size: 22px; line-height: 1; cursor: pointer;
 }
-.instance-sheet__meta {
-  margin: -4px 0 4px; color: var(--muted); font-variant-numeric: tabular-nums;
-}
-.instance-sheet__row { display: flex; align-items: center; gap: 8px; }
-.instance-sheet__label { flex: none; width: 54px; color: var(--muted); font-size: 12px; }
-.instance-sheet__value {
-  flex: 1; text-align: center; font-weight: 600; font-variant-numeric: tabular-nums;
-}
-/* 44px tall: a fingertip target, not a mouse one. */
-.instance-sheet__step {
-  flex: none; min-width: 62px; height: 44px; padding: 0 10px;
-  border: 1px solid var(--line); border-radius: 8px;
-  background: var(--surface-2); color: var(--fg); font-size: 14px; cursor: pointer;
-}
-.instance-sheet__step:disabled { opacity: 0.35; cursor: default; }
+.instance-sheet__meta { margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
 .instance-sheet__actions {
   display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px;
 }
 .instance-sheet__actions button {
-  flex: 1 1 45%; min-height: 40px; padding: 8px 10px;
+  flex: 1 1 30%; min-height: 40px; padding: 8px 10px;
   border: 1px solid var(--line); border-radius: 8px;
   background: var(--surface-2); color: var(--fg); font-size: 13px; cursor: pointer;
 }
 .instance-sheet__danger { color: var(--danger); border-color: var(--danger) !important; }
+/* 16px: anything smaller makes iOS Safari zoom the page on focus. */
+.instance-sheet .note__input { font-size: 16px; }

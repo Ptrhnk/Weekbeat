@@ -84,7 +84,6 @@ function Overlays({
       return (
         <PhoneInstanceSheet
           key={instance.id}
-          routine={routine}
           instance={instance}
           template={template}
           onClose={close}
