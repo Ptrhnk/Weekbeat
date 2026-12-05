@@ -84,6 +84,9 @@ test('the rail steps on to no column at all, and back to the rail', async ({ pag
   const wrapLeft = await wrap.evaluate((el) => el.getBoundingClientRect().left)
   const seamLeft = await page.locator('.palette-seam').evaluate((el) => el.getBoundingClientRect().left)
   expect(seamLeft).toBeCloseTo(wrapLeft, 0)
+  // …and the caret tucks into the page's 12px margin, 4px from the edge.
+  const rowLeft = await wrap.evaluate((el) => el.parentElement!.getBoundingClientRect().left)
+  expect(seamLeft).toBeCloseTo(rowLeft - 8, 0)
 
   // Remembered across a reload, like the rail.
   await page.reload()
