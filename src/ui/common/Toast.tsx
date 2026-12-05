@@ -1,5 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 import { useUi } from '@/app/store'
+import { getState, subscribe } from '@/data/history'
 import './toast.css'
 
 const DISMISS_AFTER_MS = 3200
@@ -18,6 +19,13 @@ export function Toast() {
   const setUpdateReady = useUi((s) => s.setUpdateReady)
   const id = toast?.id
   const actionable = toast?.action !== undefined
+  const stepId = toast?.action?.stepId
+  const latestStep = useSyncExternalStore(subscribe, () => getState().topId)
+
+  // Offering to undo a step that is no longer the latest would undo something else.
+  useEffect(() => {
+    if (stepId !== undefined && stepId !== latestStep) dismissToast()
+  }, [stepId, latestStep, dismissToast])
 
   useEffect(() => {
     if (id === undefined) return

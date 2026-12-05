@@ -23,7 +23,12 @@ type Editing =
 export type PendingPlacement = { weekday: number; startMin: number; durationMin: number }
 
 /** One thing a toast can offer to do — undoing what it is reporting. */
-export type ToastAction = { label: string; run: () => void | Promise<void> }
+export type ToastAction = {
+  label: string
+  run: () => void | Promise<void>
+  /** The history step it undoes. The toast closes once that step is no longer the latest. */
+  stepId?: number
+}
 
 /** Where a dropped instance is expected to land, so the draw can retire itself. */
 export type DragTargets = Record<string, { weekday: number; startMin: number }>

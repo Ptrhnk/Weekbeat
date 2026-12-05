@@ -2,6 +2,9 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/app/store'
+import { db } from '@/data/db'
+import { clearHistory, record, recordStep } from '@/data/history'
+import * as repo from '@/data/repo'
 import { Toast } from './Toast'
 
 beforeEach(() => {
@@ -52,6 +55,25 @@ describe('Toast', () => {
 
       expect(screen.getByRole('status')).toBeInTheDocument()
     })
+  })
+})
+
+describe('Toast — undo offers', () => {
+  beforeEach(async () => {
+    await db.delete()
+    await db.open()
+    clearHistory()
+  })
+
+  it('an Undo toast closes once its step is no longer the latest', async () => {
+    const make = (name: string) => repo.createTemplate({ name, icon: 'mic', color: '#000000', defaultDurationMin: 30 })
+    const { stepId } = await recordStep('New activity', () => make('Talk'))
+    render(<Toast />)
+    act(() => useUi.getState().showToast('Created "Talk"', { label: 'Undo', stepId: stepId!, run: () => {} }))
+    expect(screen.getByRole('status')).toBeInTheDocument()
+
+    await act(() => record('New activity', () => make('Walk')))
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 })
 

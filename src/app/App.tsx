@@ -277,12 +277,10 @@ export function App() {
     seedIfEmpty().then(() => setReady(true))
   }, [])
 
-  // Undo/redo (Cmd/Ctrl+Z, Shift for redo). The live-query arrays change on every
-  // DB write, so they double as the change signal.
-  // Log entries are read here only so an edit to one is an undo step and
-  // wakes the sync.
+  // Undo/redo: Cmd/Ctrl+Z, with Shift (or Cmd/Ctrl+Y) to redo.
+  const history = useHistory()
+  // Log entries mark which activities have a log, and an edit to one wakes the sync.
   const logEntries = useLiveQuery(() => db.logEntries.toArray(), [], [])
-  const history = useHistory(ready && !loading, [instances, templates, routines, logEntries])
   const loggedTemplateIds = useMemo(
     () => new Set(logEntries.filter((e) => e.deletedAt === null).map((e) => e.templateId)),
     [logEntries],
@@ -534,13 +532,15 @@ export function App() {
                 // Pressing them must not start a lasso on the grid underneath.
                 <div className="history-buttons" onPointerDown={(e) => e.stopPropagation()}>
                   <button
-                    type="button" aria-label="Undo" data-tip={`Undo (${MODIFIER_LABEL}Z)`}
+                    type="button" aria-label="Undo"
+                    data-tip={`Undo${history.undoLabel ? ` ${history.undoLabel.toLowerCase()}` : ''} (${MODIFIER_LABEL}Z)`}
                     disabled={!history.canUndo} onClick={history.undo}
                   >
                     <Undo2 size={15} />
                   </button>
                   <button
-                    type="button" aria-label="Redo" data-tip={`Redo (${MODIFIER_LABEL}⇧Z)`}
+                    type="button" aria-label="Redo"
+                    data-tip={`Redo${history.redoLabel ? ` ${history.redoLabel.toLowerCase()}` : ''} (${MODIFIER_LABEL}⇧Z)`}
                     disabled={!history.canRedo} onClick={history.redo}
                   >
                     <Redo2 size={15} />
