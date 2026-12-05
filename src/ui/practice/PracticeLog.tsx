@@ -10,6 +10,7 @@ import { RichText, toggleTask } from '@/ui/common/RichText'
 import { audioMime, fileDate, isAudioFile, readDurationSec, todayDate } from './audioFiles'
 import { formatClock } from '@/data/practiceCopy'
 import { useRecorder } from './useRecorder'
+import { LevelMeter } from './LevelMeter'
 import { RecordingPlayer } from './RecordingPlayer'
 import './practice.css'
 
@@ -127,6 +128,7 @@ export function PracticeLog({ template, readOnly }: Props) {
               {recorder.supported && (recorder.recording ? (
                 <button type="button" className="practice__icon practice__icon--rec" aria-label="Stop recording" data-tip="Stop recording" aria-pressed onClick={recorder.stop}>
                   <Square size={13} fill="currentColor" /><span className="practice__clock">{formatClock(recorder.elapsedSec)}</span>
+                  {recorder.stream && <LevelMeter stream={recorder.stream} />}
                 </button>
               ) : (
                 <button type="button" className="practice__icon" aria-label="Record" data-tip="Record" onClick={() => void recorder.start()}>

@@ -5,6 +5,8 @@ const DENIED = "Weekbeat can't use the microphone. Allow it in the browser's sit
 export type Recorder = {
   supported: boolean
   recording: boolean
+  /** The microphone while a take runs, for the level meter. */
+  stream: MediaStream | null
   elapsedSec: number
   error: string | null
   start: () => Promise<void>
@@ -19,6 +21,7 @@ export type Recorder = {
 export function useRecorder(onDone: (blob: Blob, mime: string) => void): Recorder {
   const supported = typeof MediaRecorder !== 'undefined' && !!navigator.mediaDevices?.getUserMedia
   const [recording, setRecording] = useState(false)
+  const [stream, setStream] = useState<MediaStream | null>(null)
   const [elapsedSec, setElapsedSec] = useState(0)
   const [error, setError] = useState<string | null>(null)
   const recorder = useRef<MediaRecorder | null>(null)
@@ -38,9 +41,9 @@ export function useRecorder(onDone: (blob: Blob, mime: string) => void): Recorde
     if (!supported || recorder.current || starting.current) return
     starting.current = true
     setError(null)
-    let stream: MediaStream
+    let mic: MediaStream
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      mic = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
       starting.current = false
       if (mounted.current) setError(DENIED)
@@ -48,22 +51,24 @@ export function useRecorder(onDone: (blob: Blob, mime: string) => void): Recorde
     }
     starting.current = false
     if (!mounted.current) {
-      for (const track of stream.getTracks()) track.stop()
+      for (const track of mic.getTracks()) track.stop()
       return
     }
-    const r = new MediaRecorder(stream)
+    const r = new MediaRecorder(mic)
     const chunks: Blob[] = []
     r.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data) }
     r.onstop = () => {
-      for (const track of stream.getTracks()) track.stop()
+      for (const track of mic.getTracks()) track.stop()
       recorder.current = null
       setRecording(false)
+      setStream(null)
       const mime = r.mimeType || 'audio/webm'
       if (chunks.length > 0) done.current(new Blob(chunks, { type: mime }), mime)
     }
     recorder.current = r
     r.start()
     setElapsedSec(0)
+    setStream(mic)
     setRecording(true)
   }, [supported])
 
@@ -80,5 +85,5 @@ export function useRecorder(onDone: (blob: Blob, mime: string) => void): Recorde
     return () => { mounted.current = false; stop() }
   }, [stop])
 
-  return { supported, recording, elapsedSec, error, start, stop }
+  return { supported, recording, stream, elapsedSec, error, start, stop }
 }

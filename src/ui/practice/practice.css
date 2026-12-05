@@ -16,6 +16,14 @@
 /* Recording: widens to show the running time beside the stop square. */
 .practice__icon--rec { width: auto; padding: 0 10px; gap: 6px; border-radius: 14px; }
 .practice__clock { font-size: 12px; font-variant-numeric: tabular-nums; }
+/* The live microphone level: five bars that rise with the voice and lie flat
+   in silence. Heights are set per frame by LevelMeter; bottom-anchored so
+   they grow upwards. */
+.level-meter { display: inline-flex; align-items: flex-end; gap: 2px; height: 12px; }
+.level-meter__bar {
+  width: 3px; height: 100%; border-radius: 1px; background: currentColor;
+  transform: scaleY(0.2); transform-origin: bottom; opacity: 0.35;
+}
 /* Low-key like the playbook's prompt: most activities never keep a log. */
 .practice__start {
   display: inline-flex; align-items: center; gap: 8px; margin: 0 0 0 -8px; padding: 6px 10px 6px 8px;

@@ -44,6 +44,15 @@ describe('useRecorder', () => {
     expect(stopTrack).toHaveBeenCalled()
   })
 
+  it('offers the microphone stream while recording, for the level meter', async () => {
+    const { result } = renderHook(() => useRecorder(vi.fn()))
+    expect(result.current.stream).toBeNull()
+    await act(() => result.current.start())
+    expect(result.current.stream).toBe(stream)
+    act(() => result.current.stop())
+    expect(result.current.stream).toBeNull()
+  })
+
   it('stops and hands over on unmount', async () => {
     const onDone = vi.fn()
     const { result, unmount } = renderHook(() => useRecorder(onDone))
