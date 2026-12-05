@@ -14,7 +14,7 @@ import { formatDuration } from '@/ui/palette/TemplateCard'
 import { NoteField } from './NoteField'
 import { Playbook, PlaybookEditor } from './Playbook'
 import { PracticeLog } from '@/ui/practice/PracticeLog'
-import { fadeNextClose } from '@/ui/motion/panelMorph'
+import { fadeNextClose, morphLook } from '@/ui/motion/panelMorph'
 import {
   DurationMenu, DurationPrompt, LookBadge, LookPanel, PlaybookField, useTemplateDraft,
 } from '@/ui/palette/TemplateEditor'
@@ -47,7 +47,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
   const [expanded, setExpanded] = useState(false)
   const [editingPlaybook, setEditingPlaybook] = useState(false)
   // A playbook is usually a long paste: edit it in the larger view.
-  const editPlaybook = () => { setExpanded(true); setEditingPlaybook(true) }
+  const editPlaybook = () => morphLook(() => { setExpanded(true); setEditingPlaybook(true) })
   const panelDrag = usePanelDrag()
   // Two looks. The everyday card floats over a clear week and drags out of the
   // way, so blocks can still be moved while it is open. The larger view and
@@ -96,7 +96,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
         ) : shown.playbook ? (
           <Playbook
             text={shown.playbook}
-            onExpand={expanded || editingTheActivity ? undefined : () => setExpanded(true)}
+            onExpand={expanded || editingTheActivity ? undefined : () => morphLook(() => setExpanded(true))}
             onEdit={editingTheActivity ? undefined : editPlaybook}
             // The preview shows unsaved text, so its boxes stay read-only.
             templateId={editingTheActivity ? undefined : shown.id}
@@ -120,7 +120,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
       <button
         type="button" className="rail__btn" aria-label={expanded ? 'Smaller view' : 'Larger view'}
         data-tip={expanded ? 'Smaller view' : 'Larger view'} aria-pressed={expanded}
-        onClick={() => setExpanded(!expanded)}
+        onClick={() => morphLook(() => setExpanded(!expanded))}
       >
         {expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
       </button>
@@ -133,7 +133,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
       <button
         type="button" className="rail__btn" aria-label="Edit activity" data-tip="Edit activity"
         aria-pressed={editingActivity}
-        onClick={() => setEditingActivity(!editingActivity)}
+        onClick={() => morphLook(() => setEditingActivity(!editingActivity))}
       >
         <SlidersHorizontal size={18} />
       </button>
@@ -159,12 +159,12 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
     </div>
   )
 
-  // The backdrop takes no presses (see .modal-backdrop), so click-away and
-  // multi-select work the same in both looks. Portalled to <body> so no
-  // ancestor's transform or stacking can hold the blur back from the whole app.
+  // The centred look's backdrop is App's ModalBackdrop, always mounted so it
+  // fades. It takes no presses, so click-away and multi-select work the same
+  // in both looks. Portalled to <body> so no ancestor's transform or stacking
+  // can clip the panel.
   return createPortal(
     <>
-    {modal && <div className="modal-backdrop" aria-hidden="true" />}
     {editingActivity ? (
       <ActivityEditing
         template={template}
@@ -173,7 +173,7 @@ export function InstancePopover({ instance, template, onClose, routineId }: Inst
         when={when}
         panelRef={panelRef}
         mainRef={mainRef}
-        onDone={() => setEditingActivity(false)}
+        onDone={() => morphLook(() => setEditingActivity(false))}
         cardBody={(shown) => cardBody(shown, true)}
         rail={rail}
       />

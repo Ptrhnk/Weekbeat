@@ -221,6 +221,10 @@
   flex: none; width: 52px;
   padding: 10px 0; background: var(--surface-2); border-left: 1px solid var(--line-faint);
   color: var(--muted); cursor: auto;
+  /* The rail travels as its own part in a reshape, outside the panel's clip,
+     so it carries the panel's right-hand corners itself. */
+  border-radius: 0 calc(var(--r-window) - 1px) calc(var(--r-window) - 1px) 0;
+  corner-shape: squircle;
 }
 .rail__btn {
   width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%;
@@ -264,15 +268,32 @@
 .modal-backdrop {
   position: fixed; inset: 0; z-index: 60;
   background: rgba(0, 0, 0, 0.35);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  /* Always mounted (ModalBackdrop), off until --on. */
+  opacity: 0; visibility: hidden;
+  backdrop-filter: blur(0); -webkit-backdrop-filter: blur(0);
   /* Visual only: presses go through to what is under it. A press on empty
      space still closes the panel (App's click-away), and a Shift/Cmd-click
      on a block still extends the selection from the open one. */
   pointer-events: none;
 }
+.modal-backdrop--on {
+  opacity: 1; visibility: visible;
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+/* Fades on the panel's timing (--d-vt is set while a transition runs). Hidden
+   only once the fade out ends; shown as soon as the fade in starts. */
+@media (prefers-reduced-motion: no-preference) and (min-width: 769px) {
+  .modal-backdrop {
+    transition: opacity var(--d-vt, 280ms) ease-out, backdrop-filter var(--d-vt, 280ms) ease-out,
+      -webkit-backdrop-filter var(--d-vt, 280ms) ease-out, visibility 0s linear var(--d-vt, 280ms);
+  }
+  .modal-backdrop--on {
+    transition: opacity var(--d-vt, 280ms) ease-out, backdrop-filter var(--d-vt, 280ms) ease-out,
+      -webkit-backdrop-filter var(--d-vt, 280ms) ease-out, visibility 0s;
+  }
+}
 @media (prefers-reduced-transparency: reduce) {
-  .modal-backdrop { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0, 0, 0, 0.6); }
+  .modal-backdrop, .modal-backdrop--on { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(0, 0, 0, 0.6); }
 }
 
 /* Activity settings beside the card, in the same panel: settings on the left,

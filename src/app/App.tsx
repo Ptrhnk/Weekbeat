@@ -43,6 +43,7 @@ import { setEditingTransition, useUi } from './store'
 import { usePhoneLayout } from './useMediaQuery'
 import { usePersistentToggle } from './usePersistentToggle'
 import { fadeNextClose, panelTransition } from '@/ui/motion/panelMorph'
+import { ModalBackdrop } from '@/ui/instance/ModalBackdrop'
 
 // Every open and close, from any caller, morphs the panel out of its block and
 // back (or applies at once where motion is off).
@@ -177,6 +178,12 @@ function Overlays({
   }
 
   return null
+}
+
+/** Desktop only: behind the centred session panel and the activity settings. */
+function PanelBackdrop() {
+  const on = useUi((s) => s.panelModal || s.editing.kind === 'template')
+  return <ModalBackdrop on={on} />
 }
 
 export function App() {
@@ -616,6 +623,7 @@ export function App() {
       {lasso.marquee}
       <Overlays routine={routine} routines={routines} templates={templates} instances={instances}
         zebra={zebra} onZebraChange={setZebra} />
+      <PanelBackdrop />
       {syncState.pendingClaim && (
         <ClaimDialog
           claim={syncState.pendingClaim}

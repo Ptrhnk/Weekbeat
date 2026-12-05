@@ -90,3 +90,25 @@ test('removing from the panel fades it in place', async ({ page }) => {
   expect(await page.evaluate(() => (window as unknown as { lent: number }).lent)).toBe(0)
   expect(await leftoverNames(page)).toBe(0)
 })
+
+/** The shared backdrop's opacity right now. */
+const backdropOpacity = (page: Page) =>
+  page.evaluate(() => Number(getComputedStyle(document.querySelector('.modal-backdrop')!).opacity))
+
+test('the larger view reshapes in place while the backdrop fades in', async ({ page }) => {
+  await workout(page).click()
+  await settled(page)
+  expect(await backdropOpacity(page)).toBe(0)
+
+  await page.getByRole('button', { name: 'Larger view' }).click()
+  await expect.poll(() => panelBoxMs(page), fast()).toBe(280)
+  await expect.poll(async () => { const o = await backdropOpacity(page); return o > 0 && o < 1 }, fast()).toBe(true)
+  await settled(page)
+  await expect.poll(() => backdropOpacity(page), fast()).toBe(1)
+
+  await page.getByRole('button', { name: 'Smaller view' }).click()
+  await expect.poll(() => panelBoxMs(page), fast()).toBe(280)
+  await settled(page)
+  await expect.poll(() => backdropOpacity(page), fast()).toBe(0)
+  expect(await leftoverNames(page)).toBe(0)
+})

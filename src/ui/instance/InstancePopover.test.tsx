@@ -1,10 +1,11 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useUi } from '@/app/store'
 import { db } from '@/data/db'
 import { seedIfEmpty } from '@/data/seed'
 import * as repo from '@/data/repo'
+import { flushPromises, motionHarness } from '@/ui/motion/motionHarness'
 import { InstancePopover } from './InstancePopover'
 import { SWATCHES } from '@/ui/palette/TemplateEditor'
 
@@ -32,6 +33,47 @@ beforeEach(async () => {
 afterEach(async () => {
   cleanup()
   await new Promise((r) => setTimeout(r, 20))
+})
+
+describe('InstancePopover motion', () => {
+  let harness: ReturnType<typeof motionHarness>
+  beforeEach(() => { harness = motionHarness() })
+  afterEach(async () => {
+    harness.transitions.forEach((t) => act(() => t.finish()))
+    await flushPromises()
+    harness.restore()
+  })
+
+  it('the larger view reshapes through a look morph', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Larger view' }))
+    expect(document.documentElement.dataset.vt).toBe('look')
+    expect(document.querySelector('.popover--expanded')).toBeNull()
+    act(() => harness.transitions[0]!.run())
+    expect(document.querySelector('.popover--expanded')).toBeInTheDocument()
+  })
+
+  it('edit activity and back each reshape through a look morph', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Edit activity' }))
+    expect(document.documentElement.dataset.vt).toBe('look')
+    act(() => harness.transitions[0]!.run())
+    fireEvent.click(screen.getByRole('button', { name: 'Discard' }))
+    expect(harness.transitions).toHaveLength(2)
+    expect(document.documentElement.dataset.vt).toBe('look')
+    act(() => harness.transitions[1]!.run())
+    expect(screen.queryByRole('button', { name: 'Discard' })).toBeNull()
+  })
+
+  it('renders no backdrop of its own', async () => {
+    const { instance, template } = await brusle()
+    render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Larger view' }))
+    act(() => harness.transitions[0]!.run())
+    expect(document.querySelector('.modal-backdrop')).toBeNull()
+  })
 })
 
 describe('InstancePopover', () => {
@@ -426,7 +468,7 @@ describe('InstancePopover: floating card or modal', () => {
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     const dialog = screen.getByRole('dialog')
     expect(dialog).not.toHaveAttribute('aria-modal')
-    expect(document.querySelector('.modal-backdrop')).toBeNull()
+    expect(useUi.getState().panelModal).toBe(false)
 
     // jsdom's PointerEvent drops clientX; a MouseEvent of the same type carries it.
     fireEvent(dialog.querySelector('.panel__head')!, new MouseEvent('pointerdown', { bubbles: true, clientX: 100, clientY: 100 }))
@@ -440,7 +482,8 @@ describe('InstancePopover: floating card or modal', () => {
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Larger view' }))
     expect(screen.getByRole('dialog')).toHaveAttribute('aria-modal', 'true')
-    expect(document.querySelector('.modal-backdrop')).not.toBeNull()
+    // App's ModalBackdrop turns on from this.
+    expect(useUi.getState().panelModal).toBe(true)
     expect(screen.getByRole('dialog').style.transform).toBe('')
   })
 
@@ -449,7 +492,8 @@ describe('InstancePopover: floating card or modal', () => {
     render(<InstancePopover instance={instance} template={template} onClose={() => {}} />)
     await userEvent.click(screen.getByRole('button', { name: 'Edit activity' }))
     expect(screen.getByRole('dialog', { name: /options/ })).toHaveAttribute('aria-modal', 'true')
-    expect(document.querySelector('.modal-backdrop')).not.toBeNull()
+    // App's ModalBackdrop turns on from this.
+    expect(useUi.getState().panelModal).toBe(true)
   })
 })
 

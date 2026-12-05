@@ -47,7 +47,7 @@ export function ActivityEditor({ template: stored, routineId, onClose }: Activit
 
   return createPortal(
     <>
-      <div className="modal-backdrop" aria-hidden="true" />
+      {/* The backdrop is App's ModalBackdrop, which fades in and out. */}
       <div
         ref={panelRef}
         className="popover popover--instance popover--centred popover--with-settings vt-panel"
